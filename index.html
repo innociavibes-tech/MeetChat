@@ -60,9 +60,10 @@ nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color
 @media(prefers-color-scheme:dark){#msgMenu{background:#233138;color:#fff}}
 #msgMenu div{padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer;font-size:15px}
 @media(prefers-color-scheme:dark){#msgMenu div{border-color:#333}}
+#msgIn{flex:1;padding:12px 14px;border:0;border-radius:99px;background:#fff}
 </style></head><body>
-<div id="loader"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="loadPct">10%</div><div class="small">Checking internet...</div></div>
-<div id="offline"><h2>No Internet</h2><p>Your data is off or internet is weak.</p><button onclick="retryNet()">Retry</button></div>
+<div id="loader"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="loadPct">10%</div><div class="small">Loading...</div></div>
+<div id="offline"><h2>No Internet</h2><p>Your data is off or internet is weak.</p><button onclick="location.reload()">Retry</button></div>
 <div id="authPage" class="hidden">
 <div class="auth" id="signupBox"><h2>Create Account</h2>
 <input type="file" id="suPicFile" accept="image/*" hidden onchange="previewPic(this)">
@@ -115,74 +116,260 @@ const firebaseConfig = {
   messagingSenderId: "740828744097",
   appId: "1:740828744097:web:234a3dbf59aac4874ce3e0"
 };
-firebase.initializeApp(firebaseConfig);const db=firebase.database();
-let me=null,currentChat=null,loaderTimer=null,pickedPic='https://via.placeholder.com/100',allUsers={},myFriends={},myRequests={},mySent={},unread={},lastMsgs={},pinned={},saved={},selectedMsg=null,selectedKey=null,friendsMode='all',stealth=localStorage.getItem('meetchat_stealth')==='1',myTheme=localStorage.getItem('meetchat_theme')||'green';
-function retryNet(){document.getElementById('offline').style.display='none';loadApp();}
-let prog=10;
-function loadApp(){if(loaderTimer)clearInterval(loaderTimer);prog=10;let el=document.getElementById('fill'),pct=document.getElementById('loadPct');document.getElementById('loader').style.display='flex';document.getElementById('offline').style.display='none';el.style.width='10%';pct.innerText='10%';loaderTimer=setInterval(()=>{if(!navigator.onLine){clearInterval(loaderTimer);document.getElementById('loader').style.display='none';document.getElementById('offline').style.display='flex';return;}if(prog>=100){clearInterval(loaderTimer);document.getElementById('loader').style.display='none';let s=localStorage.getItem('meetchat_me');if(s){try{me=JSON.parse(s);enterApp();return;}catch(e){}}showAuth();return;}prog+=10;el.style.width=prog+'%';pct.innerText=prog+'%';},350);}
-function showAuth(){document.getElementById('authPage').classList.remove('hidden');}
-function showLogin(){document.getElementById('signupBox').classList.add('hidden');document.getElementById('loginBox').classList.remove('hidden');}
-function showSignup(){document.getElementById('loginBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');}
-function cleanKey(s){return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'_');}
-function saveMe(){if(me)localStorage.setItem('meetchat_me',JSON.stringify(me));}
-function previewPic(i){let f=i.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{pickedPic=r.result;document.getElementById('suPicPreview').src=pickedPic;};r.readAsDataURL(f);}
-function avatarHTML(u){if(u&&u.pic&&u.pic!=='https://via.placeholder.com/100')return '<img class="avatar" src="'+u.pic+'">';return '<div class="avatar">'+(u?u.user.charAt(0).toUpperCase():'U')+'</div>';}
-function avatarSrc(u){return (u&&u.pic)?u.pic:'https://via.placeholder.com/100';}
-async function signup(){let phone=document.getElementById('suPhone').value.trim(),user=document.getElementById('suUser').value.trim(),pass=document.getElementById('suPass').value,q=document.getElementById('suQ').value,a=document.getElementById('suA').value.trim();if(!phone||!user||!pass||!a)return alert('Fill all');let k=cleanKey(user);try{let ex=await db.ref('users/'+k).once('value');if(ex.exists())return alert('Username already taken.');await db.ref('users/'+k).set({phone,user,pass,question:q,answer:a,pic:pickedPic,online:true,lastSeen:Date.now()});me={phone,user,pass,pic:pickedPic};saveMe();alert('Account created! Welcome to MeetChat BEST');enterApp();}catch(e){alert(e.message);}}
-async function login(){let u=document.getElementById('liUser').value.trim().toLowerCase(),p=document.getElementById('liPass').value,a=document.getElementById('liA').value.trim();let snap=await db.ref('users').once('value');let users=snap.val()||{};let f=null;Object.values(users).forEach(x=>{if(x.user&&(x.user.toLowerCase()===u||x.phone===u))f=x;});if(!f)return alert('User not found');if(f.pass!==p)return alert('Wrong password');if((f.answer||'').toLowerCase()!==a.toLowerCase())return alert('Wrong security answer');me=f;saveMe();await db.ref('users/'+cleanKey(f.user)+'/online').set(true);enterApp();}
-function enterApp(){document.getElementById('authPage').classList.add('hidden');document.getElementById('main').classList.remove('hidden');document.getElementById('setName').innerText=me.user;document.getElementById('setPhone').innerText=me.phone;document.getElementById('setPic').src=avatarSrc(me);document.getElementById('stealthChk').checked=stealth;document.getElementById('themeSel').value=myTheme;applyTheme();loadAll();checkScheduled();}
-function loadAll(){db.ref('users').on('value',s=>{allUsers=s.val()||{};renderAdd();renderChats();});db.ref('friends/'+cleanKey(me.user)).on('value',s=>{myFriends=s.val()||{};renderChats();renderAdd();});db.ref('requests/'+cleanKey(me.user)).on('value',s=>{myRequests=s.val()||{};renderInbox();renderAdd();});db.ref('sentRequests/'+cleanKey(me.user)).on('value',s=>{mySent=s.val()||{};renderAdd();});db.ref('pinned/'+cleanKey(me.user)).on('value',s=>{pinned=s.val()||{};renderChats();if(currentChat)showPinned();});db.ref('saved/'+cleanKey(me.user)).on('value',s=>{saved=s.val()||{};});}
-function isGood(u){return u&&u.user&&u.user!=='undefined'&&u.user!==me.user;}
-function lastSeenText(u){if(u.online)return 'online';if(!u.lastSeen)return 'offline';let d=new Date(u.lastSeen);return 'Last seen '+d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
-function timeText(t){if(!t)return '';let d=new Date(t);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
-function showFriendsTab(m){friendsMode=m;document.getElementById('fBtnAll').style.background=m==='all'?'#25D366':'#eee';document.getElementById('fBtnAll').style.color=m==='all'?'#fff':'#111';document.getElementById('fBtnMy').style.background=m==='my'?'#25D366':'#eee';document.getElementById('fBtnMy').style.color=m==='my'?'#fff':'#111';renderAdd();}
-function renderAdd(){let b=document.getElementById('addList');if(!b)return;b.innerHTML='';Object.values(allUsers).forEach(u=>{if(!isGood(u))return;if(friendsMode==='my'&&!myFriends[cleanKey(u.user)])return;let fr=myFriends[cleanKey(u.user)];let inc=myRequests[cleanKey(u.user)]&&myRequests[cleanKey(u.user)].from===u.user;let sent=mySent[cleanKey(u.user)];let btn=fr?'<span style="color:#25D366;font-weight:700">Friends ✓</span>':inc?'<button type="button" class="reqBtn" onclick="acceptReq(\''+u.user+'\')">Accept</button>':sent?'<button type="button" class="reqBtn sent">Requested</button>':'<button type="button" class="reqBtn" onclick="sendReq(this,\''+u.user+'\')">Add</button>';b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd">'+avatarHTML(u)+'<div style="flex:1"><b>'+u.user+'</b><br><span style="font-size:12px;color:#667781">'+lastSeenText(u)+'</span></div>'+btn+'</div>';});if(!b.innerHTML)b.innerHTML='<p class="small">No users yet.</p>';}
-function renderInbox(){let b=document.getElementById('reqInbox');if(!b)return;b.innerHTML='';Object.values(myRequests).forEach(r=>{if(r.from===me.user)return;b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>';});}
-function renderChats(){let list=document.getElementById('chatList');if(!list)return;let q=(document.getElementById('searchChat').value||'').toLowerCase();list.innerHTML='';let totalUnread=0;Object.values(allUsers).forEach(u=>{if(!isGood(u))return;if(!myFriends[cleanKey(u.user)])return;if(q&&!u.user.toLowerCase().includes(q))return;let n=unread[cleanKey(u.user)]||0;totalUnread+=n;let lm=lastMsgs[cleanKey(u.user)];let prev=lm?lm.text:lastSeenText(u);let tm=lm?timeText(lm.time):'';list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+(u.online?'<div class="dot"></div>':'')+'</div><div class="meta"><b>'+u.user+'</b><span>'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div>'+(n?'<span class="badge" style="margin-left:auto;margin-top:4px">'+n+'</span>':'')+'</div><span>›</span></div>';});let badge=document.getElementById('chatBadge');if(totalUnread>0){badge.style.display='flex';badge.innerText=totalUnread>99?'99+':totalUnread;}else badge.style.display='none';if(!list.innerHTML)list.innerHTML='<p class="small" style="padding:14px">No friends yet. Go to Friends and send a request.</p>';}
-async function sendReq(btn,to){try{if(btn){btn.innerText='Requested';btn.classList.add('sent');btn.disabled=true;}}catch(e){}await db.ref('requests/'+cleanKey(to)+'/'+cleanKey(me.user)).set({from:me.user,to:to,time:Date.now()});await db.ref('sentRequests/'+cleanKey(me.user)+'/'+cleanKey(to)).set({to:to,time:Date.now()});renderAdd();}
-async function acceptReq(from){await db.ref('friends/'+cleanKey(me.user)+'/'+cleanKey(from)).set({user:from,time:Date.now()});await db.ref('friends/'+cleanKey(from)+'/'+cleanKey(me.user)).set({user:me.user,time:Date.now()});await db.ref('requests/'+cleanKey(me.user)+'/'+cleanKey(from)).remove();await db.ref('requests/'+cleanKey(from)+'/'+cleanKey(me.user)).remove();await db.ref('sentRequests/'+cleanKey(me.user)+'/'+cleanKey(from)).remove();await db.ref('sentRequests/'+cleanKey(from)+'/'+cleanKey(me.user)).remove();alert('You are now friends with '+from);showTab('Chats');}
-function showTab(t){['Chats','Friends','Settings'].forEach(x=>{let e=document.getElementById('tab'+x);e.classList.add('hidden');e.style.display='none';});let el=document.getElementById('tab'+t);el.classList.remove('hidden');el.style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(t==='Chats')document.getElementById('navChats').classList.add('active');if(t==='Friends')document.getElementById('navFriends').classList.add('active');if(t==='Settings')document.getElementById('navSet').classList.add('active');}
-function chatId(a,b){return [a.toLowerCase(),b.toLowerCase()].sort().join('_').replace(/[^a-z0-9_]/g,'_');}
-function toggleStealth(){stealth=document.getElementById('stealthChk').checked;localStorage.setItem('meetchat_stealth',stealth?'1':'0');alert(stealth?'Stealth ON - No blue ticks, no online':'Stealth OFF');}
-function changeTheme(){myTheme=document.getElementById('themeSel').value;localStorage.setItem('meetchat_theme',myTheme);applyTheme();}
-function applyTheme(){let c={green:'#25D366',blue:'#0084ff',purple:'#8b5cf6',black:'#111'}[myTheme]||'#25D366';document.querySelectorAll('.reqBtn,#sendBtn').forEach(e=>e.style.background=c);document.getElementById('chatBadge').style.background=c;}
-function openSaved(){let s=Object.values(saved);if(!s.length)return alert('No saved messages yet. Long-press a message > Save');alert('★ SAVED MESSAGES:\n\n'+s.map(x=>x.from+': '+x.text).join('\n\n'));}
-<script>
-// ===== CHAT OPEN =====
-let chatListener=null, lockedChats=JSON.parse(localStorage.getItem('meetchat_locked')||'{}');
-function openChat(u){currentChat=u;let userObj=Object.values(allUsers).find(x=>x.user===u)||{user:u};document.getElementById('main').classList.add('hidden');let cv=document.getElementById('chatView');cv.style.display='flex';document.getElementById('chatName').innerText=u;document.getElementById('chatPic').src=avatarSrc(userObj);document.getElementById('chatStatus').innerText=lastSeenText(userObj);document.getElementById('lockBtn').innerText=lockedChats[cleanKey(u)]?'🔒':'🔓';showPinned();unread[cleanKey(u)]=0;renderChats();listenChat();}
-function closeChat(){currentChat=null;if(chatListener)db.ref('chats/'+chatId(me.user,currentChat||'')).off();document.getElementById('chatView').style.display='none';document.getElementById('main').classList.remove('hidden');}
-function toggleLock(){if(!currentChat)return;let k=cleanKey(currentChat);if(lockedChats[k]){let p=prompt('Enter password to unlock chat:');if(p===lockedChats[k]){delete lockedChats[k];localStorage.setItem('meetchat_locked',JSON.stringify(lockedChats));document.getElementById('lockBtn').innerText='🔓';alert('Unlocked');}}else{let p=prompt('Set password for secret chat with '+currentChat+':');if(p){lockedChats[k]=p;localStorage.setItem('meetchat_locked',JSON.stringify(lockedChats));document.getElementById('lockBtn').innerText='🔒';alert('Secret Chat Locked 🔒');}}}
-function checkLockOnOpen(){if(!currentChat)return true;let k=cleanKey(currentChat);if(lockedChats[k]){let p=prompt('This chat is locked. Enter password:');if(p!==lockedChats[k]){alert('Wrong password');return false;}}return true;}
-
-// ===== SEND TEXT ONLY =====
-async function sendText(){let t=document.getElementById('msgIn').value.trim();if(!t||!currentChat)return;let id=chatId(me.user,currentChat);let key=db.ref('chats/'+id).push().key;await db.ref('chats/'+id+'/'+key).set({from:me.user,to:currentChat,text:t,time:Date.now(),read:false});lastMsgs[cleanKey(currentChat)]={text:t,time:Date.now()};document.getElementById('msgIn').value='';renderChats();}
-async function listenChat(){if(!currentChat)return;let id=chatId(me.user,currentChat);if(chatListener)db.ref('chats/'+id).off();chatListener=true;db.ref('chats/'+id).on('value',s=>{let data=s.val()||{};let box=document.getElementById('msgs');box.innerHTML='';Object.entries(data).sort((a,b)=>a[1].time-b[1].time).forEach(([k,m])=>{if(m.deleted)return;let isMe=m.from===me.user;let tick=!isMe?'':(m.read?'<span class="tick">✓✓</span>':'<span class="tick">✓</span>');let editTag=m.edited?' <span style="font-size:10px;color:#667781">(edited)</span>':'';let selfTag=m.selfDestruct?' <span style="font-size:10px">⏳</span>':'';box.innerHTML+='<div class="bubble '+(isMe?'me':'')+'" oncontextmenu="event.preventDefault();openMenu(event,\''+k+'\',\''+(m.text||'').replace(/'/g,"\\'")+'\')" onclick="openMenu(event,\''+k+'\',\''+(m.text||'').replace(/'/g,"\\'")+'\')">'+escapeHtml(m.text)+editTag+selfTag+'<div class="bTime">'+timeText(m.time)+tick+'</div></div>';if(!isMe&&!m.read&&!stealth){db.ref('chats/'+id+'/'+k+'/read').set(true);}});box.scrollTop=box.scrollHeight;});}
-function escapeHtml(t){return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-
-// ===== MESSAGE MENU - BEST FEATURES =====
-function openMenu(e,k,txt){e.preventDefault();e.stopPropagation();selectedKey=k;selectedMsg=txt;let m=document.getElementById('msgMenu');m.style.display='block';m.style.left=(e.clientX||100)+'px';m.style.top=(e.clientY||200)+'px';if(parseInt(m.style.left)>window.innerWidth-220)m.style.left=(window.innerWidth-230)+'px';}
-function hideMenu(){document.getElementById('msgMenu').style.display='none';}
-document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();});
-async function doEdit(){hideMenu();if(!currentChat||!selectedKey)return;let id=chatId(me.user,currentChat);let snap=await db.ref('chats/'+id+'/'+selectedKey).once('value');let m=snap.val();if(!m)return;if(m.from!==me.user)return alert('You can only edit your message');let nt=prompt('Edit message:',m.text);if(nt&&nt!==m.text){await db.ref('chats/'+id+'/'+selectedKey).update({text:nt,edited:true});}}
-async function doUnsend(){hideMenu();if(!currentChat||!selectedKey)return;if(!confirm('Unsend for everyone?'))return;let id=chatId(me.user,currentChat);await db.ref('chats/'+id+'/'+selectedKey).update({deleted:true,text:'This message was deleted'});}
-async function doPin(){hideMenu();if(!currentChat||!selectedKey)return;await db.ref('pinned/'+cleanKey(me.user)+'/'+cleanKey(currentChat)).set({text:selectedMsg,time:Date.now()});alert('Pinned 📌');showPinned();}
-async function doSave(){hideMenu();if(!currentChat||!selectedKey)return;await db.ref('saved/'+cleanKey(me.user)+'/'+selectedKey).set({from:currentChat,text:selectedMsg,time:Date.now()});alert('Saved ★');}
-function doTranslate(){hideMenu();if(!selectedMsg)return;let t=prompt('Translate to (en/lug/hin/sw):','en');if(!t)return;window.open('https://translate.google.com/?sl=auto&tl='+t+'&text='+encodeURIComponent(selectedMsg),'_blank');}
-async function doSelfDestruct(){hideMenu();if(!currentChat||!selectedKey)return;let id=chatId(me.user,currentChat);await db.ref('chats/'+id+'/'+selectedKey).update({selfDestruct:true});setTimeout(async()=>{await db.ref('chats/'+id+'/'+selectedKey).update({deleted:true,text:'Self-destructed ⏳'});},10000);alert('This message will self-destruct in 10 seconds ⏳');}
-function showPinned(){let bar=document.getElementById('pinnedMsgBar');let p=pinned[cleanKey(currentChat)];if(p){bar.style.display='block';document.getElementById('pinnedMsgText').innerText=p.text;}else bar.style.display='none';}
-async function unpinMsg(){await db.ref('pinned/'+cleanKey(me.user)+'/'+cleanKey(currentChat)).remove();showPinned();}
-
-// ===== SCHEDULE =====
-function openSchedule(){document.getElementById('schedBox').style.display='flex';}
-async function confirmSchedule(){let t=document.getElementById('schedText').value.trim(),tm=document.getElementById('schedTime').value;if(!t||!tm)return alert('Fill message and time');let when=new Date(tm).getTime();let list=JSON.parse(localStorage.getItem('meetchat_sched')||'[]');list.push({to:currentChat,text:t,when});localStorage.setItem('meetchat_sched',JSON.stringify(list));document.getElementById('schedBox').style.display='none';alert('Scheduled for '+tm+' ⏰');}
-async function checkScheduled(){setInterval(async()=>{let list=JSON.parse(localStorage.getItem('meetchat_sched')||'[]');let now=Date.now();let left=[];for(let s of list){if(s.when<=now){let id=chatId(me.user,s.to);await db.ref('chats/'+id).push().set({from:me.user,to:s.to,text:s.text,time:Date.now(),read:false,scheduled:true});}else left.push(s);}localStorage.setItem('meetchat_sched',JSON.stringify(left));},5000);}
-
-// ===== LOGOUT + ONLINE =====
-async function logout(){if(confirm('Logout?')){await db.ref('users/'+cleanKey(me.user)+'/online').set(false);localStorage.removeItem('meetchat_me');location.reload();}}
-window.addEventListener('beforeunload',()=>{if(me)db.ref('users/'+cleanKey(me.user)+'/online').set(false);});
-window.addEventListener('online',()=>{document.getElementById('offline').style.display='none';loadApp();});
-window.addEventListener('offline',()=>{document.getElementById('offline').style.display='flex';});
-document.addEventListener('DOMContentLoaded',()=>{loadApp();});
+try{ firebase.initializeApp(firebaseConfig); }catch(e){ console.log(e); }
+const db = firebase.database();
+let me=null, currentChat=null, loaderTimer=null, pickedPic='https://via.placeholder.com/100', allUsers={}, myFriends={}, myRequests={}, mySent={}, unread={}, lastMsgs={}, pinned={}, saved={}, selectedMsg=null, selectedKey=null, friendsMode='all', stealth=localStorage.getItem('meetchat_stealth')==='1', myTheme=localStorage.getItem('meetchat_theme')||'green';
+function retryNet(){ location.reload(); }
+function loadApp(){
+  let el=document.getElementById('fill'), pct=document.getElementById('loadPct');
+  document.getElementById('loader').style.display='flex';
+  document.getElementById('offline').style.display='none';
+  let p=10;
+  if(loaderTimer) clearInterval(loaderTimer);
+  loaderTimer=setInterval(()=>{
+    p+=15; if(p>100) p=100;
+    el.style.width=p+'%'; pct.innerText=p+'%';
+    if(p>=100){
+      clearInterval(loaderTimer);
+      document.getElementById('loader').style.display='none';
+      let s=localStorage.getItem('meetchat_me');
+      if(s){ try{ me=JSON.parse(s); enterApp(); return; }catch(e){} }
+      document.getElementById('authPage').classList.remove('hidden');
+    }
+  },300);
+}
+function showAuth(){ document.getElementById('authPage').classList.remove('hidden'); }
+function showLogin(){ document.getElementById('signupBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden'); }
+function showSignup(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('signupBox').classList.remove('hidden'); }
+function cleanKey(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'_'); }
+function saveMe(){ if(me) localStorage.setItem('meetchat_me', JSON.stringify(me)); }
+function previewPic(i){ let f=i.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{ pickedPic=r.result; document.getElementById('suPicPreview').src=pickedPic; }; r.readAsDataURL(f); }
+function avatarHTML(u){ if(u&&u.pic&&u.pic!=='https://via.placeholder.com/100') return '<img class="avatar" src="'+u.pic+'">'; return '<div class="avatar">'+(u?u.user.charAt(0).toUpperCase():'U')+'</div>'; }
+function avatarSrc(u){ return (u&&u.pic)?u.pic:'https://via.placeholder.com/100'; }
+async function signup(){
+  let phone=document.getElementById('suPhone').value.trim(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim();
+  if(!phone||!user||!pass||!a) return alert('Fill all');
+  let k=cleanKey(user);
+  try{
+    let ex=await db.ref('users/'+k).once('value');
+    if(ex.exists()) return alert('Username already taken.');
+    await db.ref('users/'+k).set({phone,user,pass,question:q,answer:a,pic:pickedPic,online:true,lastSeen:Date.now()});
+    me={phone,user,pass,pic:pickedPic}; saveMe(); alert('Account created! Welcome to MeetChat'); enterApp();
+  }catch(e){ alert(e.message); }
+}
+async function login(){
+  let u=document.getElementById('liUser').value.trim().toLowerCase(), p=document.getElementById('liPass').value, a=document.getElementById('liA').value.trim();
+  let snap=await db.ref('users').once('value'); let users=snap.val()||{}; let f=null;
+  Object.values(users).forEach(x=>{ if(x.user&&(x.user.toLowerCase()===u||x.phone===u)) f=x; });
+  if(!f) return alert('User not found');
+  if(f.pass!==p) return alert('Wrong password');
+  if((f.answer||'').toLowerCase()!==a.toLowerCase()) return alert('Wrong security answer');
+  me=f; saveMe(); await db.ref('users/'+cleanKey(f.user)+'/online').set(true); enterApp();
+}
+function enterApp(){
+  document.getElementById('authPage').classList.add('hidden');
+  document.getElementById('main').classList.remove('hidden');
+  document.getElementById('setName').innerText=me.user;
+  document.getElementById('setPhone').innerText=me.phone;
+  document.getElementById('setPic').src=avatarSrc(me);
+  document.getElementById('stealthChk').checked=stealth;
+  document.getElementById('themeSel').value=myTheme;
+  applyTheme(); loadAll(); checkScheduled();
+}
+function loadAll(){
+  db.ref('users').on('value',s=>{ allUsers=s.val()||{}; renderAdd(); renderChats(); });
+  db.ref('friends/'+cleanKey(me.user)).on('value',s=>{ myFriends=s.val()||{}; renderChats(); renderAdd(); });
+  db.ref('requests/'+cleanKey(me.user)).on('value',s=>{ myRequests=s.val()||{}; renderInbox(); renderAdd(); });
+  db.ref('sentRequests/'+cleanKey(me.user)).on('value',s=>{ mySent=s.val()||{}; renderAdd(); });
+  db.ref('pinned/'+cleanKey(me.user)).on('value',s=>{ pinned=s.val()||{}; renderChats(); if(currentChat) showPinned(); });
+  db.ref('saved/'+cleanKey(me.user)).on('value',s=>{ saved=s.val()||{}; });
+}
+function isGood(u){ return u&&u.user&&u.user!=='undefined'&&u.user!==me.user; }
+function lastSeenText(u){ if(u.online) return 'online'; if(!u.lastSeen) return 'offline'; let d=new Date(u.lastSeen); return 'Last seen '+d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function timeText(t){ if(!t) return ''; let d=new Date(t); return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function showFriendsTab(m){ friendsMode=m; document.getElementById('fBtnAll').style.background=m==='all'?'#25D366':'#eee'; document.getElementById('fBtnAll').style.color=m==='all'?'#fff':'#111'; document.getElementById('fBtnMy').style.background=m==='my'?'#25D366':'#eee'; document.getElementById('fBtnMy').style.color=m==='my'?'#fff':'#111'; renderAdd(); }
+function renderAdd(){
+  let b=document.getElementById('addList'); if(!b) return; b.innerHTML='';
+  Object.values(allUsers).forEach(u=>{
+    if(!isGood(u)) return;
+    if(friendsMode==='my'&&!myFriends[cleanKey(u.user)]) return;
+    let fr=myFriends[cleanKey(u.user)];
+    let inc=myRequests[cleanKey(u.user)]&&myRequests[cleanKey(u.user)].from===u.user;
+    let sent=mySent[cleanKey(u.user)];
+    let btn=fr?'<span style="color:#25D366;font-weight:700">Friends ✓</span>':inc?'<button type="button" class="reqBtn" onclick="acceptReq(\''+u.user+'\')">Accept</button>':sent?'<button type="button" class="reqBtn sent">Requested</button>':'<button type="button" class="reqBtn" onclick="sendReq(this,\''+u.user+'\')">Add</button>';
+    b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd">'+avatarHTML(u)+'<div style="flex:1"><b>'+u.user+'</b><br><span style="font-size:12px;color:#667781">'+lastSeenText(u)+'</span></div>'+btn+'</div>';
+  });
+  if(!b.innerHTML) b.innerHTML='<p class="small">No users yet.</p>';
+}
+function renderInbox(){
+  let b=document.getElementById('reqInbox'); if(!b) return; b.innerHTML='';
+  Object.values(myRequests).forEach(r=>{ if(r.from===me.user) return; b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>'; });
+}
+function renderChats(){
+  let list=document.getElementById('chatList'); if(!list) return;
+  let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML=''; let totalUnread=0;
+  Object.values(allUsers).forEach(u=>{
+    if(!isGood(u)) return; if(!myFriends[cleanKey(u.user)]) return; if(q&&!u.user.toLowerCase().includes(q)) return;
+    let n=unread[cleanKey(u.user)]||0; totalUnread+=n;
+    let lm=lastMsgs[cleanKey(u.user)]; let prev=lm?lm.text:lastSeenText(u); let tm=lm?timeText(lm.time):'';
+    list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+(u.online?'<div class="dot"></div>':'')+'</div><div class="meta"><b>'+u.user+'</b><span>'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div>'+(n?'<span class="badge" style="margin-left:auto;margin-top:4px">'+n+'</span>':'')+'</div><span>›</span></div>';
+  });
+  let badge=document.getElementById('chatBadge');
+  if(totalUnread>0){ badge.style.display='flex'; badge.innerText=totalUnread>99?'99+':totalUnread; } else badge.style.display='none';
+  if(!list.innerHTML) list.innerHTML='<p class="small" style="padding:14px">No friends yet. Go to Friends and send a request.</p>';
+}
+async function sendReq(btn,to){
+  try{ if(btn){ btn.innerText='Requested'; btn.classList.add('sent'); btn.disabled=true; } }catch(e){}
+  await db.ref('requests/'+cleanKey(to)+'/'+cleanKey(me.user)).set({from:me.user,to:to,time:Date.now()});
+  await db.ref('sentRequests/'+cleanKey(me.user)+'/'+cleanKey(to)).set({to:to,time:Date.now()});
+  renderAdd();
+}
+async function acceptReq(from){
+  await db.ref('friends/'+cleanKey(me.user)+'/'+cleanKey(from)).set({user:from,time:Date.now()});
+  await db.ref('friends/'+cleanKey(from)+'/'+cleanKey(me.user)).set({user:me.user,time:Date.now()});
+  await db.ref('requests/'+cleanKey(me.user)+'/'+cleanKey(from)).remove();
+  await db.ref('requests/'+cleanKey(from)+'/'+cleanKey(me.user)).remove();
+  await db.ref('sentRequests/'+cleanKey(me.user)+'/'+cleanKey(from)).remove();
+  await db.ref('sentRequests/'+cleanKey(from)+'/'+cleanKey(me.user)).remove();
+  alert('You are now friends with '+from); showTab('Chats');
+}
+function showTab(t){
+  ['Chats','Friends','Settings'].forEach(x=>{ let e=document.getElementById('tab'+x); e.classList.add('hidden'); e.style.display='none'; });
+  let el=document.getElementById('tab'+t); el.classList.remove('hidden'); el.style.display='block';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  if(t==='Chats') document.getElementById('navChats').classList.add('active');
+  if(t==='Friends') document.getElementById('navFriends').classList.add('active');
+  if(t==='Settings') document.getElementById('navSet').classList.add('active');
+}
+function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join('_').replace(/[^a-z0-9_]/g,'_'); }
+function toggleStealth(){ stealth=document.getElementById('stealthChk').checked; localStorage.setItem('meetchat_stealth',stealth?'1':'0'); alert(stealth?'Stealth ON - No blue ticks':'Stealth OFF'); }
+function changeTheme(){ myTheme=document.getElementById('themeSel').value; localStorage.setItem('meetchat_theme',myTheme); applyTheme(); }
+function applyTheme(){ let c={green:'#25D366',blue:'#0084ff',purple:'#8b5cf6',black:'#111'}[myTheme]||'#25D366'; document.querySelectorAll('.reqBtn,#sendBtn').forEach(e=>e.style.background=c); document.getElementById('chatBadge').style.background=c; }
+function openSaved(){ let s=Object.values(saved); if(!s.length) return alert('No saved messages yet. Long-press a message > Save'); alert('★ SAVED MESSAGES:\n\n'+s.map(x=>x.from+': '+x.text).join('\n\n')); }
 </script>
-</body></html>  
+<script>
+let chatListener=null, lockedChats=JSON.parse(localStorage.getItem('meetchat_locked')||'{}');
+function openChat(u){
+  currentChat=u;
+  let userObj=Object.values(allUsers).find(x=>x.user===u)||{user:u};
+  document.getElementById('main').classList.add('hidden');
+  let cv=document.getElementById('chatView'); cv.style.display='flex';
+  document.getElementById('chatName').innerText=u;
+  document.getElementById('chatPic').src=avatarSrc(userObj);
+  document.getElementById('chatStatus').innerText=lastSeenText(userObj);
+  document.getElementById('lockBtn').innerText=lockedChats[cleanKey(u)]?'🔒':'🔓';
+  showPinned(); unread[cleanKey(u)]=0; renderChats(); listenChat();
+}
+function closeChat(){
+  let old=currentChat; currentChat=null;
+  if(old) db.ref('chats/'+chatId(me.user,old)).off();
+  document.getElementById('chatView').style.display='none';
+  document.getElementById('main').classList.remove('hidden');
+}
+function toggleLock(){
+  if(!currentChat) return; let k=cleanKey(currentChat);
+  if(lockedChats[k]){
+    let p=prompt('Enter password to unlock chat:');
+    if(p===lockedChats[k]){ delete lockedChats[k]; localStorage.setItem('meetchat_locked',JSON.stringify(lockedChats)); document.getElementById('lockBtn').innerText='🔓'; alert('Unlocked'); }
+  } else {
+    let p=prompt('Set password for secret chat with '+currentChat+':');
+    if(p){ lockedChats[k]=p; localStorage.setItem('meetchat_locked',JSON.stringify(lockedChats)); document.getElementById('lockBtn').innerText='🔒'; alert('Secret Chat Locked 🔒'); }
+  }
+}
+async function sendText(){
+  let t=document.getElementById('msgIn').value.trim(); if(!t||!currentChat) return;
+  let id=chatId(me.user,currentChat); let key=db.ref('chats/'+id).push().key;
+  await db.ref('chats/'+id+'/'+key).set({from:me.user,to:currentChat,text:t,time:Date.now(),read:false});
+  lastMsgs[cleanKey(currentChat)]={text:t,time:Date.now()};
+  document.getElementById('msgIn').value=''; renderChats();
+}
+function listenChat(){
+  if(!currentChat) return; let id=chatId(me.user,currentChat);
+  db.ref('chats/'+id).off();
+  db.ref('chats/'+id).on('value',s=>{
+    let data=s.val()||{}; let box=document.getElementById('msgs'); box.innerHTML='';
+    Object.entries(data).sort((a,b)=>a[1].time-b[1].time).forEach(([k,m])=>{
+      if(m.deleted) return;
+      let isMe=m.from===me.user;
+      let tick=!isMe?'':(m.read?'<span class="tick">✓✓</span>':'<span class="tick">✓</span>');
+      let editTag=m.edited?' <span style="font-size:10px;color:#667781">(edited)</span>':'';
+      let selfTag=m.selfDestruct?' <span style="font-size:10px">⏳</span>':'';
+      box.innerHTML+='<div class="bubble '+(isMe?'me':'')+'" onclick="openMenu(event,\''+k+'\',\''+(m.text||'').replace(/\'/g,"\\'")+'\')">'+escapeHtml(m.text)+editTag+selfTag+'<div class="bTime">'+timeText(m.time)+tick+'</div></div>';
+      if(!isMe&&!m.read&&!stealth){ db.ref('chats/'+id+'/'+k+'/read').set(true); }
+    });
+    box.scrollTop=box.scrollHeight;
+  });
+}
+function escapeHtml(t){ return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function openMenu(e,k,txt){
+  e.preventDefault(); e.stopPropagation(); selectedKey=k; selectedMsg=txt;
+  let m=document.getElementById('msgMenu'); m.style.display='block';
+  m.style.left=(e.clientX||100)+'px'; m.style.top=(e.clientY||200)+'px';
+  if(parseInt(m.style.left)>window.innerWidth-220) m.style.left=(window.innerWidth-230)+'px';
+}
+function hideMenu(){ document.getElementById('msgMenu').style.display='none'; }
+document.addEventListener('click',e=>{ if(!e.target.closest('#msgMenu')) hideMenu(); });
+async function doEdit(){
+  hideMenu(); if(!currentChat||!selectedKey) return;
+  let id=chatId(me.user,currentChat); let snap=await db.ref('chats/'+id+'/'+selectedKey).once('value'); let m=snap.val(); if(!m) return;
+  if(m.from!==me.user) return alert('You can only edit your message');
+  let nt=prompt('Edit message:',m.text); if(nt&&nt!==m.text){ await db.ref('chats/'+id+'/'+selectedKey).update({text:nt,edited:true}); }
+}
+async function doUnsend(){
+  hideMenu(); if(!currentChat||!selectedKey) return; if(!confirm('Unsend for everyone?')) return;
+  let id=chatId(me.user,currentChat); await db.ref('chats/'+id+'/'+selectedKey).update({deleted:true,text:'This message was deleted'});
+}
+async function doPin(){
+  hideMenu(); if(!currentChat||!selectedKey) return;
+  await db.ref('pinned/'+cleanKey(me.user)+'/'+cleanKey(currentChat)).set({text:selectedMsg,time:Date.now()});
+  alert('Pinned 📌'); showPinned();
+}
+async function doSave(){
+  hideMenu(); if(!currentChat||!selectedKey) return;
+  await db.ref('saved/'+cleanKey(me.user)+'/'+selectedKey).set({from:currentChat,text:selectedMsg,time:Date.now()}); alert('Saved ★');
+}
+function doTranslate(){
+  hideMenu(); if(!selectedMsg) return;
+  let t=prompt('Translate to (en/lug/hin/sw):','en'); if(!t) return;
+  window.open('https://translate.google.com/?sl=auto&tl='+t+'&text='+encodeURIComponent(selectedMsg),'_blank');
+}
+async function doSelfDestruct(){
+  hideMenu(); if(!currentChat||!selectedKey) return;
+  let id=chatId(me.user,currentChat);
+  await db.ref('chats/'+id+'/'+selectedKey).update({selfDestruct:true});
+  setTimeout(async()=>{ await db.ref('chats/'+id+'/'+selectedKey).update({deleted:true,text:'Self-destructed ⏳'}); },10000);
+  alert('This message will self-destruct in 10 seconds ⏳');
+}
+function showPinned(){
+  let bar=document.getElementById('pinnedMsgBar'); let p=pinned[cleanKey(currentChat)];
+  if(p){ bar.style.display='block'; document.getElementById('pinnedMsgText').innerText=p.text; } else bar.style.display='none';
+}
+async function unpinMsg(){ await db.ref('pinned/'+cleanKey(me.user)+'/'+cleanKey(currentChat)).remove(); showPinned(); }
+function openSchedule(){ document.getElementById('schedBox').style.display='flex'; }
+async function confirmSchedule(){
+  let t=document.getElementById('schedText').value.trim(), tm=document.getElementById('schedTime').value;
+  if(!t||!tm) return alert('Fill message and time');
+  let when=new Date(tm).getTime(); let list=JSON.parse(localStorage.getItem('meetchat_sched')||'[]');
+  list.push({to:currentChat,text:t,when}); localStorage.setItem('meetchat_sched',JSON.stringify(list));
+  document.getElementById('schedBox').style.display='none'; alert('Scheduled for '+tm+' ⏰');
+}
+async function checkScheduled(){
+  setInterval(async()=>{
+    let list=JSON.parse(localStorage.getItem('meetchat_sched')||'[]'); let now=Date.now(); let left=[];
+    for(let s of list){
+      if(s.when<=now){ let id=chatId(me.user,s.to); await db.ref('chats/'+id).push().set({from:me.user,to:s.to,text:s.text,time:Date.now(),read:false,scheduled:true}); }
+      else left.push(s);
+    }
+    localStorage.setItem('meetchat_sched',JSON.stringify(left));
+  },5000);
+}
+async function logout(){
+  if(confirm('Logout?')){ await db.ref('users/'+cleanKey(me.user)+'/online').set(false); localStorage.removeItem('meetchat_me'); location.reload(); }
+}
+window.addEventListener('beforeunload',()=>{ if(me) db.ref('users/'+cleanKey(me.user)+'/online').set(false); });
+window.addEventListener('online',()=>{ document.getElementById('offline').style.display='none'; loadApp(); });
+window.addEventListener('offline',()=>{ document.getElementById('offline').style.display='flex'; });
+// THIS STARTS THE APP - DO NOT DELETE
+loadApp();
+</script>
+</body></html>
