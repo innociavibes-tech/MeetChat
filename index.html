@@ -2,195 +2,317 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>MeetChat</title>
-<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Segoe UI,Roboto,sans-serif}
+:root{color-scheme:light dark}
+body{background:#fff;color:#111}
+@media(prefers-color-scheme:dark){body{background:#0b141a;color:#e9edef}}
+#loader{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+@media(prefers-color-scheme:dark){#loader{background:#0b141a}}
+#loader h1{font-size:32px;letter-spacing:.5px}
+#loader h1 span{color:#25D366}
+#bar{width:220px;height:8px;background:#e5e5e5;border-radius:99px;overflow:hidden}
+#fill{height:100%;width:0%;background:#25D366;transition:width .3s}
+#loadPct{font-weight:700}
+#offline{position:fixed;inset:0;z-index:99;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+@media(prefers-color-scheme:dark){#offline{background:#0b141a}}
+#offline button{padding:12px 20px;border-radius:99px;border:0;background:#25D366;color:#fff;font-weight:700}
+header{position:sticky;top:0;z-index:10;background:#f0f2f5;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+@media(prefers-color-scheme:dark){header{background:#202c33}}
+header b{font-size:20px} header b i{color:#25D366;font-style:normal}
+.auth{max-width:420px;margin:24px auto;padding:20px}
+.auth h2{margin-bottom:14px}
+.auth input,.auth select{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:12px;font-size:15px}
+@media(prefers-color-scheme:dark){.auth input,.auth select{background:#202c33;border-color:#333;color:#fff}}
+.auth button{width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:10px}
+.link{text-align:center;margin-top:14px;color:#25D366;cursor:pointer;font-weight:600}
+.statusRow{display:flex;gap:12px;overflow-x:auto;padding:12px 12px 4px}
+.statusItem{text-align:center;min-width:62px}
+.ring{width:56px;height:56px;border-radius:50%;padding:3px;background:#FFC107}
+.ring.viewed{background:#9e9e9e}
+.ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
+.chatList{padding:6px 0 90px}
+.chatRow{display:flex;gap:12px;padding:11px 14px;align-items:center;cursor:pointer}
+.chatRow:active{background:#f0f2f5}
+.avatar{width:52px;height:52px;border-radius:8px!important;object-fit:cover;background:#ddd;flex-shrink:0}
+.dot{width:11px;height:11px;background:#25D366;border-radius:50%;border:2px solid #fff;position:absolute;right:-2px;bottom:0}
+.avWrap{position:relative}
+.meta{flex:1;min-width:0}
+.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{font-size:13px;color:#667781;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#f8f8f8;border-top:1px solid #ddd;z-index:20}
+@media(prefers-color-scheme:dark){nav{background:#202c33;border-color:#333}}
+nav button{flex:1;padding:10px 0 12px;border:0;background:transparent;font-size:11px;color:#667781}
+nav button.active{color:#25D366;font-weight:700}
+nav button span{display:block;font-size:20px}
+#chatView{display:none;flex-direction:column;height:100vh}
+#chatHead{padding:10px 12px;display:flex;gap:10px;align-items:center;background:#f0f2f5}
+@media(prefers-color-scheme:dark){#chatHead{background:#202c33}}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#ece5dd}
+@media(prefers-color-scheme:dark){#msgs{background:#0b141a}}
+.bubble{max-width:78%;padding:8px 10px;border-radius:12px;background:#fff;align-self:flex-start;word-break:break-word}
+.bubble.me{background:#d9fdd3;align-self:flex-end}
+@media(prefers-color-scheme:dark){.bubble{background:#202c33}.bubble.me{background:#005c4b}}
+.bubble img{max-width:100%;border-radius:8px;display:block}
+#composer{padding:8px;display:flex;gap:8px;align-items:center;background:#f0f2f5}
+@media(prefers-color-scheme:dark){#composer{background:#202c33}}
+#composer input{flex:1;padding:11px 14px;border:0;border-radius:99px}
+#micBtn,#sendBtn,#imgBtn{width:44px;height:44px;border-radius:50%;border:0;background:#25D366;color:#fff;font-size:18px}
+#imgBtn{background:#fff;color:#111}
+#recPanel{display:none;padding:10px;background:#fff;border-top:1px solid #ddd}
+@media(prefers-color-scheme:dark){#recPanel{background:#202c33}}
+#wave{height:28px;background:repeating-linear-gradient(90deg,#25D366 0 3px,transparent 3px 8px);opacity:.6;border-radius:4px}
+#recRow{display:flex;gap:8px;align-items:center;margin-top:8px}
+#recRow button{padding:10px 14px;border-radius:99px;border:0;font-weight:700}
+#delBtn{background:#ff3b30;color:#fff}
+#pauseBtn{background:#FFC107}
+#playBtn{background:#25D366;color:#fff}
+#fullPic{position:fixed;inset:0;background:#000;z-index:200;display:none;align-items:center;justify-content:center}
+#fullPic img{max-width:100%;max-height:100%;object-fit:contain}
+.hidden{display:none!important}
+.small{font-size:12px;color:#667781;text-align:center;margin-top:8px}
+</style>
 </head>
 <body>
 
-<div id="splash">
-  <div class="splash-logo">MeetChat</div>
-  <div class="splash-bar"><div id="splashFill"></div></div>
-  <div class="splash-from">From INNO</div>
+<!-- LOADER -->
+<div id="loader"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="loadPct">10%</div><div class="small">Checking internet...</div></div>
+
+<!-- OFFLINE -->
+<div id="offline"><h2>No Internet</h2><p>Your data is off or internet is weak.<br>Check connection and try again.</p><button onclick="checkNet()">Retry</button></div>
+
+<!-- AUTH -->
+<div id="authPage" class="hidden">
+  <div class="auth" id="signupBox">
+    <h2>Create Account</h2>
+    <input id="suPhone" placeholder="Phone number e.g 0700000000">
+    <input id="suUser" placeholder="Username">
+    <input id="suPass" type="password" placeholder="Password">
+    <select id="suQ">
+      <option>What is your mother's name?</option>
+      <option>What is your current place?</option>
+      <option>What is your pet's name?</option>
+      <option>What is your old school name?</option>
+      <option>What is your name?</option>
+    </select>
+    <input id="suA" placeholder="Answer to security question">
+    <input id="suPic" placeholder="Profile picture link (optional)">
+    <button onclick="signup()">Create Account</button>
+    <div class="link" onclick="showLogin()">I have account already</div>
+    <div class="small">No code. Details are saved to Admin Panel.</div>
+  </div>
+  <div class="auth hidden" id="loginBox">
+    <h2>Login</h2>
+    <input id="liUser" placeholder="Username OR Phone number">
+    <input id="liPass" type="password" placeholder="Password">
+    <input id="liA" placeholder="Security question answer">
+    <button onclick="login()">Login</button>
+    <div class="link" onclick="showSignup()">Create new account</div>
+  </div>
 </div>
 
-<div id="offlineBar" class="hidden">You're offline - messages will be sent when you're back online</div>
-<div id="toast"></div>
+<!-- MAIN -->
+<div id="main" class="hidden">
+  <header><b>Meet<i>Chat</i></b><span id="myName"></span></header>
 
-<div id="authScreen" class="screen hidden">
-  <div class="auth-card">
-    <h1>MeetChat</h1>
-    <p class="sub">End-to-End Encrypted</p>
-    <div class="auth-tabs">
-      <button id="tabLoginBtn" class="active" onclick="showAuth('login')">Login</button>
-      <button id="tabRegBtn" onclick="showAuth('register')">Create Account</button>
-    </div>
+  <!-- CHATS TAB -->
+  <div id="tabChats">
+    <div class="statusRow" id="statusRow"></div>
+    <div style="padding:8px 14px;font-weight:700">Chats</div>
+    <div class="chatList" id="chatList"></div>
+  </div>
 
-    <div id="loginForm">
-      <label>Phone Number</label>
-      <div class="phone-row">
-        <select id="loginCountry">
-          <option value="+256">UG 🇺🇬 +256</option>
-          <option value="+254">KE 🇰🇪 +254</option>
-          <option value="+255">TZ 🇹🇿 +255</option>
-          <option value="+250">RW 🇷🇼 +250</option>
-          <option value="+1">US 🇺🇸 +1</option>
-          <option value="+44">UK 🇬🇧 +44</option>
-          <option value="+91">IN 🇮🇳 +91</option>
-          <option value="+234">NG 🇳🇬 +234</option>
-        </select>
-        <input id="loginPhone" type="tel" placeholder="700 000 000">
+  <!-- ADD CHAT TAB -->
+  <div id="tabAdd" class="hidden" style="padding:14px">
+    <h3>Add Chat</h3>
+    <p class="small" style="text-align:left">Search by username or phone number</p>
+    <input id="searchUser" placeholder="Search username / phone" style="width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;margin:10px 0">
+    <button onclick="searchUser()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Search & Add</button>
+    <div id="searchRes" style="margin-top:12px"></div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="tabSettings" class="hidden">
+    <div style="padding:14px">
+      <div style="display:flex;gap:12px;align-items:center;background:#f0f2f5;padding:12px;border-radius:12px">
+        <img id="setPic" class="avatar" src="https://via.placeholder.com/100">
+        <div><b id="setName">User</b><br><span id="setPhone" style="font-size:13px;color:#667781"></span></div>
       </div>
-      <label>Password</label>
-      <input id="loginPass" type="password" placeholder="Password">
-      <button class="primary" onclick="doLogin()">Log In</button>
-      <button class="link" onclick="showForgot()">Forgot Password?</button>
-    </div>
-
-    <div id="registerForm" class="hidden">
-      <label>Username</label>
-      <input id="regUser" type="text" placeholder="e.g inno_256" maxlength="20">
-      <label>Phone Number</label>
-      <div class="phone-row">
-        <select id="regCountry">
-          <option value="+256">UG 🇺🇬 +256</option>
-          <option value="+254">KE 🇰🇪 +254</option>
-          <option value="+255">TZ 🇹🇿 +255</option>
-          <option value="+250">RW 🇷🇼 +250</option>
-          <option value="+1">US 🇺🇸 +1</option>
-          <option value="+44">UK 🇬🇧 +44</option>
-          <option value="+91">IN 🇮🇳 +91</option>
-          <option value="+234">NG 🇳🇬 +234</option>
-        </select>
-        <input id="regPhone" type="tel" placeholder="700 000 000">
+      <div style="margin-top:14px;background:#f0f2f5;border-radius:12px;padding:4px 12px">
+        <p style="padding:12px 0;border-bottom:1px solid #ddd">Account</p>
+        <p style="padding:12px 0;border-bottom:1px solid #ddd">Privacy</p>
+        <p style="padding:12px 0;border-bottom:1px solid #ddd">Appearance: Auto (Follows Phone Dark / White)</p>
+        <p style="padding:12px 0">Help</p>
       </div>
-      <label>Password</label>
-      <input id="regPass" type="password" placeholder="Create password">
-      <label>Security Question</label>
-      <select id="regQ">
-        <option>What is your mother's name?</option>
-        <option>What is your first pet's name?</option>
-        <option>What city were you born in?</option>
-      </select>
-      <input id="regA" type="text" placeholder="Your answer">
-      <button class="primary" onclick="doRegister()">Create Account</button>
-      <p class="tiny">No OTP. Your details are saved securely.</p>
+      <button onclick="logout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button>
     </div>
+  </div>
 
-    <div id="forgotForm" class="hidden">
-      <label>Username</label>
-      <input id="forgotUser" type="text" placeholder="Your username">
-      <label>Security Answer</label>
-      <input id="forgotAns" type="text" placeholder="Answer to security question">
-      <label>New Password</label>
-      <input id="forgotNewPass" type="password" placeholder="New password">
-      <button class="primary" onclick="doForgot()">Recover Account</button>
-      <button class="link" onclick="showAuth('login')">Back to Login</button>
+  <nav>
+    <button id="navChats" class="active" onclick="showTab('Chats')"><span>💬</span>Chats</button>
+    <button id="navAdd" onclick="showTab('Add')"><span>👤</span>Add Chat</button>
+    <button id="navSet" onclick="showTab('Settings')"><span>⚙️</span>Settings</button>
+  </nav>
+</div>
+
+<!-- CHAT VIEW -->
+<div id="chatView">
+  <div id="chatHead">
+    <button onclick="closeChat()" style="border:0;background:transparent;font-size:20px">←</button>
+    <div class="avWrap"><img id="chatPic" class="avatar" src=""><div class="dot" id="chatDot"></div></div>
+    <div style="flex:1"><b id="chatName"></b><div id="chatStatus" style="font-size:12px;color:#25D366">online</div></div>
+  </div>
+  <div id="msgs"></div>
+  <div id="recPanel">
+    <div style="display:flex;justify-content:space-between"><b>● Recording</b><b id="recTime">0:00</b></div>
+    <div id="wave" style="margin-top:8px"></div>
+    <div id="recRow">
+      <button id="pauseBtn" onclick="togglePause()">Pause</button>
+      <button id="playBtn" class="hidden" onclick="playRec()">▶ Play</button>
+      <button id="delBtn" onclick="deleteRec()">🗑 Delete</button>
+      <button onclick="sendVoice()" style="background:#25D366;color:#fff">Send Voice</button>
     </div>
+    <div class="small">Swipe up to lock • Pause to listen before sending</div>
+  </div>
+  <div id="composer">
+    <input type="file" id="fileIn" accept="image/*" hidden onchange="sendImage(this)">
+    <button id="imgBtn" onclick="document.getElementById('fileIn').click()">📷</button>
+    <input id="msgIn" placeholder="Message" oninput="typing()">
+    <button id="micBtn" onmousedown="startRec()" onmouseup="stopRecHold()" ontouchstart="startRec()" ontouchend="stopRecHold()">🎤</button>
+    <button id="sendBtn" onclick="sendText()">➤</button>
   </div>
 </div>
 
-<div id="mainScreen" class="screen hidden">
-  <div class="topbar">
-    <div><h1>MeetChat</h1><div id="myStatusLine">Online</div></div>
-    <div class="top-actions">
-      <span id="ghostBadge" class="hidden">Ghost</span>
-      <img id="myAvatarTop" src="https://ui-avatars.com/api/?name=M&background=0A2540&color=fff" onclick="openTab('settings')">
-    </div>
-  </div>
-  <div id="statusRow" class="status-row">
-    <div class="status-item mine" onclick="addStatus()">
-      <img id="myStatusImg" src="https://ui-avatars.com/api/?name=Me&background=0A2540&color=fff"><span>My Status</span>
-    </div>
-    <div id="statusList"></div>
-  </div>
-
-  <div id="tab-chats" class="tab-content">
-    <div class="search"><input id="searchChat" placeholder="Search chats..." oninput="renderChats()"></div>
-    <div id="chatList"></div>
-  </div>
-
-  <div id="tab-add" class="tab-content hidden">
-    <div class="search"><input id="searchUser" placeholder="Search users..." oninput="renderUsers()"></div>
-    <div id="userList"></div>
-  </div>
-
-  <div id="tab-settings" class="tab-content hidden">
-    <div class="profile-card">
-      <img id="setAvatar" src="https://ui-avatars.com/api/?name=M&background=0A2540&color=fff">
-      <input id="setPic" type="text" placeholder="Profile picture link">
-      <input id="setName" type="text" placeholder="Your name">
-      <input id="setAbout" type="text" placeholder="About - Hey there, I am using MeetChat">
-      <button class="primary" onclick="saveProfile()">Save Profile</button>
-    </div>
-    <div class="setting-group">
-      <h3>Theme</h3>
-      <button onclick="setTheme('light')">White Mode</button>
-      <button onclick="setTheme('dark')">Dark Blue Mode</button>
-      <button onclick="toggleLite()">Lite Mode: <span id="liteState">Off</span> - Data Saver</button>
-      <button onclick="toggleGhost()">Ghost Mode: <span id="ghostState">Off</span> - App Airplane Mode</button>
-    </div>
-    <div class="setting-group">
-      <h3>Privacy</h3>
-      <button onclick="togglePrivacy('lastseen')">Hide Last Seen: <span id="hideLastSeen">Off</span></button>
-      <button onclick="togglePrivacy('online')">Hide Online: <span id="hideOnline">Off</span></button>
-      <button onclick="showBlocked()">See Who Blocked You</button>
-    </div>
-    <div class="setting-group">
-      <h3>Security & Account</h3>
-      <button onclick="toggleAppLock()">App Lock (Pattern): <span id="lockState">Off</span></button>
-      <button onclick="switchAccount()">Switch Account - 2 Accounts</button>
-      <button onclick="buyBlueTick()">Get Blue Tick - Payment</button>
-      <button onclick="toast('Feedback sent to INNO. Thank you!')">Send Feedback</button>
-      <button onclick="toast('Report sent to Admin')">Report to Admin</button>
-      <button onclick="toast('Notifications: ON')">Notifications</button>
-      <button onclick="toast('You are on latest version')">Updates</button>
-      <button onclick="shareApp()">Share App</button>
-      <button class="danger" onclick="logout()">Log Out</button>
-    </div>
-  </div>
-
-  <div class="bottom-tabs">
-    <button id="btn-chats" class="active" onclick="openTab('chats')"><span class="tab-icon">◉</span><label>Chats</label></button>
-    <button id="btn-add" onclick="openTab('add')"><span class="tab-icon">＋</span><label>Add Chat</label></button>
-    <button id="btn-settings" onclick="openTab('settings')"><span class="tab-icon">⚙</span><label>Settings</label></button>
-  </div>
-</div>
-
-<div id="chatWindow" class="screen hidden">
-  <div class="chat-header">
-    <button onclick="closeChat()">‹</button>
-    <img id="chatAvatar" src="">
-    <div class="flex1"><b id="chatName"></b><small id="chatPresence">Offline</small><small id="typingInd"></small></div>
-    <button onclick="startCall('voice')">📞</button>
-    <button onclick="startCall('video')">📹</button>
-    <button onclick="toggleBlock()">Block</button>
-  </div>
-  <div class="chat-tools">
-    <label>Disappearing: <select id="disappearSelect"><option value="0">Off</option><option value="10">10s</option><option value="60">1 min</option></select></label>
-    <button onclick="toast('Screenshot allowed for profile pictures')">Profile Pic</button>
-  </div>
-  <div id="messages"></div>
-  <div class="composer">
-    <button onclick="document.getElementById('fileInput').click()">📎</button>
-    <input id="fileInput" type="file" accept="image/*,video/*" class="hidden" onchange="sendFile(this)">
-    <button onclick="insertEmoji('😂')">😊</button>
-    <input id="msgInput" placeholder="Message..." oninput="sendTyping()">
-    <button onclick="toggleVoice()">🎤</button>
-    <button class="sendBtn" onclick="sendMessage()">Send</button>
-  </div>
-</div>
-
-<div id="callScreen" class="screen hidden call-screen">
-  <img id="callAvatar" src="">
-  <h2 id="callName"></h2>
-  <p id="callStatus">Ringing...</p>
-  <p id="callTimer">00:00</p>
-  <div class="call-btns"><button class="accept" onclick="acceptCall()">Accept</button><button class="decline" onclick="endCall()">End</button></div>
-</div>
+<!-- FULL PIC -->
+<div id="fullPic" onclick="this.style.display='none'"><img id="fullImg"></div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script src="app.js"></script>
-</body>
-   </html>
+<script>
+// YOUR FIREBASE CONFIG - PASTED BY YOU
+const firebaseConfig = {
+  apiKey: "AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
+  authDomain: "hit-tv-app-40fb9.firebaseapp.com",
+  databaseURL: "https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",
+  projectId: "hit-tv-app-40fb9",
+  storageBucket: "hit-tv-app-40fb9.firebasestorage.app",
+  messagingSenderId: "740828744097",
+  appId: "1:740828744097:web:234a3dbf59aac4874ce3e0"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let me=null, currentChat=null, mediaRec=null, chunks=[], recSec=0, recTimer=null, isPaused=false, audioBlob=null, audioURL=null;
+
+function checkNet(){
+  if(!navigator.onLine){ document.getElementById('offline').style.display='flex'; return false; }
+  return true;
+}
+let prog=10;
+function loadApp(){
+  let el=document.getElementById('fill'), pct=document.getElementById('loadPct');
+  let iv=setInterval(()=>{
+    if(!navigator.onLine){ document.getElementById('loader').style.display='none'; document.getElementById('offline').style.display='flex'; clearInterval(iv); return; }
+    if(prog>=100){ clearInterval(iv); document.getElementById('loader').style.display='none'; showAuth(); return; }
+    if(prog===20 && Math.random()<0.3){ pct.innerText='20% - Weak internet, waiting...'; return; }
+    prog+=10; el.style.width=prog+'%'; pct.innerText=prog+'%';
+  },400);
+}
+window.onload=loadApp;
+function showAuth(){ document.getElementById('authPage').classList.remove('hidden'); }
+function showLogin(){ document.getElementById('signupBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden'); }
+function showSignup(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('signupBox').classList.remove('hidden'); }
+
+async function signup(){
+  let phone=document.getElementById('suPhone').value.trim(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim(), pic=document.getElementById('suPic').value||'https://via.placeholder.com/100';
+  if(!phone||!user||!pass||!a) return alert('Fill phone, username, password, security answer');
+  let key=user.toLowerCase();
+  await db.ref('users/'+key).set({phone,user,pass,question:q,answer:a,pic,online:true,lastSeen:Date.now()});
+  await db.ref('admin_users/'+key).set({phone,user,pass,question:q,answer:a,pic,created:Date.now()});
+  me={phone,user,pass,pic}; enterApp();
+}
+async function login(){
+  let u=document.getElementById('liUser').value.trim().toLowerCase(), p=document.getElementById('liPass').value, a=document.getElementById('liA').value.trim();
+  let snap=await db.ref('users').once('value'); let users=snap.val()||{}; let found=null;
+  Object.values(users).forEach(x=>{ if(x.user.toLowerCase()===u || x.phone===u) found=x; });
+  if(!found) return alert('User not found');
+  if(found.pass!==p) return alert('Wrong password');
+  if(found.answer.toLowerCase()!==a.toLowerCase()) return alert('Wrong security answer');
+  me=found; await db.ref('users/'+found.user.toLowerCase()+'/online').set(true); enterApp();
+}
+function enterApp(){
+  document.getElementById('authPage').classList.add('hidden'); document.getElementById('main').classList.remove('hidden');
+  document.getElementById('myName').innerText='Hi, '+me.user; document.getElementById('setName').innerText=me.user; document.getElementById('setPhone').innerText=me.phone; document.getElementById('setPic').src=me.pic;
+  loadUsers();
+}
+function loadUsers(){
+  db.ref('users').on('value', snap=>{
+    let users=snap.val()||{}; let list=document.getElementById('chatList'); let st=document.getElementById('statusRow'); list.innerHTML=''; st.innerHTML='';
+    Object.values(users).forEach(u=>{
+      if(u.user===me.user) return;
+      // STATUS - yellow ring, grey if viewed
+      let viewed = localStorage.getItem('viewed_'+u.user);
+      st.innerHTML+=`<div class="statusItem" onclick="viewStatus('${u.user}')"><div class="ring ${viewed?'viewed':''}"><img src="${u.pic}"></div><div style="font-size:11px">${u.user}</div></div>`;
+      // CHAT ROW - square pic
+      list.innerHTML+=`<div class="chatRow" onclick="openChat('${u.user}','${u.pic}')"><div class="avWrap"><img class="avatar" src="${u.pic}" onclick="event.stopPropagation();openFull('${u.pic}')">${u.online?'<div class="dot"></div>':''}</div><div class="meta"><b>${u.user}</b><span>${u.online?'online':'offline'} • Tap to chat</span></div><span style="font-size:12px;color:#667781">›</span></div>`;
+    });
+  });
+}
+function viewStatus(user){ localStorage.setItem('viewed_'+user,'1'); alert('Status of '+user+' viewed - ring now grey'); loadUsers(); }
+function openFull(src){ document.getElementById('fullImg').src=src; document.getElementById('fullPic').style.display='flex'; }
+function showTab(t){
+  ['Chats','Add','Settings'].forEach(x=>document.getElementById('tab'+x).classList.add('hidden'));
+  document.getElementById('tab'+t).classList.remove('hidden');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  if(t==='Chats') document.getElementById('navChats').classList.add('active');
+  if(t==='Add') document.getElementById('navAdd').classList.add('active');
+  if(t==='Settings') document.getElementById('navSet').classList.add('active');
+}
+async function searchUser(){
+  let q=document.getElementById('searchUser').value.trim().toLowerCase(); let snap=await db.ref('users').once('value'); let users=snap.val()||{}; let f=Object.values(users).find(x=>x.user.toLowerCase()===q||x.phone===q);
+  document.getElementById('searchRes').innerHTML=f?`<div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${f.pic}"><b>${f.user}</b><button onclick="openChat('${f.user}','${f.pic}')" style="margin-left:auto;padding:8px 14px;border:0;border-radius:99px;background:#25D366;color:#fff">Chat</button></div>`:'<p>Not found</p>';
+}
+function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join('_'); }
+function openChat(user,pic){
+  currentChat=user; document.getElementById('main').classList.add('hidden'); document.getElementById('chatView').style.display='flex';
+  document.getElementById('chatName').innerText=user; document.getElementById('chatPic').src=pic; document.getElementById('chatPic').onclick=()=>openFull(pic);
+  let id=chatId(me.user,user);
+  db.ref('chats/'+id).off(); db.ref('chats/'+id).on('value', snap=>{
+    let msgs=document.getElementById('msgs'); msgs.innerHTML=''; let v=snap.val()||{};
+    Object.values(v).forEach(m=>{
+      let d=document.createElement('div'); d.className='bubble '+(m.from===me.user?'me':'');
+      if(m.type==='text') d.innerText=m.text;
+      if(m.type==='image') d.innerHTML=`<img src="${m.text}">`;
+      if(m.type==='voice') d.innerHTML=`<audio controls src="${m.text}" style="width:200px"></audio><div>🎤 Voice ${m.dur||''}</div>`;
+      msgs.appendChild(d);
+    }); msgs.scrollTop=msgs.scrollHeight;
+  });
+}
+function closeChat(){ document.getElementById('chatView').style.display='none'; document.getElementById('main').classList.remove('hidden'); }
+function sendText(){
+  let t=document.getElementById('msgIn').value.trim(); if(!t||!currentChat) return;
+  db.ref('chats/'+chatId(me.user,currentChat)).push({from:me.user,type:'text',text:t,time:Date.now()}); document.getElementById('msgIn').value='';
+}
+function typing(){ if(currentChat) db.ref('typing/'+chatId(me.user,currentChat)).set(me.user+' is typing...'); }
+async function sendImage(input){
+  let file=input.files[0]; if(!file) return;
+  if(file.size> 800*1024){ alert('This image cannot be sent / cannot be used - too big even after compression'); return; }
+  // COMPRESS
+  let img=new Image(); let url=URL.createObjectURL(file);
+  img.onload=()=>{
+    let c=document.createElement('canvas'); let scale=Math.min(1, 800/img.width); c.width=img.width*scale; c.height=img.height*scale; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    let compressed=c.toDataURL('image/jpeg',0.6);
+    if(compressed.length> 900*1024){ alert('This image cannot be sent / cannot be used'); return; }
+    db.ref('chats/'+chatId(me.user,currentChat)).push({from:me.user,type:'image',text:compressed,time:Date.now()});
+  }; img.src=url;
+}
+// VOICE NOTES - swipe up / hold, pause, play, red delete, seconds
+async function startRec(){
+  try{
+    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRec=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'}); chunks=[]; recSec=0; isPaused=false;
+    document.getElementById('recPanel').style.display='block'; document.getElementById('pauseBtn').innerText='Pause'; document.getElementById('playBtn').classList.add('hidden');
+    mediaRec.ondataavailable=e=>chunks.push(e.data);
+    mediaRec.onstop=()=>{ audioBlob=new Blob(chunks,{type:'audio/webm'}); audioURL=URL.createObjectURL(audioBlob); };
+    mediaRec.start(); recTimer=setInterval(()=>{ if(!isPaused){ recSec++; let m=Math.floor(recSec/60), s=recSec%60; document.get
