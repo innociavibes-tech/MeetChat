@@ -307,12 +307,76 @@ async function sendImage(input){
     db.ref('chats/'+chatId(me.user,currentChat)).push({from:me.user,type:'image',text:compressed,time:Date.now()});
   }; img.src=url;
 }
-// VOICE NOTES - swipe up / hold, pause, play, red delete, seconds
-async function startRec(){
+  async function startRec(){
   try{
     let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    mediaRec=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'}); chunks=[]; recSec=0; isPaused=false;
-    document.getElementById('recPanel').style.display='block'; document.getElementById('pauseBtn').innerText='Pause'; document.getElementById('playBtn').classList.add('hidden');
+    mediaRec=new MediaRecorder(stream);
+    chunks=[]; recSec=0; isPaused=false;
+    document.getElementById('recPanel').style.display='block';
+    document.getElementById('pauseBtn').innerText='Pause';
+    document.getElementById('playBtn').classList.add('hidden');
     mediaRec.ondataavailable=e=>chunks.push(e.data);
-    mediaRec.onstop=()=>{ audioBlob=new Blob(chunks,{type:'audio/webm'}); audioURL=URL.createObjectURL(audioBlob); };
-    mediaRec.start(); recTimer=setInterval(()=>{ if(!isPaused){ recSec++; let m=Math.floor(recSec/60), s=recSec%60; document.get
+    mediaRec.onstop=()=>{
+      audioBlob=new Blob(chunks);
+      audioURL=URL.createObjectURL(audioBlob);
+    };
+    mediaRec.start();
+    clearInterval(recTimer);
+    recTimer=setInterval(()=>{
+      if(!isPaused){
+        recSec++;
+        let m=Math.floor(recSec/60), s=recSec%60;
+        document.getElementById('recTime').innerText=m+':'+(s<10?'0'+s:s);
+      }
+    },1000);
+  }catch(e){
+    alert('Allow microphone to record voice');
+  }
+}
+function togglePause(){
+  if(!mediaRec) return;
+  if(!isPaused){
+    try{mediaRec.pause();}catch(e){}
+    isPaused=true;
+    document.getElementById('pauseBtn').innerText='Resume';
+    document.getElementById('playBtn').classList.remove('hidden');
+  }else{
+    try{mediaRec.resume();}catch(e){}
+    isPaused=false;
+    document.getElementById('pauseBtn').innerText='Pause';
+  }
+}
+function playRec(){
+  if(audioURL) new Audio(audioURL).play();
+  else alert('Press Pause first to listen');
+}
+function deleteRec(){
+  if(mediaRec && mediaRec.state!=='inactive') mediaRec.stop();
+  clearInterval(recTimer);
+  chunks=[]; audioBlob=null;
+  document.getElementById('recPanel').style.display='none';
+}
+function sendVoice(){
+  if(mediaRec && mediaRec.state!=='inactive') mediaRec.stop();
+  clearInterval(recTimer);
+  setTimeout(()=>{
+    if(!audioBlob) return alert('Record first');
+    let reader=new FileReader();
+    reader.onload=()=>{
+      db.ref('chats/'+chatId(me.user,currentChat)).push({
+        from:me.user,
+        type:'voice',
+        text:reader.result,
+        dur:document.getElementById('recTime').innerText,
+        time:Date.now()
+      });
+      document.getElementById('recPanel').style.display='none';
+    };
+    reader.readAsDataURL(audioBlob);
+  },300);
+}
+function logout(){ location.reload(); }
+loadApp();
+</script>
+</body>
+</html>
