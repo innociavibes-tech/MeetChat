@@ -439,6 +439,30 @@ async function sendText(){
   lastMsgs[cleanKey(currentChat)]={text:t,time:Date.now(),from:me.user};
   document.getElementById('msgIn').value=''; renderChats();
 }
+  function onTyping(){
+  if(!currentChat) return;
+  let id = chatId(me.user, currentChat);
+  let t = document.getElementById('msgIn').value;
+  db.ref('typing/'+id+'/'+cleanKey(me.user)).set({user:me.user, text:t, time:Date.now()});
+}
+function listenTyping(){
+  if(!currentChat) return;
+  let id = chatId(me.user, currentChat);
+  db.ref('typing/'+id).on('value', s=>{
+    let data = s.val()||{};
+    let other = Object.values(data).find(x=>x.user===currentChat);
+    let el = document.getElementById('chatStatus');
+    if(!el) return;
+    if(other && other.text){
+      el.innerText = 'typing: ' + other.text;
+      el.style.color = '#25D366';
+    } else {
+      let userObj = Object.values(allUsers).find(x=>x.user===currentChat)||{user:currentChat};
+      el.innerText = lastSeenText(userObj);
+      el.style.color = userObj.online ? '#25D366' : '#667781';
+    }
+  });
+}
 function listenChat(){
   if(!currentChat) return; let id=chatId(me.user,currentChat);
   // EDITED - Removed db.ref(...).off() - it was killing unread badge listener
