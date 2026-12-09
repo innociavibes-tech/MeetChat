@@ -279,7 +279,9 @@ function renderAdd(){
     let inc=myRequests[cleanKey(u.user)]&&myRequests[cleanKey(u.user)].from===u.user;
     let sent=mySent[cleanKey(u.user)];
     let btn=fr?'<span style="color:#25D366;font-weight:700">Friends ✓</span>':inc?'<button type="button" class="reqBtn" onclick="acceptReq(\''+u.user+'\')">Accept</button>':sent?'<button type="button" class="reqBtn sent">Requested</button>':'<button type="button" class="reqBtn" onclick="sendReq(this,\''+u.user+'\')">Add</button>';
-    b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd">'+avatarHTML(u)+'<div style="flex:1"><b>'+u.user+'</b><br><span style="font-size:12px;color:#667781">'+lastSeenText(u)+'</span></div>'+btn+'</div>';
+    let dotHtml = u.online ? '<div class="dot"></div>' : '';
+let picHtml = '<div class="avWrap">'+avatarHTML(u)+dotHtml+'</div>';
+b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd">'+picHtml+'<div style="flex:1"><b>'+u.user+'</b></div>'+btn+'</div>';
   });
   if(!b.innerHTML) b.innerHTML='<p class="small">No users yet.</p>';
 }
