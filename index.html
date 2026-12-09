@@ -440,7 +440,8 @@ function openChat(u){
   document.getElementById('chatStatus').innerText = lastSeenText(userObj);
 document.getElementById('chatStatus').style.color = userObj.online ? '#25D366' : '#667781';
   document.getElementById('lockBtn').innerText=lockedChats[cleanKey(u)]?'🔒':'🔓';
-  showPinned(); unread[cleanKey(u)]=0; renderChats(); listenChat();
+    showPinned(); unread[cleanKey(u)]=0; renderChats(); listenChat(); listenTyping();
+}
 function closeChat(){
   // EDITED - Do NOT turn off chat listener, or unread badge dies
   // Old bug: db.ref(...).off() killed listenAllChats() too
