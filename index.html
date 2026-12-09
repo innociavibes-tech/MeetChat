@@ -404,7 +404,8 @@ function openChat(u){
   let cv=document.getElementById('chatView'); cv.style.display='flex';
   document.getElementById('chatName').innerText=u;
   document.getElementById('chatPic').src=avatarSrc(userObj);
-  document.getElementById('chatStatus').innerText=lastSeenText(userObj);
+  document.getElementById('chatStatus').innerText = userObj.online ? 'online' : 'offline';
+document.getElementById('chatStatus').style.color = userObj.online ? '#25D366' : '#667781';
   document.getElementById('lockBtn').innerText=lockedChats[cleanKey(u)]?'🔒':'🔓';
   showPinned(); unread[cleanKey(u)]=0; renderChats(); listenChat();
 }
