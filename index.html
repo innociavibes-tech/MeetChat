@@ -122,6 +122,13 @@ nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color
 <p style="padding:12px 0">Help</p></div>
 <button onclick="logout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button>
 </div></div>
+  <div id="statusView" style="display:none;position:fixed;inset:0;z-index:300;background:#111;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff">
+<button onclick="closeStatusView()" style="position:absolute;top:15px;left:15px;padding:10px 16px;border:0;border-radius:99px;background:#fff;color:#111;font-weight:700">← Back</button>
+<img id="statusViewPic" src="https://via.placeholder.com/100" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #25D366">
+<b id="statusViewName" style="margin-top:12px;font-size:20px">User</b>
+<p id="statusViewText" style="margin-top:20px;font-size:22px;text-align:center;white-space:pre-wrap"></p>
+<div id="statusViewBtns" style="display:flex;gap:10px;width:100%;max-width:420px;margin-top:30px"></div>
+  </div>
 <nav>
 <button id="navChats" class="active" onclick="showTab('Chats')"><span style="position:relative"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg><span class="tabBadge" id="chatBadge">0</span></span><span>Chats</span></button>
 <button id="navFriends" onclick="showTab('Friends')"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-9 8a7 7 0 0 1 14 0z"/></svg><span>Friends</span></button>
