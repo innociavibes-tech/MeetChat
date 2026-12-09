@@ -288,41 +288,55 @@ b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 
 function renderInbox(){
   let b=document.getElementById('reqInbox'); if(!b) return; b.innerHTML='';
   Object.values(myRequests).forEach(r=>{ if(r.from===me.user) return; b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>'; });
-}
-function renderChats(){
-  let b=document.getElementById('chatsBox'); b.innerHTML='';
-  let list=chats.map(c=>{
+  }
+  function renderChats(){
+  let b=document.getElementById('chatsBox');
+  if(!b) return;
+  b.innerHTML='';
+  let list=[];
+  for(let i=0;i<chats.length;i++){
+    let c=chats[i];
     let id=chatId(me.user,c);
     let arr=msgs[id]||[];
     let last=arr[arr.length-1];
     let lastTime=last?last.time:0;
-    return {c:c, last:last, lastTime:lastTime};
-  });
-  // New message chat comes on TOP
-  list.sort((a,b)=>b.lastTime-a.lastTime);
-
-  list.forEach(item=>{
-    let c=item.c, last=item.last;
-    let userObj=Object.values(allUsers).find(x=>x.user===c)||{user:c};
+    list.push({c:c,last:last,lastTime:lastTime});
+  }
+  list.sort(function(a,b){return b.lastTime-a.lastTime;});
+  for(let j=0;j<list.length;j++){
+    let c=list[j].c;
+    let last=list[j].last;
+    let userObj=Object.values(allUsers).find(function(x){return x.user===c;})||{user:c};
     let isPinned=pinned[cleanKey(c)];
     let un=unread[cleanKey(c)]||0;
     let timeStr='';
     if(last && last.time){
       let d=new Date(last.time);
-      let h=d.getHours(); let ap=h>=12?'PM':'AM'; h=h%12||12;
-      let m=String(d.getMinutes()).padStart(2,'0');
+      let h=d.getHours();
+      let ap=h>=12?'PM':'AM';
+      h=h%12||12;
+      let m=String(d.getMinutes());
+      if(m.length<2) m='0'+m;
       timeStr=h+':'+m+' '+ap;
     }
     let lastTxt=last?last.text:'';
     if(lastTxt.length>28) lastTxt=lastTxt.slice(0,28)+'...';
-    let badge=un>0?'<div style="background:#FF2E8A;color:#fff;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;padding:0 5px;margin-top:4px;margin-left:auto">'+un+'</div>':'';
-    b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd" onclick="openChat(\''+c+'\')"><div class="avWrap">'+avatarHTML(userObj)+(userObj.online?'<div class="dot"></div>':'')+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+c+'</b><span style="font-size:12px;color:'+(un>0?'#FF2E8A':'#667781')+';font-weight:'+(un>0?'bold':'normal')+'">'+timeStr+'</span></div><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;color:'+(un>0?'#111':'#667781')+';font-weight:'+(un>0?'bold':'normal')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(isPinned?'📌 ':'')+lastTxt+'</span>'+badge+'</div></div></div>';
-  });
-  // Total unread on Chats Tab
-  let total=Object.values(unread).reduce((a,b)=>a+b,0);
+    let badge='';
+    if(un>0){
+      badge='<div style="background:#FF2E8A;color:#fff;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;padding:0 5px;margin-top:4px">'+un+'</div>';
+    }
+    let row=document.createElement('div');
+    row.style.cssText='display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd';
+    row.onclick=(function(name){return function(){openChat(name);};})(c);
+    row.innerHTML='<div class="avWrap">'+avatarHTML(userObj)+(userObj.online?'<div class="dot"></div>':'')+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b>'+c+'</b><span style="font-size:12px;color:#667781">'+timeStr+'</span></div><div style="display:flex;justify-content:space-between"><span style="font-size:13px;color:#667781">'+(isPinned?'📌 ':'')+lastTxt+'</span>'+badge+'</div></div>';
+    b.appendChild(row);
+  }
+  let total=0;
+  let keys=Object.keys(unread);
+  for(let k=0;k<keys.length;k++){ total+=unread[keys[k]]||0; }
   let tab=document.getElementById('tabChats');
   if(tab) tab.innerHTML='Chats'+(total>0?' ('+total+')':'');
-}
+  }
 async function sendReq(btn,to){
   try{ if(btn){ btn.innerText='Requested'; btn.classList.add('sent'); btn.disabled=true; } }catch(e){}
   await db.ref('requests/'+cleanKey(to)+'/'+cleanKey(me.user)).set({from:me.user,to:to,time:Date.now()});
