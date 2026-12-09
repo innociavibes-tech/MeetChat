@@ -322,7 +322,10 @@ function applyTheme(){ let c={green:'#25D366',blue:'#0084ff',purple:'#8b5cf6',bl
 let allStatus={}, myViewedStatus=JSON.parse(localStorage.getItem('meetchat_viewed_status')||'{}');
 function renderStatusRow(){
   let row=document.getElementById('statusRow'); if(!row) return;
-  let html='<div class="statusItem" onclick="postStatus()"><div class="statusRing" style="background:#25D366"><img src="'+avatarSrc(me)+'"></div><b>+ New</b><div style="color:#25D366">Post</div></div>';
+  let myS=allStatus[cleanKey(me.user)];
+let mySeen=myS ? (myViewedStatus[cleanKey(me.user)]===myS.time) : true;
+let myRing=myS && myS.text && !myS.deleted ? (mySeen?'seen':'unseen') : 'seen';
+let html='<div class="statusItem" onclick="myS && myS.text ? viewStatus(me.user) : postStatus()"><div class="statusRing '+myRing+'"><img src="'+avatarSrc(me)+'"></div><b>You</b><div style="color:#25D366">'+(myS && myS.text ? 'View' : '+ New / Post')+'</div></div>';
   Object.values(allUsers).forEach(u=>{
     if(!isGood(u)) return;
     let s=allStatus[cleanKey(u.user)]; if(!s||!s.text) return;
