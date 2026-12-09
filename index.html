@@ -347,19 +347,21 @@ function postStatus(){
   alert('Status posted!');
 }
 function viewStatus(u){
-  let s=allStatus[cleanKey(u)]; if(!s) return;
-  let left=40;
-  if(s.deleted){ let passed=Math.floor((Date.now()-s.deletedAt)/1000); left=40-passed; if(left<=0) return alert('This status was deleted and 40 seconds passed. You cannot see it.'); }
-  let msg=s.deleted?'⚠️ DELETED STATUS - You have '+left+'s left to view:\n\n'+s.text : s.text;
+  let s=allStatus[cleanKey(u)]; if(!s||!s.text) return;
+  if(s.deleted){ let passed=Math.floor((Date.now()-s.deletedAt)/1000); if(passed>=40) return alert('This status was deleted and 40 seconds passed. You cannot see it.'); }
   myViewedStatus[cleanKey(u)]=s.time; localStorage.setItem('meetchat_viewed_status',JSON.stringify(myViewedStatus));
   renderStatusRow();
-  let btns='1=Save to Phone\n2=Repost\n3=Close';
-  if(u===me.user) btns+='\n4=Delete My Status';
-  let c=prompt(u+' Status:\n\n'+msg+'\n\n'+btns+'\nType 1,2,3 or 4');
-  if(c==='1') saveStatus(u);
-  if(c==='2') repostStatus(u);
-  if(c==='4'&&u===me.user) deleteStatus();
+  let userObj=Object.values(allUsers).find(x=>x.user===u)||{user:u,pic:me.pic};
+  if(u===me.user) userObj=me;
+  document.getElementById('statusViewPic').src=avatarSrc(userObj);
+  document.getElementById('statusViewName').innerText=u + (s.deleted?' • DELETED':'');
+  document.getElementById('statusViewText').innerText=s.text;
+  let btns='<button onclick="saveStatus(\''+u+'\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:#fff;color:#111;font-weight:700">Save</button><button onclick="repostStatus(\''+u+'\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Repost</button>';
+  if(u===me.user) btns+='<button onclick="deleteStatus();closeStatusView()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Delete</button>';
+  document.getElementById('statusViewBtns').innerHTML=btns;
+  let v=document.getElementById('statusView'); v.style.display='flex';
 }
+function closeStatusView(){ document.getElementById('statusView').style.display='none'; }
 function deleteStatus(){
   if(!confirm('Delete your status?')) return;
   db.ref('status/'+cleanKey(me.user)).update({deleted:true,deletedAt:Date.now()});
