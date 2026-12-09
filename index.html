@@ -290,21 +290,38 @@ function renderInbox(){
   Object.values(myRequests).forEach(r=>{ if(r.from===me.user) return; b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>'; });
 }
 function renderChats(){
-  let list=document.getElementById('chatList'); if(!list) return;
-  let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML=''; let totalUnread=0;
-  Object.values(allUsers).forEach(u=>{
-    if(!isGood(u)) return; if(!myFriends[cleanKey(u.user)]) return; if(q&&!u.user.toLowerCase().includes(q)) return;
-    let n=unread[cleanKey(u.user)]||0; totalUnread+=n;
-    let lm=lastMsgs[cleanKey(u.user)];
-    // EDITED - Show "You: ..." if you sent last, bold if unread
-    let prev=lm?((lm.from===me.user?'You: ':'')+lm.text):lastSeenText(u);
-    let tm=lm?timeText(lm.time):'';
-    let boldStyle = n ? 'font-weight:700;color:#111' : '';
-    list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+(u.online?'<div class="dot"></div>':'')+'</div><div class="meta"><b>'+u.user+'</b><span style="'+boldStyle+'">'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div>'+(n?'<span class="badge" style="margin-left:auto;margin-top:4px">'+n+'</span>':'')+'</div><span>›</span></div>';
+  let b=document.getElementById('chatsBox'); b.innerHTML='';
+  let list=chats.map(c=>{
+    let id=chatId(me.user,c);
+    let arr=msgs[id]||[];
+    let last=arr[arr.length-1];
+    let lastTime=last?last.time:0;
+    return {c:c, last:last, lastTime:lastTime};
   });
-  let badge=document.getElementById('chatBadge');
-  if(totalUnread>0){ badge.style.display='flex'; badge.innerText=totalUnread>99?'99+':totalUnread; } else badge.style.display='none';
-  if(!list.innerHTML) list.innerHTML='<p class="small" style="padding:14px">No friends yet. Go to Friends and send a request.</p>';
+  // New message chat comes on TOP
+  list.sort((a,b)=>b.lastTime-a.lastTime);
+
+  list.forEach(item=>{
+    let c=item.c, last=item.last;
+    let userObj=Object.values(allUsers).find(x=>x.user===c)||{user:c};
+    let isPinned=pinned[cleanKey(c)];
+    let un=unread[cleanKey(c)]||0;
+    let timeStr='';
+    if(last && last.time){
+      let d=new Date(last.time);
+      let h=d.getHours(); let ap=h>=12?'PM':'AM'; h=h%12||12;
+      let m=String(d.getMinutes()).padStart(2,'0');
+      timeStr=h+':'+m+' '+ap;
+    }
+    let lastTxt=last?last.text:'';
+    if(lastTxt.length>28) lastTxt=lastTxt.slice(0,28)+'...';
+    let badge=un>0?'<div style="background:#FF2E8A;color:#fff;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;padding:0 5px;margin-top:4px;margin-left:auto">'+un+'</div>':'';
+    b.innerHTML+='<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd" onclick="openChat(\''+c+'\')"><div class="avWrap">'+avatarHTML(userObj)+(userObj.online?'<div class="dot"></div>':'')+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+c+'</b><span style="font-size:12px;color:'+(un>0?'#FF2E8A':'#667781')+';font-weight:'+(un>0?'bold':'normal')+'">'+timeStr+'</span></div><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;color:'+(un>0?'#111':'#667781')+';font-weight:'+(un>0?'bold':'normal')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(isPinned?'📌 ':'')+lastTxt+'</span>'+badge+'</div></div></div>';
+  });
+  // Total unread on Chats Tab
+  let total=Object.values(unread).reduce((a,b)=>a+b,0);
+  let tab=document.getElementById('tabChats');
+  if(tab) tab.innerHTML='Chats'+(total>0?' ('+total+')':'');
 }
 async function sendReq(btn,to){
   try{ if(btn){ btn.innerText='Requested'; btn.classList.add('sent'); btn.disabled=true; } }catch(e){}
