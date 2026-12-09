@@ -293,9 +293,14 @@ function renderInbox(){
   let b=document.getElementById('chatsBox');
   if(!b) return;
   b.innerHTML='';
-  if(!chats || chats.length===0){
-    chats = Object.values(allUsers).filter(function(x){return myFriends[cleanKey(x.user)];}).map(function(x){return x.user;});
-  }
+chats = [];
+let fKeys = Object.keys(myFriends || {});
+for(let k=0;k<fKeys.length;k++){
+  let key = fKeys[k];
+  let found = Object.values(allUsers).find(function(x){return cleanKey(x.user)===key || x.user===key;});
+  if(found) chats.push(found.user);
+  else if(myFriends[key]) chats.push(key);
+}
   let list=[];
   for(let i=0;i<chats.length;i++){
     let c=chats[i];
