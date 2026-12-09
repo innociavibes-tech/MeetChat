@@ -334,7 +334,7 @@ function renderStatusRow(){
   row.innerHTML=html;
 }
 function postStatus(){
-  let t=prompt('Post TEXT ONLY status (WhatsApp style, text only):'); if(!t) return;
+  let t=prompt('Post TEXT ONLY status:'); if(!t) return;
   db.ref('status/'+cleanKey(me.user)).set({user:me.user,text:t,time:Date.now(),deleted:false});
   alert('Status posted!');
 }
