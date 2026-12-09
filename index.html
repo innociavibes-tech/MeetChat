@@ -337,7 +337,7 @@ function renderStatusRow(){
   let myS=allStatus[cleanKey(me.user)];
 let mySeen=myS ? (myViewedStatus[cleanKey(me.user)]===myS.time) : true;
 let myRing=myS && myS.text && !myS.deleted ? (mySeen?'seen':'unseen') : 'seen';
-let html='<div class="statusItem" onclick="myS && myS.text ? viewStatus(me.user) : postStatus()"><div class="statusRing '+myRing+'"><img src="'+avatarSrc(me)+'"></div><b>You</b><div style="color:#25D366">'+(myS && myS.text ? 'View' : '+ New / Post')+'</div></div>';
+let html='<div class="statusItem" onclick="tapMyStatus()"><div class="statusRing '+myRing+'"><img src="'+avatarSrc(me)+'"></div><b>You</b><div style="color:#25D366">'+(myS && myS.text ? 'View' : '+ New / Post')+'</div></div>';
   Object.values(allUsers).forEach(u=>{
     if(!isGood(u)) return;
     let s=allStatus[cleanKey(u.user)]; if(!s||!s.text) return;
