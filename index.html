@@ -177,7 +177,7 @@ function getFullPhone(){
 function avatarHTML(u){ if(u&&u.pic&&u.pic!=='https://via.placeholder.com/100') return '<img class="avatar" src="'+u.pic+'">'; return '<div class="avatar">'+(u?u.user.charAt(0).toUpperCase():'U')+'</div>'; }
 function avatarSrc(u){ return (u&&u.pic)?u.pic:'https://via.placeholder.com/100'; }
 async function signup(){
-  let phone=document.getElementById('suPhone').value.trim(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim();
+  let phone=getFullPhone(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim();
   if(!phone||!user||!pass||!a) return alert('Fill all');
   let k=cleanKey(user);
   try{
