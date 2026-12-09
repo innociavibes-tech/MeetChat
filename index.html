@@ -348,6 +348,11 @@ let html='<div class="statusItem" onclick="tapMyStatus()"><div class="statusRing
   });
   row.innerHTML=html;
 }
+  function tapMyStatus(){
+  let s=allStatus[cleanKey(me.user)];
+  if(s && s.text && !s.deleted) viewStatus(me.user);
+  else postStatus();
+  }
 function postStatus(){
   let t=prompt('Post TEXT ONLY status:'); if(!t) return;
   db.ref('status/'+cleanKey(me.user)).set({user:me.user,text:t,time:Date.now(),deleted:false});
