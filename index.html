@@ -216,7 +216,7 @@ function enterApp(){
   document.getElementById('setPic').src=avatarSrc(me);
   document.getElementById('stealthChk').checked=stealth;
   document.getElementById('themeSel').value=myTheme;
-  applyTheme(); loadAll(); checkScheduled();
+    applyTheme(); loadAll(); checkScheduled(); listenStatus();
 }
 // EDITED - NOW CALLS listenAllChats FOR UNREAD BADGE
 function loadAll(){
