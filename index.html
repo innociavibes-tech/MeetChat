@@ -320,6 +320,58 @@ function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join('_').
 function toggleStealth(){ stealth=document.getElementById('stealthChk').checked; localStorage.setItem('meetchat_stealth',stealth?'1':'0'); alert(stealth?'Stealth ON - No blue ticks':'Stealth OFF'); }
 function changeTheme(){ myTheme=document.getElementById('themeSel').value; localStorage.setItem('meetchat_theme',myTheme); applyTheme(); }
 function applyTheme(){ let c={green:'#25D366',blue:'#0084ff',purple:'#8b5cf6',black:'#111'}[myTheme]||'#25D366'; document.querySelectorAll('.reqBtn').forEach(e=>e.style.background=c); document.getElementById('chatBadge').style.background=c; }
+let allStatus={}, myViewedStatus=JSON.parse(localStorage.getItem('meetchat_viewed_status')||'{}');
+function renderStatusRow(){
+  let row=document.getElementById('statusRow'); if(!row) return;
+  let html='<div class="statusItem" onclick="postStatus()"><div class="statusRing" style="background:#25D366"><img src="'+avatarSrc(me)+'"></div><b>+ New</b><div style="color:#25D366">Post</div></div>';
+  Object.values(allUsers).forEach(u=>{
+    if(!isGood(u)) return;
+    let s=allStatus[cleanKey(u.user)]; if(!s||!s.text) return;
+    if(s.deleted && Date.now()-s.deletedAt>40000) return;
+    let seen=myViewedStatus[cleanKey(u.user)]===s.time;
+    let txt=s.deleted?'Deleted status':s.text;
+    html+='<div class="statusItem" onclick="viewStatus(\''+u.user+'\')"><div class="statusRing '+(seen?'seen':'unseen')+'"><img src="'+avatarSrc(u)+'"></div><b>'+u.user+'</b><div>'+(seen?'Viewed':'New')+'</div></div>';
+  });
+  row.innerHTML=html;
+}
+function postStatus(){
+  let t=prompt('Post TEXT ONLY status (WhatsApp style, text only):'); if(!t) return;
+  db.ref('status/'+cleanKey(me.user)).set({user:me.user,text:t,time:Date.now(),deleted:false});
+  alert('Status posted!');
+}
+function viewStatus(u){
+  let s=allStatus[cleanKey(u)]; if(!s) return;
+  let left=40;
+  if(s.deleted){ let passed=Math.floor((Date.now()-s.deletedAt)/1000); left=40-passed; if(left<=0) return alert('This status was deleted and 40 seconds passed. You cannot see it.'); }
+  let msg=s.deleted?'⚠️ DELETED STATUS - You have '+left+'s left to view:\n\n'+s.text : s.text;
+  myViewedStatus[cleanKey(u)]=s.time; localStorage.setItem('meetchat_viewed_status',JSON.stringify(myViewedStatus));
+  renderStatusRow();
+  let btns='1=Save to Phone\n2=Repost\n3=Close';
+  if(u===me.user) btns+='\n4=Delete My Status';
+  let c=prompt(u+' Status:\n\n'+msg+'\n\n'+btns+'\nType 1,2,3 or 4');
+  if(c==='1') saveStatus(u);
+  if(c==='2') repostStatus(u);
+  if(c==='4'&&u===me.user) deleteStatus();
+}
+function deleteStatus(){
+  if(!confirm('Delete your status?')) return;
+  db.ref('status/'+cleanKey(me.user)).update({deleted:true,deletedAt:Date.now()});
+  alert('Status deleted. Friends can still see it for 40 seconds.');
+}
+function saveStatus(u){
+  let s=allStatus[cleanKey(u)]; if(!s) return;
+  let blob=new Blob([s.user+': '+s.text],{type:'text/plain'});
+  let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='meetchat-status-'+u+'.txt'; a.click();
+  alert('Saved to phone files in 1 tap!');
+}
+function repostStatus(u){
+  let s=allStatus[cleanKey(u)]; if(!s||s.deleted) return alert('Cannot repost deleted status');
+  db.ref('status/'+cleanKey(me.user)).set({user:me.user,text:s.text,time:Date.now(),deleted:false,repostedFrom:u});
+  alert('Reposted in 1 tap!');
+}
+function listenStatus(){
+  db.ref('status').on('value',s=>{ allStatus=s.val()||{}; renderStatusRow(); });
+    }
 function openSaved(){ let s=Object.values(saved); if(!s.length) return alert('No saved messages yet. Long-press a message > Save'); alert('★ SAVED MESSAGES:\n\n'+s.map(x=>x.from+': '+x.text).join('\n\n')); }
 </script>
 <script>
