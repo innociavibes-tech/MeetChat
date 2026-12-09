@@ -72,7 +72,23 @@ nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color
 <div class="auth" id="signupBox"><h2>Create Account</h2>
 <input type="file" id="suPicFile" accept="image/*" hidden onchange="previewPic(this)">
 <div onclick="document.getElementById('suPicFile').click()" style="text-align:center;cursor:pointer"><img id="suPicPreview" src="https://via.placeholder.com/100" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #25D366;display:block;margin:0 auto"><div style="color:#25D366;font-weight:700;margin-top:6px">Tap to choose profile picture</div></div>
-<input id="suPhone" placeholder="Phone number e.g 0700000000">
+<div style="display:flex;gap:8px;margin:7px 0">
+<select id="suCountry" onchange="updateCountryCode()" style="flex:1;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:15px;background:#fff">
+<option value="+256" selected>UG 🇺🇬 +256 - Uganda</option>
+<option value="+254">KE 🇰🇪 +254 - Kenya</option>
+<option value="+255">TZ 🇹🇿 +255 - Tanzania</option>
+<option value="+250">RW 🇷🇼 +250 - Rwanda</option>
+<option value="+1">US 🇺🇸 +1 - USA</option>
+<option value="+44">UK 🇬🇧 +44 - United Kingdom</option>
+<option value="+91">IN 🇮🇳 +91 - India</option>
+<option value="+234">NG 🇳🇬 +234 - Nigeria</option>
+<option value="+27">ZA 🇿🇦 +27 - South Africa</option>
+<option value="+971">AE 🇦🇪 +971 - UAE</option>
+<option value="+966">SA 🇸🇦 +966 - Saudi</option>
+</select>
+<input id="suPhone" placeholder="759048114" style="flex:1.5;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:15px" inputmode="numeric">
+</div>
+<div class="small" style="text-align:left;margin-top:2px">Your full number will be: <b id="fullPhonePreview" style="color:#25D366">+256 759048114</b></div>
 <input id="suUser" placeholder="Username">
 <input id="suPass" type="password" placeholder="Password">
 <select id="suQ"><option>What is your mother's name?</option><option>What is your current place?</option><option>What is your pet's name?</option><option>What is your old school name?</option><option>What is your name?</option></select>
