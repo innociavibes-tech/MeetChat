@@ -260,7 +260,6 @@ function listenAllChats(){
         if(m.to===me.user && m.from===u.user && !m.read && !m.deleted) count++;
       });
       unread[cleanKey(u.user)] = count;
-      renderChats();
       let renderTimer=null;
 function fastRender(){ if(renderTimer) return; renderTimer=setTimeout(()=>{ renderTimer=null; renderChats(); },100); }
       renderChats();
