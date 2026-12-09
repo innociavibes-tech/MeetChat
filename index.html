@@ -179,10 +179,14 @@ function avatarSrc(u){ return (u&&u.pic)?u.pic:'https://via.placeholder.com/100'
 async function signup(){
   let phone=getFullPhone(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim();
   if(!phone||!user||!pass||!a) return alert('Fill all');
-  let k=cleanKey(user);
+    let k=cleanKey(user);
   try{
     let ex=await db.ref('users/'+k).once('value');
     if(ex.exists()) return alert('Username already taken.');
+    let allSnap=await db.ref('users').once('value');
+    let allU=allSnap.val()||{};
+    let phoneTaken=Object.values(allU).some(x=>x.phone===phone);
+    if(phoneTaken) return alert('This phone number is already used. Use another number.');
     await db.ref('users/'+k).set({phone,user,pass,question:q,answer:a,pic:pickedPic,online:true,lastSeen:Date.now()});
     me={phone,user,pass,pic:pickedPic}; saveMe(); alert('Account created! Welcome to MeetChat'); enterApp();
   }catch(e){ alert(e.message); }
