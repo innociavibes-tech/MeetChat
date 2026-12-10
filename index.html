@@ -140,20 +140,25 @@ function showAuth(){ document.getElementById('authPage').classList.remove('hidde
 function showLogin(){ document.getElementById('signupBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden'); }
 function showSignup(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('signupBox').classList.remove('hidden'); }
 function cleanKey(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'_'); }
-function saveMe(){ if(me) localStorage.setItem('meetchat_me', JSON.stringify(me)); }
-function previewPic(i){ let f=i.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{ pickedPic=r.result; document.getElementById('suPicPreview').src=pickedPic; }; r.readAsDataURL(f); }
+// FIXED FOREVER - Save only small data, NEVER save photo in localStorage
+function saveMe(){ if(!me) return; try{ localStorage.setItem('meetchat_me', JSON.stringify({phone:me.phone,user:me.user,pass:me.pass})); }catch(e){ try{ localStorage.removeItem('meetchat_me'); localStorage.setItem('meetchat_me', JSON.stringify({phone:me.phone,user:me.user,pass:me.pass})); }catch(e2){ console.log('saveMe skip',e2); } } }
+// FIXED FOREVER - Shrink photo to 200x200 so it never fills storage / Firebase
+function previewPic(i){ let f=i.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{ let img=new Image(); img.onload=()=>{ let c=document.createElement('canvas'); let max=200; let w=img.width, h=img.height; if(w>h){ if(w>max){ h=h*max/w; w=max; } }else{ if(h>max){ w=w*max/h; h=max; } } c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); pickedPic=c.toDataURL('image/jpeg',0.7); document.getElementById('suPicPreview').src=pickedPic; }; img.src=r.result; }; r.readAsDataURL(f); }
 function avatarHTML(u){ if(u&&u.pic&&u.pic!=='https://via.placeholder.com/100') return '<img class="avatar" src="'+u.pic+'">'; return '<div class="avatar">'+(u?u.user.charAt(0).toUpperCase():'U')+'</div>'; }
 function avatarSrc(u){ return (u&&u.pic)?u.pic:'https://via.placeholder.com/100'; }
 async function signup(){
   let phone=document.getElementById('suPhone').value.trim(), user=document.getElementById('suUser').value.trim(), pass=document.getElementById('suPass').value, q=document.getElementById('suQ').value, a=document.getElementById('suA').value.trim();
   if(!phone||!user||!pass||!a) return alert('Fill all');
+  if(user.length<3) return alert('Username must be 3+ letters');
   let k=cleanKey(user);
+  if(!k||k==='_'||k==='__') return alert('Use letters in username');
   try{
     let ex=await db.ref('users/'+k).once('value');
-    if(ex.exists()) return alert('Username already taken.');
+    if(ex.exists()) return alert('Username already taken. Try another name.');
     await db.ref('users/'+k).set({phone,user,pass,question:q,answer:a,pic:pickedPic,online:true,lastSeen:Date.now()});
-    me={phone,user,pass,pic:pickedPic}; saveMe(); alert('Account created! Welcome to MeetChat'); enterApp();
-  }catch(e){ alert(e.message); }
+    me={phone,user,pass,pic:pickedPic}; try{ saveMe(); }catch(e){}
+    alert('Account created! Welcome to MeetChat'); enterApp();
+  }catch(e){ alert('Signup failed: '+e.message); }
 }
 async function login(){
   let u=document.getElementById('liUser').value.trim().toLowerCase(), p=document.getElementById('liPass').value, a=document.getElementById('liA').value.trim();
@@ -162,7 +167,7 @@ async function login(){
   if(!f) return alert('User not found');
   if(f.pass!==p) return alert('Wrong password');
   if((f.answer||'').toLowerCase()!==a.toLowerCase()) return alert('Wrong security answer');
-  me=f; saveMe(); await db.ref('users/'+cleanKey(f.user)+'/online').set(true); enterApp();
+  me=f; try{ saveMe(); }catch(e){} await db.ref('users/'+cleanKey(f.user)+'/online').set(true); enterApp();
 }
 function enterApp(){
   document.getElementById('authPage').classList.add('hidden');
@@ -200,12 +205,10 @@ function listenAllChats(){
     });
   });
 }
-// FIXED - was hiding users because of case sensitive compare
 function isGood(u){ if(!u||!u.user) return false; if(u.user==='undefined') return false; if(!me||!me.user) return true; return u.user.toLowerCase()!==me.user.toLowerCase(); }
 function lastSeenText(u){ if(u.online) return 'online'; if(!u.lastSeen) return 'offline'; let d=new Date(u.lastSeen); return 'Last seen '+d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
 function timeText(t){ if(!t) return ''; let d=new Date(t); return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
 function showFriendsTab(m){ friendsMode=m; document.getElementById('fBtnAll').style.background=m==='all'?'#25D366':'#eee'; document.getElementById('fBtnAll').style.color=m==='all'?'#fff':'#111'; document.getElementById('fBtnMy').style.background=m==='my'?'#25D366':'#eee'; document.getElementById('fBtnMy').style.color=m==='my'?'#fff':'#111'; renderAdd(); }
-// FIXED - NO lastSeen here, only Name + Add button, and will show all users
 function renderAdd(){
   let b=document.getElementById('addList'); if(!b) return; b.innerHTML='';
   Object.values(allUsers||{}).forEach(u=>{
@@ -223,7 +226,6 @@ function renderInbox(){
   let b=document.getElementById('reqInbox'); if(!b) return; b.innerHTML='';
   Object.values(myRequests).forEach(r=>{ if(r.from===me.user) return; b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>'; });
 }
-// FIXED - No lastSeen in Chats list either, shows Tap to chat if no message
 function renderChats(){
   let list=document.getElementById('chatList'); if(!list) return;
   let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML='';
