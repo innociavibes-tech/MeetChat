@@ -200,13 +200,15 @@ function listenAllChats(){
     });
   });
 }
-function isGood(u){ return u&&u.user&&u.user!=='undefined'&&u.user!==me.user; }
+// FIXED - was hiding users because of case sensitive compare
+function isGood(u){ if(!u||!u.user) return false; if(u.user==='undefined') return false; if(!me||!me.user) return true; return u.user.toLowerCase()!==me.user.toLowerCase(); }
 function lastSeenText(u){ if(u.online) return 'online'; if(!u.lastSeen) return 'offline'; let d=new Date(u.lastSeen); return 'Last seen '+d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
 function timeText(t){ if(!t) return ''; let d=new Date(t); return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
 function showFriendsTab(m){ friendsMode=m; document.getElementById('fBtnAll').style.background=m==='all'?'#25D366':'#eee'; document.getElementById('fBtnAll').style.color=m==='all'?'#fff':'#111'; document.getElementById('fBtnMy').style.background=m==='my'?'#25D366':'#eee'; document.getElementById('fBtnMy').style.color=m==='my'?'#fff':'#111'; renderAdd(); }
+// FIXED - NO lastSeen here, only Name + Add button, and will show all users
 function renderAdd(){
   let b=document.getElementById('addList'); if(!b) return; b.innerHTML='';
-  Object.values(allUsers).forEach(u=>{
+  Object.values(allUsers||{}).forEach(u=>{
     if(!isGood(u)) return;
     if(friendsMode==='my'&&!myFriends[cleanKey(u.user)]) return;
     let fr=myFriends[cleanKey(u.user)];
@@ -221,13 +223,14 @@ function renderInbox(){
   let b=document.getElementById('reqInbox'); if(!b) return; b.innerHTML='';
   Object.values(myRequests).forEach(r=>{ if(r.from===me.user) return; b.innerHTML+='<div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>'+r.from+'</b><span style="flex:1;font-size:12px">sent you a request</span><button class="reqBtn" onclick="acceptReq(\''+r.from+'\')">Accept</button></div>'; });
 }
+// FIXED - No lastSeen in Chats list either, shows Tap to chat if no message
 function renderChats(){
   let list=document.getElementById('chatList'); if(!list) return;
   let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML='';
   Object.values(allUsers).forEach(u=>{
     if(!isGood(u)) return; if(!myFriends[cleanKey(u.user)]) return; if(q&&!u.user.toLowerCase().includes(q)) return;
     let lm=lastMsgs[cleanKey(u.user)];
-    let prev=lm?((lm.from===me.user?'You: ':'')+lm.text):lastSeenText(u);
+    let prev=lm?((lm.from===me.user?'You: ':'')+lm.text):'Tap to chat';
     let tm=lm?timeText(lm.time):'';
     list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+'</div><div class="meta"><b>'+u.user+'</b><span>'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div></div><span>›</span></div>';
   });
