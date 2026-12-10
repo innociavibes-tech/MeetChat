@@ -10,71 +10,79 @@
 *{box-sizing:border-box} body{margin:0;font-family:-apple-system,system-ui;background:var(--bg);color:var(--text)}
 .app{max-width:420px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:90px}
 .screen{display:none;padding:18px 16px}.screen.active{display:block}
-.logo{text-align:center}.bubble{width:72px;height:72px;background:var(--blue);border-radius:22px;display:grid;place-items:center;font-size:38px;color:#fff;margin:0 auto}
+.logo{text-align:center}.logo-box{width:72px;height:72px;background:var(--blue);border-radius:22px;display:grid;place-items:center;margin:0 auto}
 h1{font-size:28px;text-align:center;margin:8px 0 2px}.sub{text-align:center;color:var(--muted);font-size:13px}.badges{text-align:center;color:var(--green);font-size:12px;margin:6px 0 18px}
 label{font-size:13px;color:var(--muted);display:block;margin:12px 0 5px}
 input,select{width:100%;padding:13px;border:0;border-radius:12px;background:var(--input);color:var(--text);font-size:15px;outline:none}
 .row{display:flex;gap:10px}.row>div{flex:1}
-.avatar-wrap{text-align:center}.avatar{width:88px;height:88px;border-radius:50%;background:#e8b4b8;display:grid;place-items:center;font-size:28px;margin:0 auto;position:relative}
-.plus{position:absolute;right:0;bottom:0;width:26px;height:26px;background:var(--green);color:#fff;border-radius:50%;display:grid;place-items:center;border:2px solid var(--bg)}
+.avatar-wrap{text-align:center}.avatar{width:88px;height:88px;border-radius:50%;background:#d9d9d9;display:grid;place-items:center;margin:0 auto;position:relative;overflow:hidden}
+.avatar svg{width:44px;height:44px;fill:#888}
+.plus{position:absolute;right:2px;bottom:2px;width:26px;height:26px;background:var(--green);color:#fff;border-radius:50%;display:grid;place-items:center;border:2px solid var(--bg);font-size:18px}
 .btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:700;font-size:16px;margin-top:16px}.link{text-align:center;color:var(--blue);margin-top:14px;font-size:14px;cursor:pointer}
 .top{display:flex;justify-content:space-between;align-items:center}.top b{font-size:22px}
-.search{display:flex;gap:8px;margin:14px 0}.search input{flex:1}.saved{padding:10px 14px;border-radius:12px;background:var(--input);font-size:13px}
+.search{display:flex;gap:8px;margin:14px 0;align-items:center}.search input{flex:1}.saved{padding:10px 14px;border-radius:12px;background:var(--input);font-size:13px;display:flex;gap:6px;align-items:center}
 .stories{display:flex;gap:14px;overflow:auto}.story{text-align:center;font-size:12px;min-width:62px}.ring{width:56px;height:56px;border-radius:50%;border:3px solid #f5c518;display:grid;place-items:center;background:#ddd;font-weight:700}
-.chat{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.chat .av{width:48px;height:48px;border-radius:50%;background:#a8c8a8;display:grid;place-items:center;position:relative}.dot{position:absolute;right:0;bottom:0;width:12px;height:12px;background:var(--green);border-radius:50%;border:2px solid var(--bg)}
+.chat{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.chat .av{width:48px;height:48px;border-radius:50%;background:#a8c8a8;display:grid;place-items:center;position:relative;font-weight:700}.dot{position:absolute;right:0;bottom:0;width:12px;height:12px;background:var(--green);border-radius:50%;border:2px solid var(--bg)}
 .chat .mid{flex:1}.chat small{color:var(--muted)}.badge{background:var(--blue);color:#fff;border-radius:50%;min-width:20px;height:20px;display:grid;place-items:center;font-size:11px}
-.user{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}.user .av{width:56px;height:56px;border-radius:50%;background:#a8b8a8;display:grid;place-items:center;color:#fff;flex-shrink:0}.user .mid{flex:1}.user .mid b{display:block}.user .mid span{color:var(--blue);font-size:13px}.user .mid small{color:var(--muted);display:block}
+.user{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}.user .av{width:56px;height:56px;border-radius:50%;background:#a8b8a8;display:grid;place-items:center;color:#fff;flex-shrink:0;font-weight:700}.user .mid{flex:1}.user .mid b{display:block}.user .mid span{color:var(--blue);font-size:13px}.user .mid small{color:var(--muted);display:block}
 .add{padding:8px 14px;border-radius:20px;background:var(--blue);color:#fff;border:0;font-weight:600}.add.req{background:#ccc;color:#555}
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;display:flex;background:var(--card);border-top:1px solid var(--line);padding:10px 0}.tab{flex:1;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}.tab.on{color:var(--blue)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 0}.tab{flex:1;text-align:center;color:var(--muted);font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}.tab svg{width:24px;height:24px;fill:currentColor}.tab.on{color:var(--blue)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:#111;color:#fff;padding:12px 18px;border-radius:20px;font-size:14px;display:none;z-index:99;max-width:90%;text-align:center}
+.icon{width:20px;height:20px;fill:var(--muted);flex-shrink:0}
 </style>
 </head>
 <body>
 <div class="app">
+
+<!-- 1 CREATE -->
 <div class="screen active" id="s-create">
-<div class="logo"><div class="bubble">💬</div><h1>MeetChat</h1><div class="sub">Connect with people around you</div><div class="badges">Secure • Fast • Private</div></div>
+<div class="logo"><div class="logo-box"><svg width="38" height="38" viewBox="0 0 24 24" fill="white"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></div><h1>MeetChat</h1><div class="sub">Connect with people around you</div><div class="badges">Secure • Fast • Private</div></div>
 <h2 style="text-align:center">Create Account</h2>
-<div class="avatar-wrap"><div class="avatar">👤<span class="plus">+</span></div><div style="color:var(--blue);font-size:13px">Add profile picture</div></div>
+<div class="avatar-wrap"><div class="avatar"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 6v1h18v-1c0-3.5-4-6-9-6z"/></svg><span class="plus">+</span></div><div style="color:var(--blue);font-size:13px;margin-top:6px">Add profile picture</div></div>
 <div class="row"><div><label>Country Code</label><select id="c-country"><option>Uganda (+256)</option><option>Kenya (+254)</option></select></div><div><label>Phone Number</label><input id="c-phone" placeholder="700 000 000"></div></div>
 <label>Username</label><input id="c-user" placeholder="@yourname">
-<label>Password</label><input id="c-pass" type="password" placeholder="••••••••">
+<label>Password</label><input id="c-pass" type="password" placeholder="Password">
 <label>Security Question</label><select id="c-q"><option>What is your mother's name?</option></select>
 <label>Answer</label><input id="c-ans" placeholder="Your answer">
 <button class="btn" onclick="createAccount()">Create Account</button>
 <div class="link" onclick="go('s-login')">Already have an account? Login</div>
 </div>
 
+<!-- 2 LOGIN -->
 <div class="screen" id="s-login">
-<div class="logo"><div class="bubble">💬</div><h1>MeetChat</h1><div class="sub">Connect with people around you</div><div class="badges">Secure • Fast • Private</div></div>
+<div class="logo"><div class="logo-box"><svg width="38" height="38" viewBox="0 0 24 24" fill="white"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></div><h1>MeetChat</h1><div class="sub">Connect with people around you</div><div class="badges">Secure • Fast • Private</div></div>
 <h2 style="text-align:center">Login</h2><p style="text-align:center;color:var(--muted)">Welcome back</p>
 <label>Username or Phone Number</label><input id="l-user" placeholder="@username or phone">
-<label>Password</label><input id="l-pass" type="password" placeholder="••••••••">
+<label>Password</label><input id="l-pass" type="password" placeholder="Password">
 <label>Security Question Answer</label><input id="l-ans" placeholder="Mother's name">
 <button class="btn" onclick="loginUser()">Login</button>
 <div class="link" onclick="go('s-create')">Create new account</div>
 </div>
 
+<!-- 3 CHATS -->
 <div class="screen" id="s-chats">
-<div class="top"><b>MeetChat</b><span id="myName">👋</span></div>
-<div class="search"><input placeholder="🔍 Search"><span class="saved">💾 Saved</span></div>
+<div class="top"><b>MeetChat</b><span id="myName" style="font-size:13px;color:var(--muted)"></span></div>
+<div class="search"><input placeholder="Search"><span class="saved">Saved</span></div>
 <div class="stories"><div class="story"><div class="ring">+</div>My Status</div><div class="story"><div class="ring">E</div>Emma</div><div class="story"><div class="ring">D</div>David</div><div class="story"><div class="ring">S</div>Sarah</div></div>
 <div class="chat"><div class="av">LW<span class="dot"></span></div><div class="mid"><b>Liam Wilson</b><br><small>See you tomorrow!</small></div><span>9:41</span></div>
 <div class="chat"><div class="av">DT</div><div class="mid"><b>Design Team</b><br><small>Anna: New mockups are ready</small></div><span class="badge">3</span></div>
-<div class="chat"><div class="av">OP<span class="dot"></span></div><div class="mid"><b>Olivia Park</b><br><small>Thanks! 😊</small></div><span class="badge">1</span></div>
+<div class="chat"><div class="av">OP<span class="dot"></span></div><div class="mid"><b>Olivia Park</b><br><small>Thanks!</small></div><span class="badge">1</span></div>
 <div class="link" onclick="logout()">Logout / Switch account</div>
 </div>
 
+<!-- 4 ADD CHAT -->
 <div class="screen" id="s-add">
 <div style="display:flex;align-items:center;gap:12px"><span style="font-size:28px;color:var(--blue);cursor:pointer" onclick="go('s-chats')">‹</span><h2 style="margin:0">Add Chat</h2></div>
-<div class="search"><input id="q" oninput="render()" placeholder="🔍 Search by username..."></div>
+<div class="search"><input id="q" oninput="render()" placeholder="Search by username..."></div>
 <div id="users"></div>
 </div>
 </div>
 
+<!-- PROFESSIONAL TABS - NO EMOJIS, ONLY SVG ICONS -->
 <div class="tabs">
-<div class="tab on" id="t-chats" onclick="go('s-chats')">💬<br>Chats</div>
-<div class="tab" id="t-add" onclick="go('s-add')">➕<br>Add Chat</div>
-<div class="tab" onclick="showToast('Settings is Picture 5-6, you will send later')">⚙️<br>Settings</div>
+<div class="tab on" id="t-chats" onclick="go('s-chats')"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>Chats</div>
+<div class="tab" id="t-add" onclick="go('s-add')"><svg viewBox="0 0 24 24"><path d="M15 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm-9 8c0-2.7 2.7-4.5 6-4.5s6 1.8 6 4.5H6zm11-8h2v2h2v-2h2v-2h-2v-2h-2v2h-2v2z"/></svg>Add Chat</div>
+<div class="tab" onclick="showToast('Settings is Picture 5-6, you will send later')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7 7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-3.4-2L12 2h-4l-.6 2.6a7 7 0 0 0-3.4 2L1.6 5.6l-2 3.4L1.6 11a7 7 0 0 0 0 2L-.4 14.6l2 3.4 2.4-1a7 7 0 0 0 3.4 2L8 22h4l.6-2.6a7 7 0 0 0 3.4-2l2.4 1 2-3.4-1-1.6zM12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>Settings</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -92,20 +100,12 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
-
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));if(id==='s-chats')document.getElementById('t-chats').classList.add('on');if(id==='s-add')document.getElementById('t-add').classList.add('on');window.scrollTo(0,0);}
-
-// AUTO LOGIN - LIKE OTHER APP: IF SAVED IN LOCAL STORAGE, GO STRAIGHT TO CHATS, NO REGISTER AGAIN
 window.onload=function(){
   const saved=localStorage.getItem('meetchat_user');
-  if(saved){
-    const u=JSON.parse(saved);
-    document.getElementById('myName').textContent='👋 @'+u.username;
-    go('s-chats');
-  }
+  if(saved){const u=JSON.parse(saved);document.getElementById('myName').textContent='@'+u.username;go('s-chats');}
 };
-
 async function createAccount(){
   const phone=document.getElementById('c-phone').value.trim();
   const user=document.getElementById('c-user').value.trim().replace('@','');
@@ -118,16 +118,13 @@ async function createAccount(){
   if(!ans) return showToast('Please fill Security Answer');
   const data={username:user,phone:country+' '+phone,password:pass,answer:ans,createdAt:Date.now()};
   try{
-    // SAVE IN FIREBASE - users / username
     await db.ref('meetchat_users/'+user.toLowerCase()).set(data);
-    // SAVE IN LOCAL STORAGE - SO NEXT TIME NO REGISTER AGAIN
     localStorage.setItem('meetchat_user',JSON.stringify(data));
-    document.getElementById('myName').textContent='👋 @'+user;
-    showToast('Account created successfully ✅');
+    document.getElementById('myName').textContent='@'+user;
+    showToast('Account created successfully');
     setTimeout(()=>go('s-chats'),1200);
-  }catch(e){ showToast('Error: '+e.message); }
+  }catch(e){showToast('Error: '+e.message);}
 }
-
 async function loginUser(){
   const user=document.getElementById('l-user').value.trim().replace('@','');
   const pass=document.getElementById('l-pass').value;
@@ -136,22 +133,18 @@ async function loginUser(){
   if(!pass) return showToast('Please fill Password');
   if(!ans) return showToast('Please fill Security Answer');
   try{
-    // CHECK IN FIREBASE
     const snap=await db.ref('meetchat_users/'+user.toLowerCase()).once('value');
     if(!snap.exists()) return showToast('Account not found. Create account first');
     const data=snap.val();
     if(data.password!==pass) return showToast('Wrong Password');
     if(data.answer.toLowerCase()!==ans.toLowerCase()) return showToast('Wrong Security Answer');
-    // SAVE IN LOCAL STORAGE
     localStorage.setItem('meetchat_user',JSON.stringify(data));
-    document.getElementById('myName').textContent='👋 @'+data.username;
-    showToast('Login successfully ✅');
+    document.getElementById('myName').textContent='@'+data.username;
+    showToast('Login successfully');
     setTimeout(()=>go('s-chats'),1200);
-  }catch(e){ showToast('Error: '+e.message); }
+  }catch(e){showToast('Error: '+e.message);}
 }
-
-function logout(){ localStorage.removeItem('meetchat_user'); showToast('Logged out'); setTimeout(()=>go('s-login'),800); }
-
+function logout(){localStorage.removeItem('meetchat_user');showToast('Logged out');setTimeout(()=>go('s-login'),800);}
 const people=[
  {n:"Salma Atuhaire",u:"@salma_atuhaire",a:"Student at Makerere",i:"SA"},
  {n:"James Mugenyi",u:"@james_m",a:"Marketing Pro",i:"JM"},
@@ -169,4 +162,4 @@ function render(){
 render();
 </script>
 </body>
-</html>
+  </html>
