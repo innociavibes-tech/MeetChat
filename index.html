@@ -29,7 +29,6 @@ header b{font-size:22px} header b i{color:#25D366;font-style:normal}
 .chatRow{display:flex;gap:12px;padding:11px 14px;align-items:center;cursor:pointer;border-bottom:1px solid #eee}
 @media(prefers-color-scheme:dark){.chatRow{border-color:#222}}
 .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#ddd;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;background:#25D366}
-.dot{width:11px;height:11px;background:#25D366;border-radius:50%;border:2px solid #fff;position:absolute;right:-2px;bottom:0}
 .avWrap{position:relative}
 .meta{flex:1;min-width:0}
 .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -38,13 +37,11 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#f8f8f8;borde
 @media(prefers-color-scheme:dark){nav{background:#111b21;border-color:#222}}
 nav button{flex:1;padding:8px 0 10px;border:0;background:transparent;font-size:11px;color:#8696a0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button.active{color:#25D366;font-weight:700}
-nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:99px;display:none;align-items:center;justify-content:center;padding:0 6px}
 #chatView{display:none;flex-direction:column;height:100vh}
 #chatHead{padding:10px 12px;display:flex;gap:10px;align-items:center;background:#f8f8f8;border-bottom:1px solid #e5e5ea}
 @media(prefers-color-scheme:dark){#chatHead{background:#1c1c1e}}
 #msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:#f2f2f7}
 @media(prefers-color-scheme:dark){#msgs{background:#000}}
-/* IPHONE BUBBLES - EDITED */
 .bubble{max-width:75%;padding:10px 14px 8px;border-radius:18px;background:#fff;color:#111;align-self:flex-start;word-break:break-word;position:relative;cursor:pointer;font-size:16px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.08);border-bottom-left-radius:4px}
 .bubble.me{background:#8B0000;color:#fff;align-self:flex-end;border-bottom-left-radius:18px;border-bottom-right-radius:4px;box-shadow:0 1px 3px rgba(139,0,0,.35)}
 @media(prefers-color-scheme:dark){.bubble{background:#26262b;color:#fff}.bubble.me{background:#8B0000;color:#fff}}
@@ -57,7 +54,6 @@ nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color
 #backBtn{width:44px;height:44px;border:0;background:transparent;font-size:28px;font-weight:900;color:#111}
 @media(prefers-color-scheme:dark){#backBtn{color:#fff}}
 .tick{font-size:11px;color:#53bdeb;margin-left:4px}
-.badge{background:#25D366;color:#fff;font-size:12px;font-weight:700;min-width:20px;height:20px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 6px}
 #msgMenu{position:fixed;z-index:500;background:#fff;color:#111;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;min-width:200px;overflow:hidden}
 @media(prefers-color-scheme:dark){#msgMenu{background:#233138;color:#fff}}
 #msgMenu div{padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer;font-size:15px}
@@ -93,14 +89,12 @@ nav button .tabBadge{position:absolute;top:2px;left:56%;background:#25D366;color
 <div id="tabSettings" class="hidden"><div style="padding:14px">
 <div class="card" style="display:flex;gap:12px;align-items:center"><img id="setPic" class="avatar" src="https://via.placeholder.com/100" style="width:60px;height:60px"><div><b id="setName">User</b><br><span id="setPhone" style="font-size:13px"></span></div></div>
 <div class="card" style="margin-top:14px">
-<label style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #999;align-items:center">Stealth Mode <span style="font-size:12px;color:#667781">Read without blue ticks</span><input type="checkbox" id="stealthChk" onchange="toggleStealth()" style="width:22px;height:22px"></label>
-<label style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #999;align-items:center">Chat Theme <select id="themeSel" onchange="changeTheme()" style="padding:6px;border-radius:99px"><option value="green">Green</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="black">Black</option></select></label>
 <p style="padding:12px 0;border-bottom:1px solid #999" onclick="alert('MeetChat BEST - Text Only - Edit, Unsend, Schedule, Self-Destruct, Secret Chat')">About MeetChat</p>
 <p style="padding:12px 0">Help</p></div>
 <button onclick="logout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button>
 </div></div>
 <nav>
-<button id="navChats" class="active" onclick="showTab('Chats')"><span style="position:relative"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg><span class="tabBadge" id="chatBadge">0</span></span><span>Chats</span></button>
+<button id="navChats" class="active" onclick="showTab('Chats')"><span style="position:relative"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></span><span>Chats</span></button>
 <button id="navFriends" onclick="showTab('Friends')"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-9 8a7 7 0 0 1 14 0z"/></svg><span>Friends</span></button>
 <button id="navSet" onclick="showTab('Settings')"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm8-3l-1.5-2.5 1-1-2-2-1 1L14 7V4h-4v3L7.5 8.5l-1-1-2 2 1 1L4 13v2l1.5 2.5-1 1 2 2 1-1L10 20v-3h4v3l2.5-1.5 1 1 2-2-1-1L20 15z"/></svg><span>Settings</span></button>
 </nav></div>
@@ -122,7 +116,7 @@ const firebaseConfig = {
 };
 try{ firebase.initializeApp(firebaseConfig); }catch(e){ console.log(e); }
 const db = firebase.database();
-let me=null, currentChat=null, loaderTimer=null, pickedPic='https://via.placeholder.com/100', allUsers={}, myFriends={}, myRequests={}, mySent={}, unread={}, lastMsgs={}, pinned={}, saved={}, selectedMsg=null, selectedKey=null, friendsMode='all', stealth=localStorage.getItem('meetchat_stealth')==='1', myTheme=localStorage.getItem('meetchat_theme')||'green';
+let me=null, currentChat=null, loaderTimer=null, pickedPic='https://via.placeholder.com/100', allUsers={}, myFriends={}, myRequests={}, mySent={}, lastMsgs={}, pinned={}, saved={}, selectedMsg=null, selectedKey=null, friendsMode='all';
 function retryNet(){ location.reload(); }
 function loadApp(){
   let el=document.getElementById('fill'), pct=document.getElementById('loadPct');
@@ -176,11 +170,8 @@ function enterApp(){
   document.getElementById('setName').innerText=me.user;
   document.getElementById('setPhone').innerText=me.phone;
   document.getElementById('setPic').src=avatarSrc(me);
-  document.getElementById('stealthChk').checked=stealth;
-  document.getElementById('themeSel').value=myTheme;
-  applyTheme(); loadAll(); checkScheduled();
+  loadAll(); checkScheduled();
 }
-// EDITED - NOW CALLS listenAllChats FOR UNREAD BADGE
 function loadAll(){
   db.ref('users').on('value',s=>{ allUsers=s.val()||{}; renderAdd(); renderChats(); listenAllChats(); });
   db.ref('friends/'+cleanKey(me.user)).on('value',s=>{ myFriends=s.val()||{}; renderChats(); renderAdd(); listenAllChats(); });
@@ -189,7 +180,6 @@ function loadAll(){
   db.ref('pinned/'+cleanKey(me.user)).on('value',s=>{ pinned=s.val()||{}; renderChats(); if(currentChat) showPinned(); });
   db.ref('saved/'+cleanKey(me.user)).on('value',s=>{ saved=s.val()||{}; });
 }
-// NEW - UNREAD + LAST MESSAGE - THIS WAS MISSING BEFORE
 let allChatListeners = {};
 function listenAllChats(){
   if(!me) return;
@@ -204,13 +194,8 @@ function listenAllChats(){
       let msgs = Object.values(data).sort((a,b)=>a[1].time-b[1].time);
       if(msgs.length){
         let last = msgs[msgs.length-1];
-        lastMsgs[cleanKey(u.user)] = {text: last.text, time: last.time};
+        lastMsgs[cleanKey(u.user)] = {text: last.text, time: last.time, from: last.from};
       }
-      let count = 0;
-      Object.values(data).forEach(m=>{
-        if(m.to===me.user && m.from===u.user && !m.read && !m.deleted) count++;
-      });
-      unread[cleanKey(u.user)] = count;
       renderChats();
     });
   });
@@ -238,19 +223,14 @@ function renderInbox(){
 }
 function renderChats(){
   let list=document.getElementById('chatList'); if(!list) return;
-  let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML=''; let totalUnread=0;
+  let q=(document.getElementById('searchChat').value||'').toLowerCase(); list.innerHTML='';
   Object.values(allUsers).forEach(u=>{
     if(!isGood(u)) return; if(!myFriends[cleanKey(u.user)]) return; if(q&&!u.user.toLowerCase().includes(q)) return;
-    let n=unread[cleanKey(u.user)]||0; totalUnread+=n;
     let lm=lastMsgs[cleanKey(u.user)];
-    // EDITED - Show "You: ..." if you sent last, bold if unread
     let prev=lm?((lm.from===me.user?'You: ':'')+lm.text):lastSeenText(u);
     let tm=lm?timeText(lm.time):'';
-    let boldStyle = n ? 'font-weight:700;color:#111' : '';
-    list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+(u.online?'<div class="dot"></div>':'')+'</div><div class="meta"><b>'+u.user+'</b><span style="'+boldStyle+'">'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div>'+(n?'<span class="badge" style="margin-left:auto;margin-top:4px">'+n+'</span>':'')+'</div><span>›</span></div>';
+    list.innerHTML+='<div class="chatRow" onclick="openChat(\''+u.user+'\')"><div class="avWrap">'+avatarHTML(u)+'</div><div class="meta"><b>'+u.user+'</b><span>'+prev+'</span></div><div style="text-align:right"><div style="font-size:12px;color:#667781">'+tm+'</div></div><span>›</span></div>';
   });
-  let badge=document.getElementById('chatBadge');
-  if(totalUnread>0){ badge.style.display='flex'; badge.innerText=totalUnread>99?'99+':totalUnread; } else badge.style.display='none';
   if(!list.innerHTML) list.innerHTML='<p class="small" style="padding:14px">No friends yet. Go to Friends and send a request.</p>';
 }
 async function sendReq(btn,to){
@@ -277,9 +257,6 @@ function showTab(t){
   if(t==='Settings') document.getElementById('navSet').classList.add('active');
 }
 function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join('_').replace(/[^a-z0-9_]/g,'_'); }
-function toggleStealth(){ stealth=document.getElementById('stealthChk').checked; localStorage.setItem('meetchat_stealth',stealth?'1':'0'); alert(stealth?'Stealth ON - No blue ticks':'Stealth OFF'); }
-function changeTheme(){ myTheme=document.getElementById('themeSel').value; localStorage.setItem('meetchat_theme',myTheme); applyTheme(); }
-function applyTheme(){ let c={green:'#25D366',blue:'#0084ff',purple:'#8b5cf6',black:'#111'}[myTheme]||'#25D366'; document.querySelectorAll('.reqBtn').forEach(e=>e.style.background=c); document.getElementById('chatBadge').style.background=c; }
 function openSaved(){ let s=Object.values(saved); if(!s.length) return alert('No saved messages yet. Long-press a message > Save'); alert('★ SAVED MESSAGES:\n\n'+s.map(x=>x.from+': '+x.text).join('\n\n')); }
 </script>
 <script>
@@ -293,17 +270,12 @@ function openChat(u){
   document.getElementById('chatPic').src=avatarSrc(userObj);
   document.getElementById('chatStatus').innerText=lastSeenText(userObj);
   document.getElementById('lockBtn').innerText=lockedChats[cleanKey(u)]?'🔒':'🔓';
-  showPinned(); unread[cleanKey(u)]=0; renderChats(); listenChat();
+  showPinned(); listenChat();
 }
 function closeChat(){
-  // EDITED - Do NOT turn off chat listener, or unread badge dies
-  // Old bug: db.ref(...).off() killed listenAllChats() too
   currentChat=null;
   document.getElementById('chatView').style.display='none';
   document.getElementById('main').classList.remove('hidden');
-  // Re-attach unread listener to be safe
-  allChatListeners = {};
-  listenAllChats();
 }
 function toggleLock(){
   if(!currentChat) return; let k=cleanKey(currentChat);
@@ -319,13 +291,11 @@ async function sendText(){
   let t=document.getElementById('msgIn').value.trim(); if(!t||!currentChat) return;
   let id=chatId(me.user,currentChat); let key=db.ref('chats/'+id).push().key;
   await db.ref('chats/'+id+'/'+key).set({from:me.user,to:currentChat,text:t,time:Date.now(),read:false});
-  // EDITED - Added from:me.user so Chats list can show "You: ..."
   lastMsgs[cleanKey(currentChat)]={text:t,time:Date.now(),from:me.user};
   document.getElementById('msgIn').value=''; renderChats();
 }
 function listenChat(){
   if(!currentChat) return; let id=chatId(me.user,currentChat);
-  // EDITED - Removed db.ref(...).off() - it was killing unread badge listener
   db.ref('chats/'+id).on('value',s=>{
     let data=s.val()||{}; let box=document.getElementById('msgs'); box.innerHTML='';
     Object.entries(data).sort((a,b)=>a[1].time-b[1].time).forEach(([k,m])=>{
@@ -335,7 +305,7 @@ function listenChat(){
       let editTag=m.edited?' <span style="font-size:10px;color:#667781">(edited)</span>':'';
       let selfTag=m.selfDestruct?' <span style="font-size:10px">⏳</span>':'';
       box.innerHTML+='<div class="bubble '+(isMe?'me':'')+'" onclick="openMenu(event,\''+k+'\',\''+(m.text||'').replace(/\'/g,"\\'")+'\')">'+escapeHtml(m.text)+editTag+selfTag+'<div class="bTime">'+timeText(m.time)+tick+'</div></div>';
-      if(!isMe&&!m.read&&!stealth){ db.ref('chats/'+id+'/'+k+'/read').set(true); }
+      if(!isMe&&!m.read){ db.ref('chats/'+id+'/'+k+'/read').set(true); }
     });
     box.scrollTop=box.scrollHeight;
   });
