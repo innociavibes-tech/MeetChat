@@ -1,1271 +1,247 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>MeetChat - INNOCIA DIGITAL</title>
+<title>MeetChat</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Segoe UI,Roboto,sans-serif}
-:root{--bg:#fff;--card:#f0f2f5;--text:#111;--sub:#667781;--line:#eee;--nav:#fff;--bubbleOther:#8B0000;--bubbleMe:#1e3a8a;--pink:#ff2d92;--blue:#007AFF;--green:#16a34a;--input:#f0f2f5}
-@media(prefers-color-scheme:dark){:root{--bg:#0b141a;--card:#202c33;--text:#e9edef;--sub:#8696a0;--line:#222;--nav:#111b21;--input:#202c33}}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+:root{--bg:#fff;--card:#f0f2f5;--text:#111;--sub:#667781;--line:#eee;--nav:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141a;--card:#202c33;--text:#e9edef;--sub:#8696a0;--line:#222;--nav:#111b21}}
 body{background:var(--bg);color:var(--text)}
 .hidden{display:none!important}
-/* SPLASH */
-#splash{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#splash{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #splash h1{font-size:36px}#splash h1 span{color:#25D366}
-#splashBar{width:220px;height:8px;background:#e5e5e5;border-radius:99px;overflow:hidden}
-#splashFill{height:100%;width:10%;background:#25D366}
-#splashPct{font-weight:700;font-size:18px}
-#offline{position:fixed;inset:0;z-index:999;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
-#offline button{padding:12px 20px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700}
-/* AUTH - REFERENCE STYLE */
+#bar{width:220px;height:8px;background:#e5e5e5;border-radius:99px;overflow:hidden}
+#fill{height:100%;width:10%;background:#25D366}
+#offline{position:fixed;inset:0;z-index:999;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
 .auth{max-width:420px;margin:10px auto;padding:20px}
-.auth h2{font-size:32px;text-align:center}
-.auth h1{font-size:38px;text-align:center}
-.auth .sub{text-align:center;color:var(--sub);margin:4px 0 16px}
-.auth label{font-size:13px;color:var(--sub);display:block;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.3px}
-.auth input,.auth select,.auth textarea{width:100%;padding:13px 16px;border:1px solid #e5e5e5;border-radius:99px;font-size:15px;background:var(--input);color:var(--text);outline:none}
-.auth select{appearance:none}
-.passWrap{position:relative}.passWrap span{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:18px;color:#999}
-.auth button{width:100%;padding:15px;border:0;border-radius:99px;background:var(--green);color:#fff;font-weight:700;margin-top:18px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px}
-.auth button:disabled{opacity:.7}
-.spinner{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top:3px solid #fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
-@keyframes spin{to{transform:rotate(360deg)}}
-.link{text-align:center;margin-top:14px;color:#16a34a;cursor:pointer;font-weight:600;text-decoration:underline}
+.auth h2{font-size:30px;text-align:center}.auth label{font-size:12px;color:var(--sub);display:block;margin:12px 0 4px}
+.auth input,.auth select{width:100%;padding:13px 16px;border:1px solid #e5e5e5;border-radius:99px;background:var(--card);color:var(--text);font-size:15px}
+.auth button{width:100%;padding:14px;border:0;border-radius:99px;background:#16a34a;color:#fff;font-weight:700;margin-top:16px;font-size:17px}
+.link{text-align:center;margin-top:14px;color:#16a34a;font-weight:600;cursor:pointer;text-decoration:underline}
 .small{font-size:12px;color:var(--sub);text-align:center;margin-top:8px}
-.row{display:flex;gap:8px;align-items:end}.row>div{flex:1}.row>div:first-child{flex:0 0 150px}
-header{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:22px}header b i{color:#25D366;font-style:normal}
-/* STATUS - YELLOW RING LIKE REFERENCE */
-#statusRow{display:flex;gap:16px;overflow-x:auto;padding:12px 14px 6px;scrollbar-width:none}
-#statusRow::-webkit-scrollbar{display:none}
-.stItem{flex:0 0 66px;text-align:center;cursor:pointer}
-.stCircle{width:62px;height:62px;border-radius:50%;padding:3px;background:#ddd;position:relative}
-.stCircle.unseen{background:#ffcc00}.stCircle.seen{background:#666}
-.stCircle img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg)}
-.stPlus{position:absolute;right:0;bottom:0;width:22px;height:22px;background:#007AFF;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;border:2px solid var(--bg)}
-.stItem span{font-size:12px;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* CHAT LIST */
-.searchRow{padding:10px 14px;display:flex;gap:8px}
-.searchRow input{flex:1;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);font-size:15px}
-.savedBtn{padding:10px 16px;border:1.5px solid var(--blue);border-radius:12px;background:transparent;color:var(--blue);font-weight:700}
-.chatList{padding:6px 0 90px}
-.chatRow{display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)}
-.avatar{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#25D366;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff}
-.avWrap{position:relative;flex-shrink:0}
-.onlineDot{position:absolute;right:2px;bottom:2px;width:14px;height:14px;background:#25D366;border:2px solid var(--bg);border-radius:50%}
-.meta{flex:1;min-width:0}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px}
-.meta span{font-size:14px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge{background:var(--pink);color:#fff;font-size:12px;min-width:22px;height:22px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700}
-.time{font-size:12px;color:var(--sub);text-align:right}
-/* FRIENDS - LIKE ADD CHAT REFERENCE */
-.fRow{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
-.fRow .avatar{width:56px;height:56px;background:#8fa89a}
-.fMeta{flex:1;min-width:0}.fMeta b{font-size:17px;display:block}.fMeta span{font-size:13px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.addBtn{padding:9px 16px;border:0;border-radius:99px;background:var(--blue);color:#fff;font-weight:700}
-.addBtn.sent{background:#ccc;color:#333}
-/* NAV - ONLY 3 TABS - REFERENCE STYLE */
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nav);border-top:1px solid var(--line);z-index:20;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;padding:6px 0;border:0;background:transparent;font-size:13px;color:#8696a0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
-nav button.active{color:var(--blue);font-weight:700}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nav);border-top:1px solid var(--line);z-index:20}
+nav button{flex:1;padding:8px 0;border:0;background:transparent;font-size:12px;color:#8696a0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.active{color:#007AFF;font-weight:700}
 nav svg{width:26px;height:26px}
-.navBadge{position:absolute;top:0;right:32%;background:var(--pink);color:#fff;font-size:10px;min-width:18px;height:18px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 4px;font-weight:700}
-/* CHAT VIEW */
-#chatView{display:none;flex-direction:column;height:100vh}
-#chatHead{padding:10px 12px;display:flex;gap:10px;align-items:center;background:#000;color:#fff}
-#chatHead .sub{color:#25D366}
-#backBtn{width:40px;height:40px;border:0;background:transparent;font-size:28px;font-weight:900;color:#fff}
-#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
-.bubble{max-width:78%;padding:11px 14px 8px;border-radius:18px;background:#fff;color:#111;align-self:flex-start;word-break:break-word;font-size:16px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.08);border-bottom-left-radius:4px;cursor:pointer}
-.bubble.me{background:var(--bubbleMe);color:#fff;align-self:flex-end;border-bottom-left-radius:18px;border-bottom-right-radius:4px}
-.bubble.other{background:var(--bubbleOther);color:#fff}
-.bubble .bTime{font-size:11px;color:#8a8a8e;text-align:right;margin-top:4px}
-.bubble.me .bTime{color:rgba(255,255,255,.85)}
-#composer{padding:8px;display:flex;gap:8px;align-items:center;background:var(--nav);border-top:1px solid var(--line)}
-#msgIn{flex:1;padding:12px 16px;border:1px solid #e5e5ea;border-radius:99px;background:#f0f2f5;color:#111;font-size:16px;outline:none}
-#sendBtn{padding:10px 18px;border-radius:99px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:16px}
-#typing{font-size:12px;color:#25D366;padding:2px 14px;display:none}
-.card{background:var(--card);color:var(--text);border-radius:12px;padding:12px}
-.toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
-.switch{width:48px;height:28px;background:#ccc;border-radius:99px;position:relative;cursor:pointer;flex-shrink:0}
-.switch.on{background:#25D366}.switch:after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s}
-.switch.on:after{left:22px}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:99px;z-index:9999;display:none;font-size:14px;max-width:90%;text-align:center}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:none;align-items:center;justify-content:center;padding:20px}
 .modalBox{background:var(--bg);color:var(--text);border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:85vh;overflow:auto}
 .modalBox input,.modalBox textarea,.modalBox select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:12px;background:var(--bg);color:var(--text)}
-.btnG{flex:1;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700}
-.btnGrey{flex:1;padding:12px;border:0;border-radius:99px;background:#eee;color:#111;font-weight:700}
-.btnBlue{width:100%;padding:13px;border:0;border-radius:99px;background:var(--blue);color:#fff;font-weight:700;margin-top:10px}
-#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:99px;z-index:9999;display:none;font-size:14px;max-width:90%;text-align:center}
-#fullPic{position:fixed;inset:0;background:#000;z-index:800;display:none;align-items:center;justify-content:center}
-#fullPic img{max-width:100%;max-height:100%;object-fit:contain}
-#fullPic button{position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:24px;font-weight:900}
-#msgMenu,#chatMenu{position:fixed;z-index:500;background:var(--bg);color:var(--text);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;min-width:220px;overflow:hidden}
-#chatMenu{right:12px;top:60px}
-#msgMenu div,#chatMenu div{padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
-.themeBtn{width:44px;height:44px;border-radius:50%;border:2px solid transparent;cursor:pointer}.themeBtn.sel{border-color:#25D366}
-.fontBtn{padding:8px 12px;border-radius:99px;border:1px solid #ddd;background:var(--card);cursor:pointer}.fontBtn.sel{background:#25D366;color:#fff}
-.editBtn{padding:10px 22px;border:1.5px solid var(--blue);border-radius:12px;background:transparent;color:var(--blue);font-weight:700}
 </style></head><body>
 <div id="toast"></div>
-<div id="splash"><h1>Meet<span>Chat</span></h1><div id="splashBar"><div id="splashFill"></div></div><div id="splashPct">10%</div><div class="small">Loading... From INNOCIA DIGITAL</div></div>
-<div id="offline"><h2>No Internet</h2><p>Your data is off or internet is weak. Waiting for stable internet...</p><button onclick="location.reload()">Retry</button></div>
-
-<div id="authPage" class="hidden">
-<div class="auth" id="signupBox"><h2>Create Account</h2>
+<div id="splash"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="pct">10%</div><div class="small" id="splashMsg">Loading... From INNOCIA DIGITAL</div></div>
+<div id="offline"><h2>No Internet</h2><p>Internet weak - waiting...</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Retry</button></div>
+<div id="authPage" class="hidden"><div class="auth" id="signupBox"><h2>Create Account</h2>
 <input type="file" id="suPicFile" accept="image/*" hidden onchange="previewPic(this)">
-<div onclick="document.getElementById('suPicFile').click()" style="text-align:center;cursor:pointer;position:relative;width:110px;margin:10px auto"><img id="suPicPreview" src="https://via.placeholder.com/100" style="width:100px;height:100px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto"><div style="position:absolute;right:2px;bottom:2px;width:28px;height:28px;background:#16a34a;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;border:2px solid #fff">+</div><div style="color:#667781;margin-top:6px;font-size:14px">Tap to choose profile picture</div></div>
-<div class="row"><div><label>Country Code</label><select id="suCode"><option value="+256">🇺🇬 Uganda (+256)</option><option value="+254">🇰🇪 Kenya (+254)</option><option value="+255">🇹🇿 Tanzania (+255)</option><option value="+250">🇷🇼 Rwanda (+250)</option><option value="+1">🇺🇸 +1</option><option value="+44">🇬🇧 +44</option><option value="+91">🇮🇳 +91</option></select></div><div><label>Phone Number</label><input id="suPhone" placeholder="7XXXXXXXX" maxlength="9" inputmode="numeric"></div></div>
-<label>Username</label><input id="suUser" placeholder="Choose a username">
-<label>Password</label><div class="passWrap"><input id="suPass" type="password" placeholder="Password"><span onclick="togglePass('suPass',this)">👁️</span></div>
+<div onclick="document.getElementById('suPicFile').click()" style="text-align:center;cursor:pointer"><img id="suPicPreview" src="https://via.placeholder.com/100" style="width:96px;height:96px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto"><div style="color:#16a34a;font-weight:700;margin-top:6px">Tap to choose profile picture</div></div>
+<label>Country Code + Phone</label><div style="display:flex;gap:8px"><select id="suCode" style="flex:0 0 130px"><option value="+256">🇺🇬 +256</option><option value="+254">🇰🇪 +254</option><option value="+255">🇹🇿 +255</option><option value="+250">🇷🇼 +250</option><option value="+1">+1</option><option value="+44">+44</option></select><input id="suPhone" placeholder="9 digits" maxlength="9" inputmode="numeric"></div>
+<label>Username</label><input id="suUser" placeholder="Choose username">
+<label>Password</label><input id="suPass" type="password" placeholder="Password">
 <label>Security Question</label><select id="suQ"><option>What is your mother's name?</option><option>What is your current place?</option><option>What is your pet's name?</option><option>What is your old school name?</option></select>
-<label>Answer</label><input id="suA" placeholder="Answer to security question">
-<input id="suAbout" placeholder="About / Bio (optional)" maxlength="500" style="margin-top:14px">
+<label>Answer</label><input id="suA" placeholder="Answer">
 <button id="btnSignup" onclick="signup()">Create Account</button>
-<div class="link" onclick="showLogin()">I have account already</div><div class="small">Text Only Chat. Profile Pic Only. Number is private.</div></div>
-<div class="auth hidden" id="loginBox"><h1>MeetChat</h1><div class="sub">Secure • Fast • Private</div><h2>Login</h2><div class="sub">Welcome back</div>
-<label style="text-align:center">Username or Phone Number</label><input id="liUser" placeholder="Username or Phone number" style="text-align:center">
-<label style="text-align:center">Password</label><div class="passWrap"><input id="liPass" type="password" placeholder="Password" style="text-align:center"><span onclick="togglePass('liPass',this)">👁️</span></div>
-<label style="text-align:center">Security Question Answer</label><input id="liA" placeholder="Security question answer" style="text-align:center">
-<button id="btnLogin" onclick="login()">Login</button>
-<div class="link" onclick="showSignup()">Create new account</div></div></div>
-
-<div id="main" class="hidden">
-<header><b>Meet<i>Chat</i></b><span style="font-size:12px;color:#25D366">From INNOCIA DIGITAL</span></header>
-<div id="tabChats"><div class="searchRow"><input id="searchChat" placeholder="🔍 Search" oninput="renderChats()"><button class="savedBtn" onclick="openSaved()">Saved</button></div><div style="padding:0 14px;font-size:18px;font-weight:700">Chats</div><div id="statusRow"></div><div id="reqInbox" style="padding:0 14px"></div><div class="chatList" id="chatList"></div></div>
-<div id="tabFriends" class="hidden" style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab('Chats')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div><div class="searchRow" style="padding:10px 0"><input id="searchFriend" placeholder="🔍 Search by username..." oninput="renderAdd()"></div><div style="display:flex;gap:8px"><button onclick="showFriendsTab('all')" id="fBtnAll" style="flex:1;padding:10px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">All Users</button><button onclick="showFriendsTab('my')" id="fBtnMy" style="flex:1;padding:10px;border:0;border-radius:99px;background:#eee;font-weight:700">My Friends</button></div><div id="addList" style="margin-top:6px"></div></div>
-<div id="tabSettings" class="hidden"><div style="padding:14px;text-align:center"><h2>Settings</h2><img id="setPic" class="avatar" src="https://via.placeholder.com/100" style="width:110px;height:110px;margin:12px auto"><div><b id="setName" style="font-size:22px">User</b><br><span id="setUserHandle" style="color:#007AFF">@username</span><br><span id="setAbout" style="color:var(--sub);font-size:13px">No bio yet</span><br><span id="setPhone" style="font-size:12px;color:var(--sub)"></span></div><button class="editBtn" onclick="openEditProfile()" style="margin-top:10px">Edit Profile</button>
-<div class="card" style="margin-top:14px;text-align:left"><b>Get Blue Verified Badge</b><div style="font-size:13px;color:var(--sub)">Unlock trust & recognition on MeetChat</div><p style="padding:10px 0;cursor:pointer;color:#007AFF" onclick="openBadge()">Request Badge - $3 ›</p></div>
-<div style="text-align:left;color:var(--sub);font-size:12px;margin:12px 0 0 4px;letter-spacing:1px">PRIVACY</div>
-<div class="card" style="text-align:left"><div class="toggle"><span>Hide Online Status</span><div class="switch" id="swHideOnline" onclick="togglePrivacy('hideOnline',this)"></div></div><div class="toggle"><span>Hide Last Seen</span><div class="switch" id="swHideLast" onclick="togglePrivacy('hideLastSeen',this)"></div></div><div class="toggle"><span>Hide Online for selected friends</span><div class="switch" id="swHideOnlineSel" onclick="togglePrivacy('hideOnlineSel',this)"></div></div><div class="toggle"><span>Hide Last Seen for selected friends</span><div class="switch" id="swHideLastSel" onclick="togglePrivacy('hideLastSeenSel',this)"></div></div><div class="toggle"><span>Who can see your status</span><span onclick="openStatusPrivacy()" style="color:#25D366;font-weight:700;cursor:pointer">Select ›</span></div><div class="toggle"><span>Hide Typing Indicator</span><div class="switch" id="swHideTyping" onclick="togglePrivacy('hideTyping',this)"></div></div><div class="toggle"><span>Ghost mode for all app</span><div class="switch" id="swGhost" onclick="togglePrivacy('ghost',this)"></div></div><div class="toggle"><span>Ghost mode for selected friends</span><div class="switch" id="swGhostSel" onclick="togglePrivacy('ghostSel',this)"></div></div><div class="toggle"><span>Stealth mode - hide ticks</span><div class="switch" id="swStealth" onclick="togglePrivacy('stealth',this)"></div></div></div>
-<div class="card" style="margin-top:14px;text-align:left"><b>WALLPAPERS</b><p style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="pickWallpaper('all')">Choose wallpaper for all friends ›</p><p style="padding:10px 0;cursor:pointer" onclick="pickWallpaper('selected')">Choose wallpaper for selected friends ›</p><input type="file" id="wallFile" accept="image/*" hidden onchange="saveWallpaper(this)"></div>
-<div class="card" style="margin-top:14px;text-align:left"><p style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="openReport()">Report ›</p><p style="padding:10px 0;cursor:pointer" onclick="alert('MeetChat end to end encryption messager from INNOCIA DIGITAL')">About Us ›</p><p style="padding:10px 0">From INNOCIA DIGITAL<br><span style="font-size:12px;color:var(--sub)">Hit TV App</span></p></div>
-<button onclick="confirmLogout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button></div></div>
+<div class="link" onclick="showLogin()">I have account already</div></div>
+<div class="auth hidden" id="loginBox"><h2>Login</h2><label>Username or Phone</label><input id="liUser" placeholder="Username or Phone"><label>Password</label><input id="liPass" type="password" placeholder="Password"><label>Security Answer</label><input id="liA" placeholder="Answer"><button id="btnLogin" onclick="login()">Login</button><div class="link" onclick="showSignup()">Create new account</div></div></div>
+<div id="main" class="hidden"><header><b>Meet<span style="color:#25D366">Chat</span></b><span style="font-size:12px;color:#25D366">INNOCIA DIGITAL</span></header>
+<div id="tabChats"></div><div id="tabFriends" class="hidden"></div><div id="tabSettings" class="hidden"></div>
 <nav>
-<button id="navChats" class="active" onclick="showTab('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span><span class="navBadge hidden" id="navChatBadge">0</span></button>
+<button id="navChats" class="active" onclick="showTab('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span></button>
 <button id="navFriends" onclick="showTab('Friends')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M9 10h6"/></svg><span>Friends</span></button>
 <button id="navSet" onclick="showTab('Settings')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm8-3l-1.5-2.5 1-1-2-2-1 1L14 7V4h-4v3L7.5 8.5l-1-1-2 2 1 1L4 13v2l1.5 2.5-1 1 2 2 1-1L10 20v-3h4v3l2.5-1.5 1 1 2-2-1-1L20 15z"/></svg><span>Settings</span></button>
 </nav></div>
-
-<div id="chatView"><div id="chatHead"><button id="backBtn" onclick="closeChat()">‹</button><div class="avWrap" onclick="openFullPic(document.getElementById('chatPic').src)"><img id="chatPic" class="avatar" src="https://via.placeholder.com/100"></div><div style="flex:1"><b id="chatName" style="font-size:18px"></b><div id="chatStatus" class="sub" style="font-size:13px">On
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
-  authDomain: "hit-tv-app-40fb9.firebaseapp.com",
-  databaseURL: "https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",
-  projectId: "hit-tv-app-40fb9",
-  storageBucket: "hit-tv-app-40fb9.firebasestorage.app",
-  messagingSenderId: "740828744097",
-  appId: "1:740828744097:web:234a3dbf59aac4874ce3e0"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
-// ===== STATE =====
-let me = JSON.parse(localStorage.getItem('meetchat_me') || 'null');
-let allUsers = {}, myFriends = {}, requestsIn = {}, requestsOut = {}, chats = {}, statuses = {}, blocked = {}, myStatusPrivacy = {mode:'everyone', list:[]};
-let currentChat = null, currentChatMsgs = [], selectedMsg = null, selectedMsgKey = null;
-let statusTheme = '#000', statusFont = 'normal', currentStatusView = null, currentStatusOwner = null;
-let wallpaperFor = 'all', myWallpaper = localStorage.getItem('meetchat_wall_all') || '';
-let friendTab = 'all', lastOnlineToast = {};
-
-// ===== HELPERS =====
+const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:234a3dbf59aac4874ce3e0"};
+firebase.initializeApp(firebaseConfig); const db=firebase.database();
+let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
+let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null;
 function $(id){return document.getElementById(id)}
-function toast(m){ let t=$('toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
-function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function fmtTime(ts){ if(!ts) return ''; let d=new Date(ts); let h=d.getHours(), mm=String(d.getMinutes()).padStart(2,'0'); let ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+mm+' '+ap; }
-function fmtLastSeen(ts){ if(!ts) return 'last seen recently'; let diff=Date.now()-ts; if(diff<60000) return 'last seen just now'; if(diff<3600000) return 'last seen '+Math.floor(diff/60000)+' min ago'; if(diff<86400000) return 'last seen '+fmtTime(ts); return 'last seen '+new Date(ts).toLocaleDateString(); }
-function avatar(u){ return u && u.pic ? u.pic : 'https://via.placeholder.com/100?text='+encodeURIComponent((u&&u.username?u.username[0]:'M')) }
-function setBtnLoading(btn, txt){ btn.disabled=true; btn.dataset.old=btn.innerHTML; btn.innerHTML='<span class="spinner"></span> '+txt; }
-function resetBtn(btn){ btn.disabled=false; btn.innerHTML=btn.dataset.old||'Done'; }
-function compressImage(file, cb){ let r=new FileReader(); r.onload=e=>{ let img=new Image(); img.onload=()=>{ let c=document.createElement('canvas'); let max=400; let w=img.width,h=img.height; if(w>h){ if(w>max){h*=max/w;w=max} } else { if(h>max){w*=max/h;h=max} } c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
-
-// ===== SPLASH 10 -> 100 + OFFLINE =====
-let splashPct=10;
-function runSplash(){
-  let iv=setInterval(()=>{
-    splashPct+=Math.floor(Math.random()*8)+3; if(splashPct>=100){splashPct=100; clearInterval(iv);}
-    $('splashFill').style.width=splashPct+'%'; $('splashPct').textContent=splashPct+'%';
-    if(splashPct===100){
-      setTimeout(()=>{ $('splash').style.display='none'; checkAuth(); },400);
-    }
-  },120);
-}
-function checkOffline(){
-  if(!navigator.onLine){ $('offline').style.display='flex'; return true; }
-  $('offline').style.display='none'; return false;
-}
-window.addEventListener('online',()=>{ $('offline').style.display='none'; toast('Internet is back - loading faster...'); });
-window.addEventListener('offline',()=>{ $('offline').style.display='flex'; });
-window.onload=()=>{ if(checkOffline()){ let iv=setInterval(()=>{ if(navigator.onLine){ clearInterval(iv); $('offline').style.display='none'; runSplash(); } },1000); } else runSplash(); };
-
-// ===== AUTH UI =====
+function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function esc(s){return (s||'').replace(/</g,'&lt;')}
+function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+function avatar(u){return u&&u.pic?u.pic:'https://via.placeholder.com/100?text='+encodeURIComponent(u?u.username[0]:'M')}
+function compress(f,cb){let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{let c=document.createElement('canvas'),max=400,w=im.width,h=im.height;if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',0.7))};im.src=e.target.result};r.readAsDataURL(f)}
+let pct=10;
+let siv=setInterval(()=>{
+pct+=Math.floor(Math.random()*6)+4;
+if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{$('splash').style.display='none';checkAuth()},300)}
+$('fill').style.width=pct+'%';
+$('pct').textContent=pct+'%';
+if(!navigator.onLine)$('splashMsg').textContent='Internet weak - still loading...';
+},120);
+window.addEventListener('online',()=>{$('offline').style.display='none'});
+window.addEventListener('offline',()=>{$('offline').style.display='flex'});
 function checkAuth(){
-  if(me){ $('authPage').classList.add('hidden'); $('main').classList.remove('hidden'); startApp(); }
-  else { $('authPage').classList.remove('hidden'); $('main').classList.add('hidden'); }
+if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');startApp()}
+else{$('authPage').classList.remove('hidden');$('main').classList.add('hidden')}
 }
-function showLogin(){ $('signupBox').classList.add('hidden'); $('loginBox').classList.remove('hidden'); }
-function showSignup(){ $('loginBox').classList.add('hidden'); $('signupBox').classList.remove('hidden'); }
-function togglePass(id,el){ let i=$(id); i.type=i.type==='password'?'text':'password'; }
-let suPicData='';
-function previewPic(inp){ if(!inp.files[0]) return; compressImage(inp.files[0], d=>{ suPicData=d; $('suPicPreview').src=d; }); }
-function previewEditPic(inp){ if(!inp.files[0]) return; compressImage(inp.files[0], d=>{ $('editPicPreview').src=d; }); }
-
-// ===== SIGNUP =====
+function showLogin(){$('signupBox').classList.add('hidden');$('loginBox').classList.remove('hidden')}
+function showSignup(){$('loginBox').classList.add('hidden');$('signupBox').classList.remove('hidden')}
+let suPic='';
+function previewPic(inp){if(inp.files[0])compress(inp.files[0],d=>{suPic=d;$('suPicPreview').src=d})}
 async function signup(){
-  let btn=$('btnSignup'); setBtnLoading(btn,'Creating account...');
-  let code=$('suCode').value, phone=$('suPhone').value.trim(), user=$('suUser').value.trim(), pass=$('suPass').value, q=$('suQ').value, a=$('suA').value.trim(), about=$('suAbout').value.trim();
-  if(!phone || phone.length!==9 || !/^\d{9}$/.test(phone)){ toast('Fill 9 remaining digits only'); resetBtn(btn); return; }
-  if(!user || !pass || !a){ toast('Fill all fields'); resetBtn(btn); return; }
-  let fullPhone=code+phone;
-  try{
-    let snap=await db.ref('meetchat_users').once('value'); let users=snap.val()||{};
-    for(let k in users){ if(users[k].username && users[k].username.toLowerCase()===user.toLowerCase()){ toast('Username already taken, choose another'); resetBtn(btn); return; } if(users[k].phone===fullPhone){ toast('Phone number already taken, choose another'); resetBtn(btn); return; } }
-    let id='u'+Date.now();
-    let data={id, username:user, phone:fullPhone, pass, q, a, about:about||'Hey there! I am using MeetChat', pic:suPicData||'', online:true, lastSeen:Date.now(), created:Date.now(), privacy:{hideOnline:false,hideLastSeen:false,hideOnlineSel:false,hideLastSeenSel:false,hideTyping:false,ghost:false,ghostSel:false,stealth:false}, statusPrivacy:{mode:'everyone',list:[]}, blocked:[], wallpaper:''};
-    await db.ref('meetchat_users/'+id).set(data);
-    me=data; localStorage.setItem('meetchat_me', JSON.stringify(me));
-    toast('Account created successfully');
-    setTimeout(()=>{ resetBtn(btn); checkAuth(); },800);
-  }catch(e){ toast('Error: '+e.message); resetBtn(btn); }
+let b=$('btnSignup');b.disabled=true;b.textContent='Creating...';
+let code=$('suCode').value,ph=$('suPhone').value.trim(),un=$('suUser').value.trim(),pw=$('suPass').value,a=$('suA').value.trim();
+if(!ph||ph.length!==9){toast('Fill 9 digits only');b.disabled=false;b.textContent='Create Account';return}
+if(!un||!pw||!a){toast('Fill all fields');b.disabled=false;b.textContent='Create Account';return}
+let full=code+ph;
+let s=await db.ref('meetchat_users').once('value');let us=s.val()||{};
+for(let k in us){
+if(us[k].username.toLowerCase()===un.toLowerCase()){toast('Username already taken');b.disabled=false;b.textContent='Create Account';return}
+if(us[k].phone===full){toast('Phone already taken');b.disabled=false;b.textContent='Create Account';return}
 }
-
-// ===== LOGIN =====
+let id='u'+Date.now();
+let data={id,username:un,phone:full,pass:pw,q:$('suQ').value,a,about:'Hey there! I am using MeetChat',pic:suPic,online:true,lastSeen:Date.now(),privacy:{},statusPrivacy:{mode:'everyone',list:[]}};
+await db.ref('meetchat_users/'+id).set(data);
+me=data;localStorage.setItem('meetchat_me',JSON.stringify(me));
+toast('Account created successfully');
+setTimeout(()=>checkAuth(),600);
+}
 async function login(){
-  let btn=$('btnLogin'); setBtnLoading(btn,'Logging in...');
-  let idv=$('liUser').value.trim(), pass=$('liPass').value, a=$('liA').value.trim();
-  if(!idv||!pass||!a){ toast('Fill all fields'); resetBtn(btn); return; }
-  try{
-    let snap=await db.ref('meetchat_users').once('value'); let users=snap.val()||{};
-    let found=null;
-    for(let k in users){ if( (users[k].username && users[k].username.toLowerCase()===idv.toLowerCase()) || users[k].phone===idv || users[k].phone.endsWith(idv) ){ found=users[k]; break; } }
-    if(!found || found.pass!==pass || found.a.toLowerCase()!==a.toLowerCase()){ toast('Wrong details, try again'); resetBtn(btn); return; }
-    me=found; localStorage.setItem('meetchat_me', JSON.stringify(me));
-    await db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});
-    toast('Login successful');
-    setTimeout(()=>{ resetBtn(btn); checkAuth(); },800);
-  }catch(e){ toast('Error: '+e.message); resetBtn(btn); }
+let b=$('btnLogin');b.disabled=true;b.textContent='Logging in...';
+let idv=$('liUser').value.trim(),pw=$('liPass').value,a=$('liA').value.trim();
+if(!idv||!pw||!a){toast('Fill all');b.disabled=false;b.textContent='Login';return}
+let s=await db.ref('meetchat_users').once('value');let us=s.val()||{},f=null;
+for(let k in us){if(us[k].username.toLowerCase()===idv.toLowerCase()||us[k].phone===idv||us[k].phone.endsWith(idv)){f=us[k];break}}
+if(!f||f.pass!==pw||f.a.toLowerCase()!==a.toLowerCase()){toast('Wrong details');b.disabled=false;b.textContent='Login';return}
+me=f;localStorage.setItem('meetchat_me',JSON.stringify(me));
+await db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});
+toast('Login successful');
+setTimeout(()=>checkAuth(),600);
 }
-
-// ===== START APP =====
+</script>
+<div id="chatView" style="display:none;flex-direction:column;height:100vh">
+<div style="padding:10px 12px;display:flex;gap:10px;align-items:center;background:#000;color:#fff">
+<button onclick="closeChat()" style="width:40px;height:40px;border:0;background:transparent;font-size:28px;color:#fff">&lt;</button>
+<img id="chatPic" style="width:44px;height:44px;border-radius:50%;object-fit:cover" src="https://via.placeholder.com/100">
+<div style="flex:1"><b id="chatName"></b><div id="chatStatus" style="font-size:12px;color:#25D366"></div></div>
+<button onclick="toggleChatMenu(event)" style="width:40px;height:40px;border:0;background:transparent;font-size:22px;color:#fff">...</button>
+</div>
+<div id="typing" style="font-size:12px;color:#25D366;padding:2px 14px;display:none">typing...</div>
+<div id="msgs" style="flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px"></div>
+<div style="padding:8px;display:flex;gap:8px;background:var(--nav)">
+<input id="msgIn" placeholder="Type a message..." oninput="onTyping()" style="flex:1;padding:12px 16px;border:1px solid #e5e5ea;border-radius:99px">
+<button onclick="sendText()" style="padding:10px 18px;border-radius:99px;border:0;background:#007AFF;color:#fff;font-weight:700">Send</button>
+</div></div>
+<div id="chatMenu" style="position:fixed;z-index:500;background:var(--bg);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;min-width:200px;right:12px;top:60px">
+<div style="padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer" onclick="clearChat()">Clear Chat</div>
+<div style="padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer" onclick="exportChat()">Export Chat</div>
+<div style="padding:13px 16px;cursor:pointer" onclick="blockUser()">Block User</div></div>
+<div id="msgMenu" style="position:fixed;z-index:500;background:var(--bg);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;min-width:200px">
+<div style="padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer" onclick="doEdit()">Edit Message</div>
+<div style="padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer" onclick="doCopy()">Copy</div>
+<div style="padding:13px 16px;cursor:pointer" onclick="doDelete()">Delete Message</div></div>
+<div id="fullPic" style="position:fixed;inset:0;background:#000;z-index:800;display:none;align-items:center;justify-content:center">
+<button onclick="closeFullPic()" style="position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:50%;border:0;font-size:24px">←</button>
+<img id="fullPicImg" style="max-width:100%;max-height:100%" src=""></div>
+<div id="statusPage" class="modal"><div class="modalBox"><h3>Post Status</h3>
+<textarea id="statusText" placeholder="Write status... up to 10000 words" rows="4"></textarea>
+<p style="font-size:12px">Theme:</p>
+<div style="display:flex;gap:8px;margin:8px 0">
+<div onclick="setTheme('#000',this)" style="width:40px;height:40px;border-radius:50%;background:#000;cursor:pointer;border:2px solid #25D366"></div>
+<div onclick="setTheme('#ff2d92',this)" style="width:40px;height:40px;border-radius:50%;background:#ff2d92;cursor:pointer"></div>
+<div onclick="setTheme('#0a1931',this)" style="width:40px;height:40px;border-radius:50%;background:#0a1931;cursor:pointer"></div>
+<div onclick="setTheme('#007AFF',this)" style="width:40px;height:40px;border-radius:50%;background:#007AFF;cursor:pointer"></div>
+<div onclick="setTheme('#8B0000',this)" style="width:40px;height:40px;border-radius:50%;background:#8B0000;cursor:pointer"></div>
+<div onclick="setTheme('#333',this)" style="width:40px;height:40px;border-radius:50%;background:#333;cursor:pointer"></div>
+</div>
+<div style="display:flex;gap:8px">
+<button onclick="closeStatusPage()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Cancel</button>
+<button onclick="postStatus()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Post</button>
+</div></div></div>
+<div id="statusView" class="modal"><div class="modalBox" style="text-align:center">
+<b id="svName"></b>
+<div id="svText" style="padding:20px;border-radius:12px;color:#fff;margin:12px 0;white-space:pre-wrap"></div>
+<div style="display:flex;gap:8px">
+<button onclick="repostStatus()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff">Repost</button>
+<button onclick="closeStatusView()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Close</button>
+</div></div></div>
+<script>
 function startApp(){
-  if(!me) return;
-  // presence
-  db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});
-  window.addEventListener('beforeunload',()=>{ db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()}); });
-  setInterval(()=>{ if(me) db.ref('meetchat_users/'+me.id).update({lastSeen:Date.now()}); },30000);
-  db.ref('meetchat_users').on('value', s=>{ allUsers=s.val()||{}; renderAll(); checkOnlineToasts(); });
-  db.ref('meetchat_friends/'+me.id).on('value', s=>{ myFriends=s.val()||{}; renderAll(); });
-  db.ref('meetchat_requests/'+me.id).on('value', s=>{ requestsIn=s.val()||{}; renderAll(); });
-  db.ref('meetchat_requests_out/'+me.id).on('value', s=>{ requestsOut=s.val()||{}; renderAll(); });
-  db.ref('meetchat_status').on('value', s=>{ statuses=s.val()||{}; renderStatusRow(); });
-  db.ref('meetchat_chats').on('value', s=>{ chats=s.val()||{}; renderChats(); if(currentChat) openChat(currentChat, true); });
-  renderSettings();
-  showTab('Chats');
+db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});
+db.ref('meetchat_users').on('value',s=>{allUsers=s.val()||{};renderAll()});
+db.ref('meetchat_friends/'+me.id).on('value',s=>{myFriends=s.val()||{};renderAll()});
+db.ref('meetchat_requests/'+me.id).on('value',s=>{reqIn=s.val()||{};renderAll()});
+db.ref('meetchat_requests_out/'+me.id).on('value',s=>{reqOut=s.val()||{};renderAll()});
+db.ref('meetchat_status').on('value',s=>{statuses=s.val()||{};renderStatus()});
+db.ref('meetchat_chats').on('value',s=>{chats=s.val()||{};renderChats();if(curChat)renderMsgs()});
+showTab('Chats');
 }
-function checkOnlineToasts(){
-  for(let fid in myFriends){
-    let u=allUsers[fid]; if(!u) continue;
-    if(u.online && !lastOnlineToast[fid]){ toast(u.username+' is online'); lastOnlineToast[fid]=true; }
-    if(!u.online) lastOnlineToast[fid]=false;
-  }
-}
-function renderAll(){ renderChats(); renderAdd(); renderSettings(); renderStatusRow(); }
-
-// ===== TABS + BACK BUTTON =====
 let curTab='Chats';
 function showTab(t){
-  curTab=t;
-  ['Chats','Friends','Settings'].forEach(x=>{
-    $('tab'+x).classList.toggle('hidden', x!==t);
-    $('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active', x===t);
-  });
-  if(t==='Chats') $('chatView').style.display='none';
-  if(t==='Friends') renderAdd();
+curTab=t;
+['Chats','Friends','Settings'].forEach(x=>{
+$('tab'+x).classList.toggle('hidden',x!==t);
+$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);
+});
+let cv=$('chatView'); if(cv && t==='Chats') cv.style.display='none';
+if(t==='Friends') renderFriends();
 }
-window.addEventListener('popstate',()=>{ if(currentChat){ closeChat(); return; } if(curTab!=='Chats') showTab('Chats'); });
-function openSaved(){ toast('Saved messages - coming soon'); }
-
-// ===== STATUS =====
-function renderStatusRow(){
-  let row=$('statusRow'); if(!row) return;
-  let html='';
-  let mySt = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
-  html+=`<div class="stItem" onclick="openStatusPage()"><div class="stCircle ${mySt.length?'unseen':''}"><img src="${avatar(me)}"><div class="stPlus">+</div></div><span>My Status</span></div>`;
-  for(let uid in statuses){
-    if(uid===me.id) continue;
-    let u=allUsers[uid]; if(!u) continue;
-    if(!myFriends[uid]) continue; // friends only
-    // status privacy
-    if(u.statusPrivacy && u.statusPrivacy.mode==='selected' && !u.statusPrivacy.list.includes(me.id)) continue;
-    let list=Object.values(statuses[uid]).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
-    if(!list.length) continue;
-    let seen = list.every(s=> (s.viewedBy||[]).includes(me.id) );
-    html+=`<div class="stItem" onclick="viewStatus('${uid}',0)"><div class="stCircle ${seen?'seen':'unseen'}"><img src="${avatar(u)}"></div><span>${esc(u.username)}</span></div>`;
-  }
-  row.innerHTML=html;
+function chatId(a,b){return a<b?a+'_'+b:b+'_'+a}
+function renderAll(){renderChats();renderFriends();renderStatus();if(typeof renderSettings==='function') renderSettings();}
+function renderChats(){
+let box=$('tabChats'); if(!box) return;
+let items=[];
+for(let fid in myFriends){
+let u=allUsers[fid]; if(!u) continue;
+let cid=chatId(me.id,fid), msgs=chats[cid]||{};
+let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
+let last=arr[arr.length-1];
+let unread=arr.filter(m=>m.to===me.id&&!m.seen).length;
+items.push({fid,u,last,unread,time:last?last.time:0});
 }
-function openStatusPage(){ $('statusPage').style.display='flex'; }
-function closeStatusPage(){ $('statusPage').style.display='none'; }
-function setStatusTheme(c,el){ statusTheme=c; document.querySelectorAll('.themeBtn').forEach(b=>b.classList.remove('sel')); el.classList.add('sel'); }
-function setStatusFont(f,el){ statusFont=f; document.querySelectorAll('.fontBtn').forEach(b=>b.classList.remove('sel')); el.classList.add('sel'); }
-async function postStatus(){
-  let txt=$('statusText').value.trim(); if(!txt){ toast('Write something'); return; }
-  let myList=statuses[me.id]||{}; if(Object.keys(myList).length>=10){ toast('You can only post 10 statuses'); return; }
-  let sid='s'+Date.now();
-  await db.ref('meetchat_status/'+me.id+'/'+sid).set({text:txt, theme:statusTheme, font:statusFont, time:Date.now(), viewedBy:[]});
-  $('statusText').value=''; closeStatusPage(); toast('Status posted');
-  // notify friends
-  for(let fid in myFriends){ db.ref('meetchat_toasts/'+fid).push({msg:me.username+' posted a new status', time:Date.now()}); }
-  // local toast for demo - friends will get via listener in real app
+items.sort((a,b)=>b.time-a.time);
+let h='<div style="padding:10px 14px"><input id="searchChat" placeholder="Search chats..." oninput="renderChats()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
+h+='<div style="padding:0 14px;font-size:18px;font-weight:700">Chats</div>';
+h+='<div id="statusRow" style="display:flex;gap:14px;overflow-x:auto;padding:12px 14px"></div>';
+let reqC=Object.keys(reqIn).length;
+if(reqC) h+='<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 14px;cursor:pointer" onclick="showTab(\'Friends\')">You have '+reqC+' friend request(s)</div>';
+h+='<div style="padding:6px 0 90px">';
+for(let it of items){
+let hide=it.u.privacy?.hideOnline||it.u.privacy?.ghost;
+let dot=it.u.online&&!hide?'<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>':'';
+h+='<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\''+it.fid+'\')">';
+h+='<div style="position:relative"><img src="'+avatar(it.u)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover" onclick="event.stopPropagation();openFullPic(\''+avatar(it.u)+'\')">'+dot+'</div>';
+h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+(it.last?esc(it.last.text||''):esc(it.u.about||''))+'</span></div>';
+h+='<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">'+(it.last?fmt(it.last.time):'')+'</div>';
+if(it.unread) h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
+h+='</div></div>';
 }
-function viewStatus(uid, idx){
-  let list=Object.values(statuses[uid]||{}).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
-  if(!list.length) return;
-  let s=list[idx||0]; currentStatusView=s; currentStatusOwner=uid;
-  let u=allUsers[uid]||me;
-  $('svName').textContent=u.username;
-  let el=$('svText'); el.textContent=s.text; el.style.background=s.theme||'#000'; el.style.fontWeight=s.font==='bold'?'700':'400'; el.style.fontStyle=s.font==='italic'?'italic':'normal'; el.style.fontSize=s.font==='big'?'22px':'16px';
-  $('statusView').style.display='flex';
-  // mark viewed -> yellow to grey
-  let sid=Object.keys(statuses[uid]).find(k=>statuses[uid][k].time===s.time);
-  if(sid && !(s.viewedBy||[]).includes(me.id)){ let vb=[...(s.viewedBy||[]),me.id]; db.ref('meetchat_status/'+uid+'/'+sid).update({viewedBy:vb}); }
+h+='</div>';
+box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
+renderStatus();
 }
-function closeStatusView(){ $('statusView').style.display='none'; }
-async function repostStatus(){
-  if(!currentStatusView) return;
-  let sid='s'+Date.now();
-  await db.ref('meetchat_status/'+me.id+'/'+sid).set({text:currentStatusView.text, theme:currentStatusView.theme, font:currentStatusView.font, time:Date.now(), viewedBy:[], repostedFrom:currentStatusOwner});
-  closeStatusView(); toast('Status reposted to yours');
+function renderFriends(){
+let box=$('tabFriends'); if(!box) return;
+let h='<div style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab(\'Chats\')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div>';
+h+='<input id="searchFriend" placeholder="Search by username..." oninput="renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
+box.innerHTML=h;
+let list=$('fList'); let html='';
+for(let from in reqIn){
+let u=allUsers[from]; if(!u) continue;
+html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+esc(u.about||'')+'</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button></div>';
 }
-async function deleteMyStatus(){
-  if(!confirm('Delete your status?')) return;
-  let myList=statuses[me.id]||{};
-  for(let k in myList){ await db.ref('meetchat_status/'+me.id+'/'+k).remove(); }
-  closeStatusPage(); toast(me.username+' has deleted a status');
-  for(let fid in myFriends){ db.ref('meetchat_toasts/'+fid).push({msg:me.username+' has deleted a status - you can still view it for 40 seconds', time:Date.now()}); }
-  setTimeout(()=>{ toast('Deleted status is now gone'); },40000);
+for(let uid in allUsers){
+if(uid===me.id||myFriends[uid]) continue;
+let u=allUsers[uid];
+let btn=reqIn[uid]?'<button onclick="acceptReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff">Accept</button>':reqOut[uid]?'<button style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';
+html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';
 }
-function openStatusPrivacy(){
-  $('statusPrivacyPage').style.display='flex';
-  let html=''; for(let fid in myFriends){ let u=allUsers[fid]; if(!u) continue; let checked=(me.statusPrivacy&&me.statusPrivacy.list||[]).includes(fid)?'checked':''; html+=`<label style="display:flex;gap:8px;align-items:center;padding:8px 0"><input type="checkbox" value="${fid}" ${checked} onchange="updateStatusPrivacyList()"> ${esc(u.username)}</label>`; }
-  $('statusPrivacyList').innerHTML=html||'No friends yet';
-}
-function closeStatusPrivacy(){ $('statusPrivacyPage').style.display='none'; }
-async function setStatusPrivacy(mode){
-  let list=[]; if(mode==='selected'){ document.querySelectorAll('#statusPrivacyList input:checked').forEach(c=>list.push(c.value)); }
-  await db.ref('meetchat_users/'+me.id).update({statusPrivacy:{mode,list}}); me.statusPrivacy={mode,list}; localStorage.setItem('meetchat_me',JSON.stringify(me)); toast('Status privacy saved');
-}
-function updateStatusPrivacyList(){}
-
-// ===== FRIENDS =====
-function showFriendsTab(t){ friendTab=t; $('fBtnAll').style.background=t==='all'?'#25D366':'#eee'; $('fBtnAll').style.color=t==='all'?'#fff':'#111'; $('fBtnMy').style.background=t==='my'?'#25D366':'#eee'; $('fBtnMy').style.color=t==='my'?'#fff':'#111'; renderAdd(); }
-function renderAdd(){
-  let box=$('addList'); if(!box) return;
-  let q=($('searchFriend')?.value||'').toLowerCase();
-  let html='';
-  // incoming requests
-  for(let fromId in requestsIn){
-    let u=allUsers[fromId]; if(!u) continue;
-    html+=`<div class="fRow"><img class="avatar" src="${avatar(u)}" onclick="openFullPic('${avatar(u)}')"><div class="fMeta"><b>${esc(u.username)}</b><span>${esc(u.about||'')}</span></div><button class="addBtn" onclick="acceptReq('${fromId}')">Accept</button><button class="addBtn" style="background:#ff3b30" onclick="declineReq('${fromId}')">Decline</button></div>`;
-  }
-  for(let uid in allUsers){
-    if(uid===me.id) continue;
-    let u=allUsers[uid];
-    if(q && !u.username.toLowerCase().includes(q)) continue;
-    if(friendTab==='my' && !myFriends[uid]) continue;
-    if(friendTab==='my' && myFriends[uid]){ html+=`<div class="fRow"><img class="avatar" src="${avatar(u)}" onclick="openFullPic('${avatar(u)}')"><div class="fMeta"><b>${esc(u.username)}</b><span>@${esc(u.username)} • ${esc(u.about||'')}</span></div><button class="addBtn" style="background:#25D366" onclick="openChat('${uid}')">Chat</button></div>`; continue; }
-    if(myFriends[uid]) continue;
-    let isOut = requestsOut[uid];
-    let isIn = requestsIn[uid];
-    let btn = isIn ? `<button class="addBtn" onclick="acceptReq('${uid}')">Accept</button>` : isOut ? `<button class="addBtn sent">Requested</button>` : `<button class="addBtn" onclick="sendReq('${uid}')">Add Chat</button>`;
-    html+=`<div class="fRow"><img class="avatar" src="${avatar(u)}" onclick="openFullPic('${avatar(u)}')"><div class="fMeta"><b>${esc(u.username)}</b><span>@${esc(u.username)} • ${esc(u.about||'')}</span></div>${btn}</div>`;
-  }
-  box.innerHTML=html||'<p style="text-align:center;color:#888;margin-top:20px">No users yet</p>';
+list.innerHTML=html||'<p style="text-align:center;color:#888">No users yet</p>';
 }
 async function sendReq(uid){
-  await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now(), from:me.id});
-  await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});
-  toast('Request sent'); db.ref('meetchat_toasts/'+uid).push({msg:me.username+' sent you a friend request', time:Date.now()});
+await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});
+await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});
+toast('Request sent');
 }
 async function acceptReq(uid){
-  await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});
-  await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});
-  await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();
-  await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();
-  toast('You are now friends - start chatting in Chats tab');
-  showTab('Chats'); renderChats();
+await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});
+await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});
+await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();
+await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();
+toast('Friends now - chat in Chats tab');
+showTab('Chats');
 }
-async function declineReq(uid){ await db.ref('meetchat_requests/'+me.id+'/'+uid).remove(); await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove(); toast('Request declined'); }
-
-// ===== CHATS LIST =====
-function chatId(a,b){ return a<b ? a+'_'+b : b+'_'+a; }
-function renderChats(){
-  let list=$('chatList'); if(!list) return;
-  let q=($('searchChat')?.value||'').toLowerCase();
-  let items=[];
-  for(let fid in myFriends){
-    let u=allUsers[fid]; if(!u) continue;
-    let cid=chatId(me.id,fid); let msgs=chats[cid]||{}; let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
-    let last=arr[arr.length-1];
-    let unread=arr.filter(m=>m.to===me.id && !m.seen).length;
-    items.push({fid,u,last,unread,time:last?last.time:0});
-  }
-  items.sort((a,b)=>b.time-a.time);
-  let totalUnread=items.reduce((s,i)=>s+i.unread,0);
-  $('navChatBadge').textContent=totalUnread; $('navChatBadge').classList.toggle('hidden', totalUnread===0);
-  let html='';
-  // requests inbox banner
-  let reqCount=Object.keys(requestsIn).length;
-  $('reqInbox').innerHTML = reqCount ? `<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 0;cursor:pointer" onclick="showTab('Friends')">You have ${reqCount} friend request(s) - Tap to view</div>` : '';
-  for(let it of items){
-    if(q && !it.u.username.toLowerCase().includes(q)) continue;
-    let hideOnline = it.u.privacy?.hideOnline || it.u.privacy?.ghost;
-    let showDot = it.u.online && !hideOnline && !me.privacy?.hideOnline;
-    html+=`<div class="chatRow" onclick="openChat('${it.fid}')">
-      <div class="avWrap"><img class="avatar" src="${avatar(it.u)}" onclick="event.stopPropagation();openFullPic('${avatar(it.u)}')">${showDot?'<div class="onlineDot"></div>':''}</div>
-      <div class="meta"><b>${esc(it.u.username)}</b><span>${it.last?esc(it.last.text||''):esc(it.u.about||'')}</span></div>
-      <div style="text-align:right"><div class="time">${it.last?fmtTime(it.last.time):''}</div>${it.unread?`<div class="badge" style="margin-top:4px">${it.unread}</div>`:''}</div>
-    </div>`;
-  }
-  list.innerHTML=html||'<p style="text-align:center;color:#888;margin-top:30px">No chats yet<br>Go to Friends tab and add friends</p>';
-}
-
-// ===== OPEN CHAT =====
-async function openChat(fid, silent){
-  currentChat=fid; let u=allUsers[fid]; if(!u) return;
-  $('tabChats').classList.add('hidden'); $('tabFriends').classList.add('hidden'); $('tabSettings').classList.add('hidden');
-  document.querySelector('nav').style.display='none'; document.querySelector('header').style.display='none';
-  $('chatView').style.display='flex';
-  $('chatPic').src=avatar(u); $('chatName').textContent=u.username;
-  let hideLast = u.privacy?.hideLastSeen || u.privacy?.ghost;
-  $('chatStatus').textContent = u.online && !u.privacy?.hideOnline ? 'Online' : hideLast ? '' : fmtLastSeen(u.lastSeen);
-  // typing listener
-  db.ref('meetchat_typing/'+chatId(me.id,fid)+'/'+fid).on('value', s=>{ let v=s.val(); if(v && Date.now()-v<5000 && !me.privacy?.hideTyping){ $('typing').st
-   <!-- ADMIN BUTTON - Only shows for YOU -->
-<div id="adminBtn" class="hidden" style="position:fixed;bottom:90px;right:14px;z-index:100;background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-weight:700;cursor:pointer" onclick="openAdmin()">Admin Panel</div>
-
-<!-- BADGE FULL PAGE -->
-<div id="badgeFullPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Welcome to INNOCIA DIGITAL</h3>
-<p style="text-align:center;margin:8px 0">Get blue badge on <b>$3</b><br>Safe Transaction<br>Pay to: <b style="color:#16a34a">+256759048114</b><br><span style="font-size:12px;color:#888">Payment goes to Admin - MeetChat</span></p>
-<div id="badgeDetailsBox" style="background:#f0f2f5;padding:12px;border-radius:12px;font-size:14px;line-height:1.6"></div>
-<p style="font-size:12px;color:#888;margin-top:8px;text-align:center">1. Send $3 to +256759048114<br>2. Fill details below<br>3. Press Submit - Badge will be added to your account after admin confirms</p>
-<input id="bNumber2" placeholder="Your number">
-<input id="bEmail2" placeholder="Your email address">
-<input id="bVerify2" placeholder="Your number to be verified">
-<input id="bUser2" placeholder="Your username">
-<input id="bTrans2" placeholder="Your number used for transaction">
-<input id="bWhy2" placeholder="Why do you want blue badge">
-<button class="btnBlue" onclick="submitBadgeFull()">Submit - Pay $3</button>
-<button class="btnGrey" style="width:100%;margin-top:8px" onclick="closeBadgeFull()">Close</button>
-</div></div>
-
-<!-- ADMIN PANEL -->
-<div id="adminPanel" class="modal"><div class="modalBox" style="max-width:440px"><h3>Admin Panel - INNOCIA DIGITAL</h3><p style="font-size:12px;color:#888">Only for Admin - +256759048114</p>
-<div style="display:flex;gap:8px;margin:12px 0"><button class="btnG" onclick="showAdminTab('badge')">Badge Requests</button><button class="btnGrey" onclick="showAdminTab('reports')">Reports</button></div>
-<div id="adminBadgeList"></div><div id="adminReportList" class="hidden"></div>
-<button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeAdmin()">Close Admin</button>
-</div></div>
-    <script>
-// ===== PART 3 - ADMIN + BADGE FULL PAGE + REPORTS PAGE - TEXT ONLY =====
-const ADMIN_PHONE = '+256759048114';
-const ADMIN_NUMBER_ONLY = '256759048114';
-
-// Show Admin button only for YOU
-function checkAdmin(){
-  if(!me) return;
-  let myPhone = (me.phone||'').replace(/[^0-9]/g,'');
-  if(myPhone===ADMIN_NUMBER_ONLY || me.username==='INNOCIA' || me.username==='Admin'){
-    $('adminBtn').classList.remove('hidden');
-  }
-}
-// Call this after login - add to startApp
-let _oldStart = startApp;
-startApp = function(){ _oldStart(); checkAdmin(); loadAdminData(); }
-
-// ===== BADGE FULL PAGE - Override old badge popup =====
-function openBadge(){
-  // Show full page with YOUR details
-  $('badgeDetailsBox').innerHTML = `
-    <b>Your Details:</b><br>
-    Username: ${esc(me.username)}<br>
-    Phone: ${esc(me.phone)}<br>
-    About: ${esc(me.about||'')} <br><br>
-    <b>Pay To Admin:</b><br>
-    Number: +256759048114<br>
-    Amount: $3<br>
-    Reason: Blue Badge`;
-  $('bUser2').value = me.username;
-  $('bNumber2').value = me.phone||'';
-  $('badgeFullPage').style.display='flex';
-}
-function closeBadgeFull(){ $('badgeFullPage').style.display='none'; }
-async function submitBadgeFull(){
-  let data = {number:$('bNumber2').value.trim(), email:$('bEmail2').value.trim(), verify:$('bVerify2').value.trim(), user:$('bUser2').value.trim(), trans:$('bTrans2').value.trim(), why:$('bWhy2').value.trim(), from:me.id, username:me.username, time:Date.now(), paidTo:ADMIN_PHONE, amount:'$3', status:'pending'};
-  if(!data.number||!data.email||!data.user||!data.trans){ toast('Fill all details'); return; }
-  await db.ref('meetchat_badge_requests').push(data);
-  ['bNumber2','bEmail2','bVerify2','bUser2','bTrans2','bWhy2'].forEach(id=>$(id).value='');
-  closeBadgeFull(); toast('Submitted - Payment to Admin +256759048114 - Badge will come to your account');
-}
-
-// ===== ADMIN PANEL =====
-let adminBadgeData={}, adminReportData={};
-function loadAdminData(){
-  db.ref('meetchat_badge_requests').on('value', s=>{ adminBadgeData=s.val()||{}; if($('adminPanel').style.display==='flex') renderAdminBadge(); });
-  db.ref('meetchat_reports').on('value', s=>{ adminReportData=s.val()||{}; if($('adminPanel').style.display==='flex') renderAdminReports(); });
-}
-function openAdmin(){
-  let myPhone=(me.phone||'').replace(/[^0-9]/g,'');
-  if(myPhone!==ADMIN_NUMBER_ONLY && me.username!=='INNOCIA' && me.username!=='Admin'){ toast('Only Admin can open this'); return; }
-  $('adminPanel').style.display='flex'; showAdminTab('badge');
-}
-function closeAdmin(){ $('adminPanel').style.display='none'; }
-function showAdminTab(t){
-  $('adminBadgeList').classList.toggle('hidden', t!=='badge');
-  $('adminReportList').classList.toggle('hidden', t!=='reports');
-  if(t==='badge') renderAdminBadge(); else renderAdminReports();
-}
-function renderAdminBadge(){
-  let html='';
-  for(let k in adminBadgeData){
-    let b=adminBadgeData[k];
-    html+=`<div style="background:#f0f2f5;padding:12px;border-radius:12px;margin-bottom:10px;font-size:14px;line-height:1.6">
-    <b>${esc(b.user||b.username||'')}</b> - ${b.status||'pending'}<br>
-    Number: ${esc(b.number||'')}<br>
-    Email: ${esc(b.email||'')}<br>
-    Verify Number: ${esc(b.verify||'')}<br>
-    Transaction Number: ${esc(b.trans||'')}<br>
-    Why: ${esc(b.why||'')}<br>
-    Paid To: ${esc(b.paidTo||'+256759048114')} - ${esc(b.amount||'$3')}<br>
-    Time: ${new Date(b.time).toLocaleString()}<br>
-    <div style="display:flex;gap:6px;margin-top:8px"><button onclick="approveBadge('${k}','${b.from||''}')" style="flex:1;padding:8px;border:0;border-radius:99px;background:#16a34a;color:#fff;font-weight:700">Approve - Give Badge</button><button onclick="deleteBadgeReq('${k}')" style="flex:1;padding:8px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Delete</button></div></div>`;
-  }
-  $('adminBadgeList').innerHTML=html||'<p style="text-align:center;color:#888">No badge requests yet</p>';
-}
-function renderAdminReports(){
-  let html='';
-  for(let k in adminReportData){
-    let r=adminReportData[k];
-    html+=`<div style="background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:10px;font-size:14px;line-height:1.6">
-    <b>${esc(r.username||'')}</b><br>${esc(r.text||'')}<br><span style="font-size:12px;color:#888">${new Date(r.time).toLocaleString()}</span><br>
-    <button onclick="deleteReport('${k}')" style="margin-top:8px;padding:8px 16px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Delete Report</button></div>`;
-  }
-  $('adminReportList').innerHTML=html||'<p style="text-align:center;color:#888">No reports yet</p>';
-}
-async function approveBadge(key, userId){
-  if(!userId) { toast('User not found'); return; }
-  await db.ref('meetchat_users/'+userId).update({verified:true, badge:true});
-  await db.ref('meetchat_badge_requests/'+key).update({status:'approved'});
-  toast('Badge given - user now has blue badge');
-  renderAdminBadge();
-}
-async function deleteBadgeReq(key){ if(confirm('Delete this badge request?')){ await db.ref('meetchat_badge_requests/'+key).remove(); toast('Deleted'); } }
-async function deleteReport(key){ if(confirm('Delete this report?')){ await db.ref('meetchat_reports/'+key).remove(); toast('Report deleted'); } }
-
-// Show blue badge next to username in chats/friends - call this in render
-function badgeHtml(u){ return (u && (u.verified||u.badge)) ? ' <span style="color:#007AFF">✓</span>' : ''; }
-</script>
-<!-- SAVED MESSAGES PAGE -->
-<div id="savedPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Saved Messages</h3><p style="font-size:12px;color:#888;text-align:center">Your saved text messages - Text Only</p><div id="savedList" style="margin-top:12px"></div><button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeSaved()">Close</button></div></div>
-
-<!-- BLUE BADGE ON PROFILE - shows if verified -->
-<div id="badgeShow" style="display:none"></div>
-<script>
-// ===== PART 4 - SAVED + FIXES =====
-
-// 1. FIX: Make openSaved open real page, not toast
-function openSaved(){
-  $('savedPage').style.display='flex'; renderSaved();
-}
-function closeSaved(){ $('savedPage').style.display='none'; }
-async function renderSaved(){
-  let snap = await db.ref('meetchat_saved/'+me.id).once('value');
-  let data = snap.val()||{};
-  let html='';
-  for(let k in data){
-    let s=data[k];
-    html+=`<div style="background:#f0f2f5;padding:12px;border-radius:12px;margin-bottom:8px">
-    <div style="font-size:14px">${esc(s.text)}</div>
-    <div style="font-size:11px;color:#888;margin-top:4px">From: ${esc(s.fromName||'Me')} - ${new Date(s.time).toLocaleString()}</div>
-    <button onclick="deleteSaved('${k}')" style="margin-top:6px;padding:6px 12px;border:0;border-radius:99px;background:#ff3b30;color:#fff">Delete</button>
-    </div>`;
-  }
-  $('savedList').innerHTML = html || '<p style="text-align:center;color:#888">No saved messages yet<br>Long press a message -> Save</p>';
-}
-async function deleteSaved(k){ await db.ref('meetchat_saved/'+me.id+'/'+k).remove(); renderSaved(); toast('Saved message deleted'); }
-
-// 2. FIX: Add Save to message menu - we add it via new function
-// When you tap your message, you will now see Save option
-let _oldOpenMsg = openMsgMenu;
-openMsgMenu = function(e,key){
-  _oldOpenMsg(e,key);
-  // Add Save button if not there
-  let m=$('msgMenu');
-  if(!document.getElementById('saveMsgBtn')){
-    let d=document.createElement('div');
-    d.id='saveMsgBtn'; d.textContent='Save Message'; d.onclick=saveCurrentMsg;
-    m.insertBefore(d, m.children[2]); // before Delete
-  }
-}
-async function saveCurrentMsg(){
-  hideMenu(); if(!selectedMsg) return;
-  await db.ref('meetchat_saved/'+me.id).push({text:selectedMsg.text, from:selectedMsg.from, fromName:selectedMsg.from===me.id?me.username:(allUsers[selectedMsg.from]?.username||''), time:Date.now()});
-  toast('Message saved');
-}
-
-// 3. FIX: Show blue badge ✓ in Chats list + Friends + Chat head
-// Patch renderChats to show badge
-let _oldRenderChats = renderChats;
-renderChats = function(){
-  _oldRenderChats();
-  // Add badge to names - simple: re-run with badge
-  document.querySelectorAll('.chatRow .meta b').forEach(b=>{
-    let name=b.textContent.replace(' ✓','');
-    let u=Object.values(allUsers).find(x=>x.username===name);
-    if(u && (u.verified||u.badge) && !b.textContent.includes('✓')) b.innerHTML = esc(name)+' <span style="color:#007AFF">✓</span>';
-  });
-  // Chat head badge
-  if(currentChat && allUsers[currentChat] && (allUsers[currentChat].verified||allUsers[currentChat].badge)){
-    let cn=$('chatName'); if(cn && !cn.textContent.includes('✓')) cn.textContent = cn.textContent+' ✓';
-  }
-  // Settings - show badge if me is verified
-  if(me && (me.verified||me.badge)){
-    let sn=$('setName'); if(sn && !sn.textContent.includes('✓')) sn.textContent = sn.textContent+' ✓';
-  }
-}
-
-// 4. FIX: Back button - if Saved / Admin / Status open, close it first, else go to Chats
-window.addEventListener('popstate', ()=>{
-  if($('savedPage').style.display==='flex'){ closeSaved(); return; }
-  if($('adminPanel').style.display==='flex'){ closeAdmin(); return; }
-  if($('badgeFullPage').style.display==='flex'){ closeBadgeFull(); return; }
-});
-
-// 5. FIX: Offline - keep trying, don't crash
-setInterval(()=>{
-  if(!navigator.onLine){ $('offline').style.display='flex'; }
-},3000);
-
-// 6. FIX: Typing - clear after 3 sec if friend stops
-setInterval(()=>{ if(Date.now()-lastTyping>3000) $('typing').style.display='none'; },1000);
-let lastTyping=0;
-let _oldTyping = onTyping;
-onTyping = function(){ lastTyping=Date.now(); _oldTyping(); }
-
-// 7. FIX: Status - delete one by one + 10 limit check
-async function deleteOneStatus(sid){
-  if(!confirm('Delete this status?')) return;
-  await db.ref('meetchat_status/'+me.id+'/'+sid).remove();
-  toast('Status deleted - friends can still view for 40 seconds');
-  setTimeout(()=>{ toast('Deleted status is now gone'); },40000);
-}
-
-toast('Part 4 loaded - Saved Messages + Blue Badge ✓ ready');
-</script>
-<!-- BLOCK LIST PAGE -->
-<div id="blockPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Blocked Users</h3><p style="font-size:12px;color:#888;text-align:center">Users you blocked - they cannot message you</p><div id="blockList" style="margin-top:12px"></div><button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeBlockPage()">Close</button></div></div>
-
-<!-- EXPORT ALL CHATS PAGE -->
-<div id="exportPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Export All Chats</h3><p style="font-size:13px;color:#888;text-align:center">Download all your chats as text file</p><div id="exportList" style="margin-top:12px"></div><button class="btnBlue" onclick="exportAllChats()">Export All - Download .txt</button><button class="btnGrey" style="width:100%;margin-top:8px" onclick="closeExportPage()">Close</button></div></div>
-<script>
-// ===== PART 5 - SEARCH FRIENDS + BLOCK LIST + EXPORT ALL =====
-
-// 1. SEARCH IN FRIENDS - Already have search box, now make it search username + about + phone hidden
-// Improve renderAdd to also search about
-let _oldRenderAdd = renderAdd;
-renderAdd = function(){
-  _oldRenderAdd();
-  // Add Blocked + Export buttons at top of Friends tab if not there
-  let tabF = $('tabFriends');
-  if(tabF && !document.getElementById('friendsExtraBtns')){
-    let div=document.createElement('div');
-    div.id='friendsExtraBtns';
-    div.style.cssText='display:flex;gap:8px;margin:10px 0';
-    div.innerHTML=`<button onclick="openBlockPage()" style="flex:1;padding:10px;border:1px solid #ff3b30;border-radius:99px;background:transparent;color:#ff3b30;font-weight:700">Blocked Users</button>
-    <button onclick="openExportPage()" style="flex:1;padding:10px;border:1px solid #007AFF;border-radius:99px;background:transparent;color:#007AFF;font-weight:700">Export All Chats</button>`;
-    let addList=$('addList');
-    tabF.insertBefore(div, addList);
-  }
-  // Add search hint
-  let sf=$('searchFriend');
-  if(sf) sf.placeholder='🔍 Search by username or about...';
-}
-
-// Make search also check about - patch the filter inside renderAdd by re-filtering DOM
-function filterFriendsLive(){
-  let q=($('searchFriend').value||'').toLowerCase();
-  document.querySelectorAll('#addList .fRow').forEach(row=>{
-    let txt=row.textContent.toLowerCase();
-    row.style.display = txt.includes(q) ? 'flex' : 'none';
-  });
-}
-// Hook search input to live filter
-setTimeout(()=>{
-  let sf=$('searchFriend');
-  if(sf) sf.addEventListener('input', filterFriendsLive);
-},1000);
-
-// 2. BLOCK LIST
-let myBlocked={};
-function loadBlocked(){
-  if(!me) return;
-  db.ref('meetchat_blocked/'+me.id).on('value', s=>{ myBlocked=s.val()||{}; });
-}
-loadBlocked();
-function openBlockPage(){
-  $('blockPage').style.display='flex'; renderBlockList();
-}
-function closeBlockPage(){ $('blockPage').style.display='none'; }
-function renderBlockList(){
-  let html='';
-  for(let uid in myBlocked){
-    let u=allUsers[uid];
-    if(!u) continue;
-    html+=`<div class="fRow"><img class="avatar" src="${avatar(u)}"><div class="fMeta"><b>${esc(u.username)}</b><span>${esc(u.about||'Blocked')}</span></div><button class="addBtn" style="background:#16a34a" onclick="unblockUser('${uid}')">Unblock</button></div>`;
-  }
-  $('blockList').innerHTML=html||'<p style="text-align:center;color:#888">No blocked users</p>';
-}
-async function unblockUser(uid){
-  await db.ref('meetchat_blocked/'+me.id+'/'+uid).remove();
-  toast('User unblocked');
-  renderBlockList();
-}
-// Override blockUser to also remove from friends chat list view
-let _oldBlock = blockUser;
-blockUser = async function(){
-  hideChatMenu();
-  if(!confirm('Block this user? They cannot message you.')) return;
-  await db.ref('meetchat_blocked/'+me.id+'/'+currentChat).set(true);
-  toast('User blocked - added to Blocked Users');
-  closeChat();
-}
-
-// Prevent blocked users from sending you messages - check in sendText
-let _oldSend = sendText;
-sendText = async function(){
-  if(!currentChat) return;
-  // If I blocked them, don't send
-  if(myBlocked[currentChat]){ toast('You blocked this user. Unblock to chat.'); return; }
-  // If they blocked me, don't send
-  let snap=await db.ref('meetchat_blocked/'+currentChat+'/'+me.id).once('value');
-  if(snap.val()){ toast('This user blocked you'); return; }
-  _oldSend();
-}
-
-// 3. EXPORT ALL CHATS
-function openExportPage(){
-  $('exportPage').style.display='flex'; renderExportList();
-}
-function closeExportPage(){ $('exportPage').style.display='none'; }
-function renderExportList(){
-  let html='';
-  for(let fid in myFriends){
-    let u=allUsers[fid]; if(!u) continue;
-    let cid=chatId(me.id,fid); let msgs=chats[cid]||{}; let count=Object.keys(msgs).length;
-    html+=`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span>${esc(u.username)}</span><span style="color:#888;font-size:13px">${count} messages</span></div>`;
-  }
-  $('exportList').innerHTML=html||'<p style="text-align:center;color:#888">No chats to export</p>';
-}
-async function exportAllChats(){
-  let allText='MeetChat - Export All Chats\nFrom INNOCIA DIGITAL\nUser: '+me.username+'\nDate: '+new Date().toLocaleString()+'\n\n';
-  for(let fid in myFriends){
-    let u=allUsers[fid]; if(!u) continue;
-    let cid=chatId(me.id,fid); let msgs=chats[cid]||{};
-    let arr=Object.values(msgs).sort((a,b)=>a.time-b.time);
-    if(!arr.length) continue;
-    allText+='=== Chat with '+u.username+' ===\n';
-    for(let m of arr){
-      if(m.deleted) continue;
-      allText+= fmtTime(m.time)+' '+(m.from===me.id?'Me':u.username)+': '+m.text+'\n';
-    }
-    allText+='\n';
-  }
-  let b=new Blob([allText],{type:'text/plain'}); let a=document.createElement('a');
-  a.href=URL.createObjectURL(b); a.download='meetchat-all-chats-'+me.username+'.txt'; a.click();
-  toast('All chats exported - Text file downloaded');
-}
-
-// 4. FIX: Search in Chats - also search message text, not only name
-let _oldRenderChats2 = renderChats;
-renderChats = function(){
-  let q=($('searchChat')?.value||'').toLowerCase();
-  _oldRenderChats2();
-  if(!q) return;
-  // If search matches message, keep that row visible
-  document.querySelectorAll('.chatRow').forEach(row=>{
-    let txt=row.textContent.toLowerCase();
-    if(txt.includes(q)) row.style.display='flex';
-  });
-}
-
-toast('Part 5 loaded - Search Friends + Blocked + Export All ready');
-</script>
-<script>
-// ===== PART 6 - PRIVACY REALLY WORKING =====
-
-// Helper: check if I should hide from someone
-function shouldHideFrom(viewerId, targetUser, type){
-  // type: 'online' or 'lastSeen' or 'typing'
-  if(!targetUser || !targetUser.privacy) return false;
-  let p = targetUser.privacy;
-  if(p.ghost) return true; // ghost = hide everything
-  if(type==='online' && p.hideOnline) return true;
-  if(type==='lastSeen' && p.hideLastSeen) return true;
-  if(type==='typing' && p.hideTyping) return true;
-  // Selected friends - we store list in privacySel
-  // If hideOnlineSel is ON, hide from those in list
-  if(type==='online' && p.hideOnlineSel && (p.hideOnlineSelList||[]).includes(viewerId)) return true;
-  if(type==='lastSeen' && p.hideLastSeenSel && (p.hideLastSeenSelList||[]).includes(viewerId)) return true;
-  if(p.ghostSel && (p.ghostSelList||[]).includes(viewerId)) return true;
-  return false;
-}
-
-// 1. FIX renderChats - respect privacy
-let _oldRenderChats3 = renderChats;
-renderChats = function(){
-  // Temporarily patch allUsers online visibility for rendering
-  // We keep original, but render will check shouldHideFrom
-  _oldRenderChats3();
-  // Re-fix dots after render
-  document.querySelectorAll('.chatRow').forEach(row=>{
-    let onclick=row.getAttribute('onclick')||'';
-    let match=onclick.match(/'([^']+)'/);
-    if(!match) return;
-    let fid=match[1];
-    let u=allUsers[fid];
-    if(!u) return;
-    let hideOnline = shouldHideFrom(me.id, u, 'online');
-    let dot=row.querySelector('.onlineDot');
-    if(hideOnline && dot) dot.remove();
-    if(!hideOnline && u.online && !dot){
-      let av=row.querySelector('.avWrap');
-      if(av){ let d=document.createElement('div'); d.className='onlineDot'; av.appendChild(d); }
-    }
-  });
-}
-
-// 2. FIX openChat - respect lastSeen / typing privacy
-let _oldOpenChat = openChat;
-openChat = async function(fid, silent){
-  await _oldOpenChat(fid, silent);
-  let u=allUsers[fid]; if(!u) return;
-  // If friend hides lastSeen from me, show nothing
-  if(shouldHideFrom(me.id, u, 'lastSeen')){
-    $('chatStatus').textContent = '';
-  } else if(shouldHideFrom(me.id, u, 'online')){
-    // Hide online, but show lastSeen if allowed
-    $('chatStatus').textContent = fmtLastSeen(u.lastSeen);
-  } else {
-    $('chatStatus').textContent = u.online ? 'Online' : fmtLastSeen(u.lastSeen);
-  }
-  // If friend hides typing, never show typing
-  if(shouldHideFrom(me.id, u, 'typing')){
-    $('typing').style.display='none';
-  }
-}
-
-// 3. FIX: My own privacy - when I turn ON Hide Online, I appear offline to others
-let _oldToggle = togglePrivacy;
-togglePrivacy = async function(key, el){
-  await _oldToggle(key, el);
-  // If I hide online, set my online to false in DB but keep lastSeen
-  if(key==='hideOnline' || key==='ghost'){
-    let hide = me.privacy?.hideOnline || me.privacy?.ghost;
-    await db.ref('meetchat_users/'+me.id).update({online: !hide, lastSeen: Date.now()});
-    if(hide) toast('You now appear OFFLINE to others');
-    else toast('You now appear ONLINE to others');
-  }
-  if(key==='stealth'){
-    let on = me.privacy?.stealth;
-    toast(on ? 'Stealth ON - ticks hidden, others will not see red/yellow ticks' : 'Stealth OFF - ticks visible again');
-  }
-  if(key==='ghost'){
-    let on = me.privacy?.ghost;
-    toast(on ? 'Ghost Mode ON - No online, no last seen, no typing, no ticks' : 'Ghost Mode OFF');
-  }
-}
-
-// 4. SELECTED FRIENDS PICKER for privacy
-// When you tap Hide for selected, open picker
-function openPrivacyPicker(type){
-  let title = type==='hideOnlineSel' ? 'Hide Online for selected friends' : type==='hideLastSeenSel' ? 'Hide Last Seen for selected friends' : 'Ghost Mode for selected friends';
-  let list = me.privacy?.[type+'List']||[];
-  let html = `<div class="modal" id="privacyPicker" style="display:flex"><div class="modalBox"><h3>${title}</h3>`;
-  for(let fid in myFriends){
-    let u=allUsers[fid]; if(!u) continue;
-    let checked = list.includes(fid) ? 'checked' : '';
-    html+=`<label style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #eee"><input type="checkbox" value="${fid}" ${checked} onchange="savePrivacyPicker('${type}')"> ${esc(u.username)}</label>`;
-  }
-  html+=`<button class="btnGrey" style="width:100%;margin-top:10px" onclick="closePrivacyPicker()">Done</button></div></div>`;
-  document.body.insertAdjacentHTML('beforeend', html);
-}
-function closePrivacyPicker(){ let el=$('privacyPicker'); if(el) el.remove(); }
-async function savePrivacyPicker(type){
-  let list=[]; document.querySelectorAll('#privacyPicker input:checked').forEach(c=>list.push(c.value));
-  let np={...(me.privacy||{}), [type+'List']:list};
-  me.privacy=np; localStorage.setItem('meetchat_me', JSON.stringify(me));
-  await db.ref('meetchat_users/'+me.id).update({privacy:np});
-}
-
-// Hook: when you toggle Hide for selected, open picker
-setTimeout(()=>{
-  let sw1=$('swHideOnlineSel'); if(sw1) sw1.addEventListener('click', ()=>{ setTimeout(()=>{ if(me.privacy?.hideOnlineSel) openPrivacyPicker('hideOnlineSel'); },300); });
-  let sw2=$('swHideLastSel'); if(sw2) sw2.addEventListener('click', ()=>{ setTimeout(()=>{ if(me.privacy?.hideLastSeenSel) openPrivacyPicker('hideLastSeenSel'); },300); });
-  let sw3=$('swGhostSel'); if(sw3) sw3.addEventListener('click', ()=>{ setTimeout(()=>{ if(me.privacy?.ghostSel) openPrivacyPicker('ghostSel'); },300); });
-},1500);
-
-// 5. STEALTH MODE - Hide ticks in my chats + hide my seen from others
-// In renderMsgs, if friend is in stealth, don't show ticks
-let _oldRenderMsgs = renderMsgs;
-renderMsgs = function(){
-  _oldRenderMsgs();
-  if(!currentChat) return;
-  let friend = allUsers[currentChat];
-  // If I am in stealth, hide my ticks - already done, but also hide my seen status
-  if(me.privacy?.stealth){
-    document.querySelectorAll('.bubble.me .bTime').forEach(el=>{ el.innerHTML = el.innerHTML.replace(/✔✔|✔/g,''); });
-  }
-  // If friend is in stealth, they hide their ticks - we respect it
-  if(friend && friend.privacy?.stealth){
-    // Their messages have no ticks anyway
-  }
-}
-
-// 6. GHOST MODE - When I am ghost, I don't send typing, don't send seen, don't send online
-let _oldOnTyping2 = onTyping;
-onTyping = function(){
-  if(me.privacy?.ghost){ return; } // ghost = no typing indicator
-  _oldOnTyping2();
-}
-let _oldOpenChat2 = openChat;
-openChat = async function(fid, silent){
-  await _oldOpenChat2(fid, silent);
-  // Ghost: don't mark as seen
-  if(me.privacy?.ghost){
-    // Don't update seen - friends will not know you read
-    toast('Ghost Mode - you are reading without seen ticks');
-  }
-}
-
-toast('Part 6 loaded - Privacy + Ghost + Stealth now REALLY working');
-  </script>
-  <!-- STATUS LIST PAGE - See all my statuses, delete one by one -->
-<div id="myStatusListPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">My Statuses</h3><p style="font-size:12px;color:#888;text-align:center">You have <span id="myStatusCount">0</span>/10 - Deletes after 24 hours</p><div id="myStatusList" style="margin-top:12px"></div><button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeMyStatusList()">Close</button></div></div>
-
-<!-- STATUS VIEWER WITH SWIPE - Next / Prev -->
-<div id="statusSwipeBar" style="display:none;position:fixed;top:60px;left:0;right:0;z-index:700;justify-content:center;gap:8px"></div>
-<script>
-// ===== PART 7 - STATUS WORKING 100% =====
-
-// 1. FIX: Status Row - respect privacy + show count + tap My Status opens list
-let _oldRenderStatusRow = renderStatusRow;
-renderStatusRow = function(){
-  _oldRenderStatusRow();
-  // Make My Status circle open list if you have statuses, else open post page
-  let first = document.querySelector('#statusRow .stItem');
-  if(first){
-    first.onclick = function(){
-      let myList = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
-      if(myList.length>0) openMyStatusList();
-      else openStatusPage();
-    }
-  }
-}
-
-// 2. MY STATUS LIST - See all, delete one by one
-function openMyStatusList(){
-  $('myStatusListPage').style.display='flex';
-  let myList = statuses[me.id] ? Object.entries(statuses[me.id]).filter(([k,s])=>Date.now()-s.time<86400000).sort((a,b)=>b[1].time-a[1].time) : [];
-  $('myStatusCount').textContent = myList.length;
-  let html='';
-  for(let [k,s] of myList){
-    let left = 24 - Math.floor((Date.now()-s.time)/3600000);
-    let viewed = (s.viewedBy||[]).length;
-    html+=`<div style="background:${s.theme||'#000'};color:#fff;padding:14px;border-radius:12px;margin-bottom:10px">
-    <div style="white-space:pre-wrap;word-break:break-word;font-weight:${s.font==='bold'?'700':'400'};font-style:${s.font==='italic'?'italic':'normal'};font-size:${s.font==='big'?'20px':'15px'}">${esc(s.text)}</div>
-    <div style="font-size:11px;margin-top:8px;opacity:.8">Viewed by ${viewed} • ${left}h left • ${new Date(s.time).toLocaleString()}</div>
-    <div style="display:flex;gap:6px;margin-top:8px"><button onclick="viewStatus('${me.id}',0)" style="flex:1;padding:8px;border:0;border-radius:99px;background:#fff;color:#111;font-weight:700">View</button><button onclick="deleteOneStatusNew('${k}')" style="flex:1;padding:8px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Delete This</button></div></div>`;
-  }
-  html+=`<button class="btnBlue" onclick="closeMyStatusList();openStatusPage()">+ Add New Status (${myList.length}/10)</button>`;
-  $('myStatusList').innerHTML=html||'<p style="text-align:center;color:#888">No status yet</p>';
-}
-function closeMyStatusList(){ $('myStatusListPage').style.display='none'; }
-
-// 3. FIX: Post Status - 10 limit REAL check + 10000 words
-let _oldPostStatus = postStatus;
-postStatus = async function(){
-  let txt=$('statusText').value.trim();
-  if(!txt){ toast('Write something'); return; }
-  // Count words, not chars - 10000 words limit
-  let words = txt.split(/\s+/).filter(w=>w.length>0).length;
-  if(words>10000){ toast('Status must be max 10000 words. You have '+words); return; }
-  let myList = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
-  if(myList.length>=10){ toast('You have 10 statuses already. Delete one to post new.'); openMyStatusList(); return; }
-  await _oldPostStatus();
-  toast('Status posted - Friends notified');
-}
-
-// 4. FIX: Delete One Status - 40 seconds still viewable
-let deletedStatusCache = {}; // {statusId: {data, deleteTime}}
-async function deleteOneStatusNew(sid){
-  if(!confirm('Delete this status? Friends can still view for 40 seconds.')) return;
-  let s = statuses[me.id][sid];
-  if(!s) return;
-  // Save in cache for 40 sec
-  deletedStatusCache[sid] = {data:s, deleteTime:Date.now(), owner:me.id};
-  await db.ref('meetchat_status/'+me.id+'/'+sid).remove();
-  closeMyStatusList();
-  toast(me.username+' has deleted a status - friends can still view for 40 seconds');
-  // Notify friends
-  for(let fid in myFriends){
-    db.ref('meetchat_toasts/'+fid).push({msg:me.username+' has deleted a status - view in 40 seconds before it disappears', time:Date.now()});
-  }
-  // After 40 sec, really gone
-  setTimeout(()=>{ delete deletedStatusCache[sid]; toast('Deleted status is now gone'); },40000);
-}
-// Override old deleteMyStatus (delete all) to delete one by one via list
-deleteMyStatus = function(){
-  // Open list to choose which to delete
-  closeStatusPage();
-  openMyStatusList();
-  toast('Choose which status to delete');
-}
-
-// 5. FIX: View Status - if deleted but within 40 sec, still show
-let _oldViewStatus = viewStatus;
-viewStatus = function(uid, idx){
-  // Check cache first - if status was deleted but within 40 sec
-  let list = statuses[uid] ? Object.values(statuses[uid]).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time) : [];
-  // Add cached deleted for this user
-  for(let k in deletedStatusCache){
-    if(deletedStatusCache[k].owner===uid && Date.now()-deletedStatusCache[k].deleteTime<40000){
-      list.push(deletedStatusCache[k].data);
-    }
-  }
-  if(!list.length){
-    toast('No status - it was deleted and 40 seconds passed');
-    return;
-  }
-  _oldViewStatus(uid, idx);
-  // Add swipe bar for next/prev
-  renderStatusSwipe(uid, list.length);
-}
-function renderStatusSwipe(uid, total){
-  let bar=$('statusSwipeBar');
-  bar.style.display='flex'; bar.innerHTML='';
-  for(let i=0;i<total;i++){
-    let btn=document.createElement('button');
-    btn.textContent='●'; btn.style.cssText='border:0;background:transparent;color:#fff;font-size:10px;cursor:pointer';
-    btn.onclick=()=>viewStatus(uid,i);
-    bar.appendChild(btn);
-  }
-  setTimeout(()=>{ bar.style.display='none'; },5000);
-}
-let _oldCloseStatusView = closeStatusView;
-closeStatusView = function(){ _oldCloseStatusView(); $('statusSwipeBar').style.display='none'; }
-
-// 6. FIX: Status Privacy - Everyone vs Selected REALLY works
-// Already in Part 2, now make it filter in renderStatusRow
-let _oldRenderStatusRow2 = renderStatusRow;
-renderStatusRow = function(){
-  // We need to re-filter: if friend set status to selected, only listed friends see it
-  // This is already checked in original, but we make it stronger
-  let row=$('statusRow'); if(!row) return;
-  _oldRenderStatusRow2();
-  // Remove any status that should not be visible
-  document.querySelectorAll('#statusRow .stItem').forEach((item, idx)=>{
-    if(idx===0) return; // My Status
-    let name=item.querySelector('span')?.textContent||'';
-    let u=Object.values(allUsers).find(x=>x.username===name);
-    if(!u) return;
-    if(u.statusPrivacy && u.statusPrivacy.mode==='selected'){
-      let allowed = u.statusPrivacy.list||[];
-      if(!allowed.includes(me.id)){
-        item.remove();
-      }
-    }
-  });
-}
-
-// 7. FIX: Repost - keep original text + theme + font
-let _oldRepost = repostStatus;
-repostStatus = async function(){
-  if(!currentStatusView) return;
-  let myList = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
-  if(myList.length>=10){ toast('You have 10 statuses already'); return; }
-  await _oldRepost();
-  toast('Reposted to your status');
-}
-
-// 8. AUTO DELETE after 24h - clean up
-setInterval(()=>{
-  if(!statuses[me.id]) return;
-  for(let k in statuses[me.id]){
-    if(Date.now()-statuses[me.id][k].time>86400000){
-      db.ref('meetchat_status/'+me.id+'/'+k).remove();
-    }
-  }
-},60000);
-
-toast('Part 7 loaded - Status 10 limit + 40 sec delete + Privacy working');
-</script>
-<script>
-// ===== PART 8 - FINAL POLISH =====
-
-// 1. SPLASH - Instagram style 10 -> 100, faster when internet stable, slower when weak
-let _oldRunSplash = runSplash;
-runSplash = function(){
-  let pct=10;
-  let speed = navigator.onLine ? 120 : 400; // weak internet = slower
-  let iv=setInterval(()=>{
-    // If offline, pause
-    if(!navigator.onLine){ $('splashMsg') && ($('splashMsg').textContent='Waiting for internet...'); return; }
-    pct+=Math.floor(Math.random()*8)+3;
-    if(pct>=100){ pct=100; clearInterval(iv); }
-    $('splashFill').style.width=pct+'%';
-    $('splashPct').textContent=pct+'%';
-    if(pct===100){
-      setTimeout(()=>{ $('splash').style.display='none'; checkAuth(); },400);
-    }
-  }, speed);
-}
-
-// 2. OFFLINE PAGE - Keep loading, don't crash, auto retry
-function setupOffline(){
-  window.addEventListener('online', ()=>{
-    $('offline').style.display='none';
-    toast('Internet stable - loading faster...');
-    if($('splash').style.display!=='none') runSplash();
-  });
-  window.addEventListener('offline', ()=>{
-    $('offline').style.display='flex';
-    toast('Internet weak - keeping loading...');
-  });
-  // Auto retry every 3 sec
-  setInterval(()=>{
-    if(!navigator.onLine){
-      $('offline').style.display='flex';
-    } else {
-      if($('splash').style.display==='none' && $('authPage').classList.contains('hidden') && $('main').classList.contains('hidden')){
-        // Still loading, hide offline
-        $('offline').style.display='none';
-      }
-    }
-  },3000);
-}
-setupOffline();
-
-// 3. SYSTEM MODE - Follow phone White / Black automatically
-function setupSystemMode(){
-  let mq = window.matchMedia('(prefers-color-scheme: dark)');
-  function applyMode(e){
-    // CSS already handles via @media, but we also set meta theme
-    let meta=document.querySelector('meta[name="theme-color"]');
-    if(!meta){ meta=document.createElement('meta'); meta.name='theme-color'; document.head.appendChild(meta); }
-    meta.content = e.matches ? '#0b141a' : '#ffffff';
-    document.body.style.background = e.matches ? '#0b141a' : '#ffffff';
-  }
-  applyMode(mq);
-  mq.addEventListener('change', applyMode);
-}
-setupSystemMode();
-
-// 4. BACK BUTTON - Phone navigation button - Works 100%
-// History: Chats -> Friends -> Settings -> Chat -> Full Pic
-let navStack = ['Chats'];
-let _oldShowTab = showTab;
-showTab = function(t){
-  _oldShowTab(t);
-  if(navStack[navStack.length-1]!==t) navStack.push(t);
-  // Push to browser history so phone back button works
-  try{ history.pushState({tab:t}, '', '#'+t); }catch(e){}
-}
-window.addEventListener('popstate', (e)=>{
-  // If chat open, close it
-  if(currentChat){ closeChat(); return; }
-  // If modal open, close it
-  let modals=['statusPage','statusView','editProfile','badgePage','badgeFullPage','reportPage','logoutPage','statusPrivacyPage','adminPanel','savedPage','blockPage','exportPage','myStatusListPage','fullPic'];
-  for(let id of modals){
-    let el=$(id);
-    if(el && el.style.display==='flex'){ el.style.display='none'; return; }
-  }
-  // If not on Chats, go to Chats
-  if(curTab!=='Chats'){ showTab('Chats'); return; }
-  // If on Chats, do nothing (don't exit app)
-});
-
-// 5. ALL TOASTS - Listen to Firebase toasts in real-time
-function setupToastListener(){
-  if(!me) return;
-  db.ref('meetchat_toasts/'+me.id).on('child_added', snap=>{
-    let data=snap.val();
-    if(!data) return;
-    // Only show if recent (last 15 sec) to avoid old toasts
-    if(Date.now()-data.time<15000){
-      toast(data.msg);
-    }
-    // Delete old toast after showing
-    setTimeout(()=>{ db.ref('meetchat_toasts/'+me.id+'/'+snap.key).remove(); },20000);
-  });
-}
-// Call after startApp
-let _oldStart2 = startApp;
-startApp = function(){ _oldStart2(); setupToastListener(); checkAdmin(); }
-
-// 6. TOASTS FOR ALL EVENTS - Already in code, now make sure they fire
-// - Friend online: in checkOnlineToasts - already
-// - Status posted: in postStatus - already
-// - Status deleted: in deleteOneStatusNew - already
-// - Request sent: in sendReq - already
-// - New message: in sendText - already
-// - Name changed: in saveEditProfile - already
-// - Pic changed: in saveEditProfile - already
-// - About changed: in saveEditProfile - already
-// - Message deleted: in doDelete - already
-// Add: Friend changes name/pic/about - listen to users changes
-let _oldAllUsers = {};
-function watchProfileChanges(){
-  db.ref('meetchat_users').on('value', s=>{
-    let newUsers=s.val()||{};
-    for(let uid in newUsers){
-      if(!myFriends[uid]) continue;
-      if(_oldAllUsers[uid]){
-        let old=_oldAllUsers[uid], cur=newUsers[uid];
-        if(old.username!==cur.username) toast(cur.username+' changed name from '+old.username);
-        if(old.pic!==cur.pic) toast(cur.username+' changed profile picture');
-        if(old.about!==cur.about) toast(cur.username+' changed about');
-      }
-    }
-    _oldAllUsers=newUsers;
-  });
-}
-setTimeout(watchProfileChanges, 2000);
-
-// 7. FIX: Chat bubbles - iPhone style already, make sure colors are correct
-// Friend = dark red #8B0000, Me = dark blue #1e3a8a - already in CSS
-// Ensure composer + send button blue
-setTimeout(()=>{
-  let send=$('sendBtn'); if(send) send.style.background='#007AFF';
-  let msgIn=$('msgIn'); if(msgIn) msgIn.style.borderRadius='99px';
-},1000);
-
-// 8. FIX: Full Pic - Back arrow works
-let _oldOpenFull = openFullPic;
-openFullPic = function(src){
-  _oldOpenFull(src);
-  try{ history.pushState({fullPic:true}, '', '#pic'); }catch(e){}
-}
-let _oldCloseFull = closeFullPic;
-closeFullPic = function(){ _oldCloseFull(); }
-
-// 9. FIX: Login remembers - Already via localStorage, make it survive reload
-window.addEventListener('load', ()=>{
-  let saved=localStorage.getItem('meetchat_me');
-  if(saved){ me=JSON.parse(saved); }
-});
-
-// 10. FINAL CHECK - Show app version
-console.log('MeetChat v1.0 - INNOCIA DIGITAL - Text Only - All Parts Loaded');
-toast('MeetChat ready - From INNOCIA DIGITAL');
-
 </script>
