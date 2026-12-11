@@ -78,9 +78,11 @@ function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).
 function avatar(u){
 if(u&&u.pic) return u.pic;
 let letter=(u&&u.username?u.username[0]:'M').toUpperCase();
-let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6'];
+let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6','#00C7BE'];
 let c=colors[letter.charCodeAt(0)%colors.length];
-return 'data:image/svg+xml;utf8,[STRIPPED]'}
+let svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" rx="100" fill="'+c+'"/><text x="100" y="135" font-size="100" font-family="Arial" font-weight="700" fill="white" text-anchor="middle">'+letter+'</text></svg>';
+return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
 function compress(f,cb){let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{let c=document.createElement('canvas'),max=400,w=im.width,h=im.height;if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',0.7))};im.src=e.target.result};r.readAsDataURL(f)}
 function checkAuth(){
 if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');startApp()}
