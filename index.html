@@ -386,6 +386,7 @@ $('tabSettings').innerHTML='<div style="padding:20px;text-align:center"><h2>Sett
 }
   }
 function renderSettings(){
+  alert('Settings opened, user: '+(me?me.username:'NO USER'));
 if(!me){$('tabSettings').innerHTML='<p style="padding:20px;text-align:center">Please login first</p>';return;}
 let p=me.privacy||{};
 let sw=(id,on)=>'<div onclick="togglePrivacy(\''+id+'\')" style="width:48px;height:28px;background:'+(on?'#25D366':'#ccc')+';border-radius:99px;position:relative;cursor:pointer;flex-shrink:0"><div style="position:absolute;top:2px;left:'+(on?'22px':'2px')+';width:24px;height:24px;background:#fff;border-radius:50%"></div></div>';
