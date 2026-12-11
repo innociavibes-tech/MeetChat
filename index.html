@@ -61,7 +61,7 @@ let p=document.getElementById('pct');if(p)p.textContent=pct+'%';
 },120);
 window.addEventListener('online',()=>{let o=document.getElementById('offline');if(o)o.style.display='none'});
 window.addEventListener('offline',()=>{let o=document.getElementById('offline');if(o)o.style.display='flex'});
-</script>
+                                                                                                                                                                                                                                                   </script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
@@ -70,12 +70,17 @@ try{firebase.initializeApp(firebaseConfig)}catch(e){}
 const db=firebase.database();
 let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
 let localUsers=JSON.parse(localStorage.getItem('meetchat_local_users')||'[]');
-let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,chatSearch='',friendSearch='';
+let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,chatSearch='',friendSearch='',statusPic='';
 function $(id){return document.getElementById(id)}
 function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
 function esc(s){return (s||'').replace(/</g,'&lt;')}
 function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
-function avatar(u){return u&&u.pic?u.pic:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="50" fill="%23ddd"/><text x="50" y="65" font-size="40" text-anchor="middle" fill="%23888">M</text></svg>'}
+function avatar(u){
+if(u&&u.pic) return u.pic;
+let letter=(u&&u.username?u.username[0]:'M').toUpperCase();
+let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6'];
+let c=colors[letter.charCodeAt(0)%colors.length];
+return 'data:image/svg+xml;utf8,[STRIPPED]'}
 function compress(f,cb){let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{let c=document.createElement('canvas'),max=400,w=im.width,h=im.height;if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',0.7))};im.src=e.target.result};r.readAsDataURL(f)}
 function checkAuth(){
 if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');startApp()}
@@ -172,9 +177,10 @@ h+='<div style="padding:6px 0 90px">';
 for(let it of items){
 let hide=it.u.privacy&&it.u.privacy.hideOnline||it.u.privacy&&it.u.privacy.ghost;
 let dot=it.u.online&&!hide?'<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>':'';
+let lastText=it.last?(it.last.img?'Photo':esc(it.last.text||'')):esc(it.u.about||'');
 h+='<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\''+it.fid+'\')">';
 h+='<div style="position:relative"><img src="'+avatar(it.u)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover" onclick="event.stopPropagation();openFullPic(\''+avatar(it.u)+'\')">'+dot+'</div>';
-h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+(it.last?esc(it.last.text||''):esc(it.u.about||''))+'</span></div>';
+h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+lastText+'</span></div>';
 h+='<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">'+(it.last?fmt(it.last.time):'')+'</div>';
 if(it.unread) h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
 h+='</div></div>';
@@ -217,7 +223,7 @@ toast('Friends now - chat in Chats tab');
 showTab('Chats');
 }
 </script>
-<script>
+  <script>
 function renderStatus(){
 let row=$('statusRow'); if(!row) return;
 let my=statuses[me.id]?Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000):[];
@@ -249,11 +255,24 @@ function postNewFromView(){closeStatusView();openStatusPage();}
 function openStatusPage(){$('statusPage').style.display='flex'}
 function closeStatusPage(){$('statusPage').style.display='none'}
 function setTheme(c,el){curTheme=c;document.querySelectorAll('#statusPage div[onclick^="setTheme"]').forEach(d=>d.style.border='none');el.style.border='2px solid #25D366'}
+function previewStatusPic(inp){
+if(!inp.files[0]) return;
+compress(inp.files[0],d=>{
+statusPic=d;
+let p=document.getElementById('statusPicPreview');
+p.src=d; p.style.display='block';
+document.getElementById('statusPicLabel').textContent='Picture added - tap to change';
+});
+}
 async function postStatus(){
-let txt=$('statusText').value.trim(); if(!txt){toast('Write something');return}
+let txt=$('statusText').value.trim();
+if(!txt && !statusPic){toast('Write something or add picture');return}
 let my=statuses[me.id]||{}; if(Object.keys(my).length>=10){toast('Max 10 statuses');return}
-await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:txt,theme:curTheme,time:Date.now(),viewedBy:[]});
-$('statusText').value=''; closeStatusPage(); toast('Status posted');
+await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:txt,img:statusPic||'',theme:curTheme,time:Date.now(),viewedBy:[]});
+$('statusText').value=''; statusPic='';
+let pp=document.getElementById('statusPicPreview'); if(pp){pp.src=''; pp.style.display='none'}
+let lb=document.getElementById('statusPicLabel'); if(lb) lb.textContent='Tap to add picture to status';
+closeStatusPage(); toast('Status posted');
 }
 function viewStatus(uid,idx){
 let list=Object.values(statuses[uid]||{}).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
@@ -261,7 +280,9 @@ if(!list.length) return;
 let s=list[idx||0]; curStatus=s;
 let u=allUsers[uid]||me;
 $('svName').textContent=u.username;
-let el=$('svText'); el.textContent=s.text; el.style.background=s.theme||'#000';
+let el=$('svText'); el.textContent=s.text||''; el.style.background=s.theme||'#000';
+el.style.display=s.text?'flex':'none';
+let im=$('svImg'); if(s.img){im.src=s.img; im.style.display='block'} else {im.style.display='none'}
 $('statusView').style.display='flex';
 let sid=Object.keys(statuses[uid]).find(k=>statuses[uid][k].time===s.time);
 if(sid&&!(s.viewedBy||[]).includes(me.id)){let vb=[...(s.viewedBy||[]),me.id];db.ref('meetchat_status/'+uid+'/'+sid).update({viewedBy:vb})}
@@ -269,7 +290,7 @@ if(sid&&!(s.viewedBy||[]).includes(me.id)){let vb=[...(s.viewedBy||[]),me.id];db
 function closeStatusView(){$('statusView').style.display='none'}
 async function repostStatus(){
 if(!curStatus) return;
-await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:curStatus.text,theme:curStatus.theme,time:Date.now(),viewedBy:[]});
+await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:curStatus.text||'',img:curStatus.img||'',theme:curStatus.theme,time:Date.now(),viewedBy:[]});
 closeStatusView(); toast('Reposted to yours');
 }
 async function openChat(fid){
@@ -301,11 +322,13 @@ let isMe=m.from===me.id;
 let tick=isMe?(m.seen?'<span style="color:#25D366">✔✔</span>':'<span style="color:#999">✔</span>'):'';
 let bg=isMe?'#005c4b':'#202c33';
 let al=isMe?'align-self:flex-end':'align-self:flex-start';
-h+='<div onclick="openMsgMenu(event,\''+m._k+'\')" style="max-width:78%;padding:11px 14px 8px;border-radius:18px;background:'+bg+';color:#fff;'+al+';cursor:pointer">'+esc(m.text)+'<div style="font-size:11px;text-align:right;margin-top:4px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div>';
+let content=m.img?'<img src="'+m.img+'" onclick="event.stopPropagation();openFullPic(\''+m.img+'\')" style="width:100%;max-width:220px;border-radius:12px;display:block;margin-bottom:6px">':'';
+content+=m.text?esc(m.text):'';
+h+='<div onclick="openMsgMenu(event,\''+m._k+'\')" style="max-width:78%;padding:11px 14px 8px;border-radius:18px;background:'+bg+';color:#fff;'+al+';cursor:pointer">'+content+'<div style="font-size:11px;text-align:right;margin-top:4px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div>';
 }
 let typing='';
 if(typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000) typing='<div style="color:var(--sub);font-size:12px;padding:6px">typing...</div>';
-$('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi - Text only</p>';
+$('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi</p>';
 $('msgs').innerHTML+=typing;
 $('msgs').scrollTop=$('msgs').scrollHeight;
 }
@@ -316,6 +339,14 @@ if(blocked[curChat]){toast('You blocked this user');return}
 await db.ref('meetchat_chats/'+chatId(me.id,curChat)).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false});
 $('msgIn').value='';
 db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).remove();
+}
+async function sendChatPic(inp){
+if(!inp.files[0]||!curChat) return;
+compress(inp.files[0], async (d)=>{
+await db.ref('meetchat_chats/'+chatId(me.id,curChat)).push({from:me.id,to:curChat,img:d,text:'',time:Date.now(),seen:false});
+toast('Picture sent');
+});
+inp.value='';
 }
 function openMsgMenu(e,key){
 e.preventDefault(); curMsgKey=key; curMsg=chats[chatId(me.id,curChat)][key];
@@ -328,7 +359,7 @@ if(Date.now()-curMsg.time>120000){toast('Only within 2 minutes');return}
 let nt=prompt('Edit message',curMsg.text); if(nt===null) return;
 await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({text:nt}); toast('Edited');
 }
-async function doCopy(){hideMenu(); if(!curMsg) return; try{await navigator.clipboard.writeText(curMsg.text);toast('Copied')}catch(e){toast('Copy failed')}}
+async function doCopy(){hideMenu(); if(!curMsg) return; try{await navigator.clipboard.writeText(curMsg.text||'');toast('Copied')}catch(e){toast('Copy failed')}}
 async function doDelete(){
 hideMenu(); if(!curMsg) return;
 await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({deleted:true,deletedTime:Date.now()});
@@ -340,7 +371,7 @@ async function clearChat(){hideChatMenu(); if(!confirm('Clear chat?')) return; a
 async function exportChat(){
 hideChatMenu();
 let msgs=chats[chatId(me.id,curChat)]||{};
-let txt=Object.values(msgs).map(m=>fmt(m.time)+' '+(m.from===me.id?'Me':allUsers[m.from]?.username||'')+': '+m.text).join('\n');
+let txt=Object.values(msgs).map(m=>fmt(m.time)+' '+(m.from===me.id?'Me':allUsers[m.from]?.username||'')+': '+(m.img?'[Photo] ':'')+m.text).join('\n');
 let b=new Blob([txt],{type:'text/plain'}); let a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='meetchat-chat.txt'; a.click(); toast('Exported');
 }
 async function blockUser(){hideChatMenu(); if(!confirm('Block this user?')) return; await db.ref('meetchat_blocked/'+me.id+'/'+curChat).set(true); toast('Blocked'); closeChat()}
@@ -348,8 +379,8 @@ function openFullPic(s){$('fullPicImg').src=s;$('fullPic').style.display='flex'}
 function closeFullPic(){$('fullPic').style.display='none'}
 window.addEventListener('popstate',()=>{if(curChat){closeChat();return}if(curTab!=='Chats')showTab('Chats')});
 document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu()});
-</script>
-<div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column">
+  </script>
+  <div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)">
 <span style="font-size:26px;cursor:pointer" onclick="closeChat()">‹</span>
 <img id="chatPic" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" onclick="openFullPic(this.src)">
@@ -362,7 +393,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <div onclick="blockUser()" style="padding:10px;cursor:pointer;color:red">Block User</div>
 </div>
 <div id="msgs" style="flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px"></div>
-<div style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)">
+<div style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:center">
+<input type="file" id="chatPicFile" accept="image/*" hidden onchange="sendChatPic(this)">
+<button onclick="document.getElementById('chatPicFile').click()" style="width:42px;height:42px;border:0;border-radius:50%;background:var(--card);font-size:22px;cursor:pointer">+</button>
 <input id="msgIn" placeholder="Type message..." oninput="onTyping()" style="flex:1;padding:12px;border:0;border-radius:99px;background:var(--card);color:var(--text)">
 <button onclick="sendText()" style="padding:12px 18px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Send</button>
 </div>
@@ -373,11 +406,15 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <div onclick="doDelete()" style="padding:10px;cursor:pointer;color:red">Delete</div>
 </div>
 <div id="statusPage" class="modal"><div class="modalBox"><h3>New Status</h3>
-<textarea id="statusText" placeholder="Write something..." rows="4"></textarea>
+<input type="file" id="statusPicFile" accept="image/*" hidden onchange="previewStatusPic(this)">
+<div onclick="document.getElementById('statusPicFile').click()" style="text-align:center;cursor:pointer;padding:14px;border:1px dashed #ccc;border-radius:12px;margin:8px 0">
+<img id="statusPicPreview" src="" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;display:none">
+<div id="statusPicLabel" style="color:#007AFF;font-weight:700">Tap to add picture to status</div></div>
+<textarea id="statusText" placeholder="Write something..." rows="3"></textarea>
 <div style="display:flex;gap:8px;margin:10px 0"><div onclick="setTheme('#000',this)" style="width:40px;height:40px;border-radius:50%;background:#000;cursor:pointer"></div><div onclick="setTheme('#1e3a8a',this)" style="width:40px;height:40px;border-radius:50%;background:#1e3a8a;cursor:pointer"></div><div onclick="setTheme('#8B0000',this)" style="width:40px;height:40px;border-radius:50%;background:#8B0000;cursor:pointer"></div><div onclick="setTheme('#005c4b',this)" style="width:40px;height:40px;border-radius:50%;background:#005c4b;cursor:pointer"></div></div>
 <button onclick="postStatus()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Post Status</button>
 <button onclick="closeStatusPage()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button></div></div>
-<div id="statusView" class="modal"><div class="modalBox" style="text-align:center"><h3 id="svName"></h3><div id="svText" style="padding:30px 14px;border-radius:14px;color:#fff;margin:14px 0;min-height:140px;display:flex;align-items:center;justify-content:center"></div>
+<div id="statusView" class="modal"><div class="modalBox" style="text-align:center"><h3 id="svName"></h3><img id="svImg" src="" style="width:100%;border-radius:12px;display:none;margin:10px 0"><div id="svText" style="padding:30px 14px;border-radius:14px;color:#fff;margin:14px 0;min-height:120px;display:flex;align-items:center;justify-content:center"></div>
 <button onclick="repostStatus()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Repost</button>
 <button onclick="postNewFromView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:8px">Post New</button>
 <button onclick="closeStatusView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Close</button></div></div>
