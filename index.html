@@ -177,8 +177,6 @@ box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
 renderStatus();
 }
 function renderFriends(){
-try{db.ref('meetchat_users/'+me.id).set(me);}catch(e){}
-try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});}catch(e){}
 let box=$('tabFriends'); if(!box) return;
 let h='<div style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab(\'Chats\')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div>';
 h+='<input id="searchFriend" placeholder="Search by username..." oninput="renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
