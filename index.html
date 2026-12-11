@@ -385,6 +385,23 @@ $('tabSettings').innerHTML='<div style="padding:20px;text-align:center"><h2>Sett
 }
 }
   }
+function renderSettings(){
+if(!me){$('tabSettings').innerHTML='<p style="padding:20px;text-align:center">Please login first</p>';return;}
+let p=me.privacy||{};
+let sw=(id,on)=>'<div onclick="togglePrivacy(\''+id+'\')" style="width:48px;height:28px;background:'+(on?'#25D366':'#ccc')+';border-radius:99px;position:relative;cursor:pointer;flex-shrink:0"><div style="position:absolute;top:2px;left:'+(on?'22px':'2px')+';width:24px;height:24px;background:#fff;border-radius:50%"></div></div>';
+let row=(t,k)=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><span>'+t+'</span>'+sw(k,p[k])+'</div>';
+$('tabSettings').innerHTML='<div style="padding:14px;text-align:center"><h2>Settings</h2>'
++'<img src="'+avatar(me)+'" onclick="openFullPic(\''+avatar(me)+'\')" style="width:110px;height:110px;border-radius:50%;object-fit:cover;margin:12px auto;display:block;cursor:pointer">'
++'<div><b style="font-size:22px">'+esc(me.username)+'</b><br><span style="color:#007AFF">@'+esc(me.username)+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(me.about||'No bio yet')+'</span><br><span style="font-size:12px;color:var(--sub)">'+esc(me.phone||'')+'</span></div>'
++'<button onclick="openEditProfile()" style="margin-top:10px;padding:10px 22px;border:1.5px solid #007AFF;border-radius:12px;background:transparent;color:#007AFF;font-weight:700">Edit Profile</button>'
++'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><b>Get Blue Verified Badge</b><div style="font-size:13px;color:var(--sub)">Unlock trust & recognition</div><p onclick="openBadge()" style="padding:10px 0;cursor:pointer;color:#007AFF">Request Badge - $3 ›</p></div>'
++'<div style="text-align:left;color:var(--sub);font-size:12px;margin:12px 0 0 4px">PRIVACY</div>'
++'<div style="background:var(--card);border-radius:12px;padding:12px;text-align:left">'+row('Hide Online Status','hideOnline')+row('Hide Last Seen','hideLastSeen')+row('Hide Typing Indicator','hideTyping')+row('Ghost mode for all app','ghost')+row('Stealth mode - hide ticks','stealth')
++'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0"><span>Who can see your status</span><span onclick="openStatusPrivacy()" style="color:#25D366;font-weight:700;cursor:pointer">Select ›</span></div></div>'
++'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><b>WALLPAPERS</b><p onclick="pickWallpaper()" style="padding:10px 0;cursor:pointer">Choose chat wallpaper ›</p><input type="file" id="wallFile" accept="image/*" hidden onchange="saveWallpaper(this)"></div>'
++'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><p onclick="openReport()" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer">Report ›</p><p onclick="alert(\'MeetChat end to end encryption messager from INNOCIA DIGITAL\')" style="padding:10px 0;cursor:pointer">About Us ›</p><p style="padding:10px 0">From INNOCIA DIGITAL<br><span style="font-size:12px;color:var(--sub)">Hit TV App</span></p></div>'
++'<button onclick="confirmLogout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button></div>';
+}
 function togglePrivacy(key){
 let on=!(me.privacy||{})[key];
 let np={...(me.privacy||{}),[key]:on};
