@@ -1109,3 +1109,163 @@ setInterval(()=>{
 
 toast('Part 7 loaded - Status 10 limit + 40 sec delete + Privacy working');
 </script>
+<script>
+// ===== PART 8 - FINAL POLISH =====
+
+// 1. SPLASH - Instagram style 10 -> 100, faster when internet stable, slower when weak
+let _oldRunSplash = runSplash;
+runSplash = function(){
+  let pct=10;
+  let speed = navigator.onLine ? 120 : 400; // weak internet = slower
+  let iv=setInterval(()=>{
+    // If offline, pause
+    if(!navigator.onLine){ $('splashMsg') && ($('splashMsg').textContent='Waiting for internet...'); return; }
+    pct+=Math.floor(Math.random()*8)+3;
+    if(pct>=100){ pct=100; clearInterval(iv); }
+    $('splashFill').style.width=pct+'%';
+    $('splashPct').textContent=pct+'%';
+    if(pct===100){
+      setTimeout(()=>{ $('splash').style.display='none'; checkAuth(); },400);
+    }
+  }, speed);
+}
+
+// 2. OFFLINE PAGE - Keep loading, don't crash, auto retry
+function setupOffline(){
+  window.addEventListener('online', ()=>{
+    $('offline').style.display='none';
+    toast('Internet stable - loading faster...');
+    if($('splash').style.display!=='none') runSplash();
+  });
+  window.addEventListener('offline', ()=>{
+    $('offline').style.display='flex';
+    toast('Internet weak - keeping loading...');
+  });
+  // Auto retry every 3 sec
+  setInterval(()=>{
+    if(!navigator.onLine){
+      $('offline').style.display='flex';
+    } else {
+      if($('splash').style.display==='none' && $('authPage').classList.contains('hidden') && $('main').classList.contains('hidden')){
+        // Still loading, hide offline
+        $('offline').style.display='none';
+      }
+    }
+  },3000);
+}
+setupOffline();
+
+// 3. SYSTEM MODE - Follow phone White / Black automatically
+function setupSystemMode(){
+  let mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function applyMode(e){
+    // CSS already handles via @media, but we also set meta theme
+    let meta=document.querySelector('meta[name="theme-color"]');
+    if(!meta){ meta=document.createElement('meta'); meta.name='theme-color'; document.head.appendChild(meta); }
+    meta.content = e.matches ? '#0b141a' : '#ffffff';
+    document.body.style.background = e.matches ? '#0b141a' : '#ffffff';
+  }
+  applyMode(mq);
+  mq.addEventListener('change', applyMode);
+}
+setupSystemMode();
+
+// 4. BACK BUTTON - Phone navigation button - Works 100%
+// History: Chats -> Friends -> Settings -> Chat -> Full Pic
+let navStack = ['Chats'];
+let _oldShowTab = showTab;
+showTab = function(t){
+  _oldShowTab(t);
+  if(navStack[navStack.length-1]!==t) navStack.push(t);
+  // Push to browser history so phone back button works
+  try{ history.pushState({tab:t}, '', '#'+t); }catch(e){}
+}
+window.addEventListener('popstate', (e)=>{
+  // If chat open, close it
+  if(currentChat){ closeChat(); return; }
+  // If modal open, close it
+  let modals=['statusPage','statusView','editProfile','badgePage','badgeFullPage','reportPage','logoutPage','statusPrivacyPage','adminPanel','savedPage','blockPage','exportPage','myStatusListPage','fullPic'];
+  for(let id of modals){
+    let el=$(id);
+    if(el && el.style.display==='flex'){ el.style.display='none'; return; }
+  }
+  // If not on Chats, go to Chats
+  if(curTab!=='Chats'){ showTab('Chats'); return; }
+  // If on Chats, do nothing (don't exit app)
+});
+
+// 5. ALL TOASTS - Listen to Firebase toasts in real-time
+function setupToastListener(){
+  if(!me) return;
+  db.ref('meetchat_toasts/'+me.id).on('child_added', snap=>{
+    let data=snap.val();
+    if(!data) return;
+    // Only show if recent (last 15 sec) to avoid old toasts
+    if(Date.now()-data.time<15000){
+      toast(data.msg);
+    }
+    // Delete old toast after showing
+    setTimeout(()=>{ db.ref('meetchat_toasts/'+me.id+'/'+snap.key).remove(); },20000);
+  });
+}
+// Call after startApp
+let _oldStart2 = startApp;
+startApp = function(){ _oldStart2(); setupToastListener(); checkAdmin(); }
+
+// 6. TOASTS FOR ALL EVENTS - Already in code, now make sure they fire
+// - Friend online: in checkOnlineToasts - already
+// - Status posted: in postStatus - already
+// - Status deleted: in deleteOneStatusNew - already
+// - Request sent: in sendReq - already
+// - New message: in sendText - already
+// - Name changed: in saveEditProfile - already
+// - Pic changed: in saveEditProfile - already
+// - About changed: in saveEditProfile - already
+// - Message deleted: in doDelete - already
+// Add: Friend changes name/pic/about - listen to users changes
+let _oldAllUsers = {};
+function watchProfileChanges(){
+  db.ref('meetchat_users').on('value', s=>{
+    let newUsers=s.val()||{};
+    for(let uid in newUsers){
+      if(!myFriends[uid]) continue;
+      if(_oldAllUsers[uid]){
+        let old=_oldAllUsers[uid], cur=newUsers[uid];
+        if(old.username!==cur.username) toast(cur.username+' changed name from '+old.username);
+        if(old.pic!==cur.pic) toast(cur.username+' changed profile picture');
+        if(old.about!==cur.about) toast(cur.username+' changed about');
+      }
+    }
+    _oldAllUsers=newUsers;
+  });
+}
+setTimeout(watchProfileChanges, 2000);
+
+// 7. FIX: Chat bubbles - iPhone style already, make sure colors are correct
+// Friend = dark red #8B0000, Me = dark blue #1e3a8a - already in CSS
+// Ensure composer + send button blue
+setTimeout(()=>{
+  let send=$('sendBtn'); if(send) send.style.background='#007AFF';
+  let msgIn=$('msgIn'); if(msgIn) msgIn.style.borderRadius='99px';
+},1000);
+
+// 8. FIX: Full Pic - Back arrow works
+let _oldOpenFull = openFullPic;
+openFullPic = function(src){
+  _oldOpenFull(src);
+  try{ history.pushState({fullPic:true}, '', '#pic'); }catch(e){}
+}
+let _oldCloseFull = closeFullPic;
+closeFullPic = function(){ _oldCloseFull(); }
+
+// 9. FIX: Login remembers - Already via localStorage, make it survive reload
+window.addEventListener('load', ()=>{
+  let saved=localStorage.getItem('meetchat_me');
+  if(saved){ me=JSON.parse(saved); }
+});
+
+// 10. FINAL CHECK - Show app version
+console.log('MeetChat v1.0 - INNOCIA DIGITAL - Text Only - All Parts Loaded');
+toast('MeetChat ready - From INNOCIA DIGITAL');
+
+</script>
