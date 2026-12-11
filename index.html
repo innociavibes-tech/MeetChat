@@ -51,11 +51,23 @@ nav svg{width:26px;height:26px}
 <button id="navFriends" onclick="showTab('Friends')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M9 10h6"/></svg><span>Friends</span></button>
 <button id="navSet" onclick="showTab('Settings')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm8-3l-1.5-2.5 1-1-2-2-1 1L14 7V4h-4v3L7.5 8.5l-1-1-2 2 1 1L4 13v2l1.5 2.5-1 1 2 2 1-1L10 20v-3h4v3l2.5-1.5 1 1 2-2-1-1L20 15z"/></svg><span>Settings</span></button>
 </nav></div>
+<script>
+let pct=10;
+let siv=setInterval(()=>{
+pct+=10;
+if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{let s=document.getElementById('splash');if(s)s.style.display='none';if(typeof checkAuth==='function')checkAuth();},300)}
+let f=document.getElementById('fill');if(f)f.style.width=pct+'%';
+let p=document.getElementById('pct');if(p)p.textContent=pct+'%';
+},120);
+window.addEventListener('online',()=>{let o=document.getElementById('offline');if(o)o.style.display='none'});
+window.addEventListener('offline',()=>{let o=document.getElementById('offline');if(o)o.style.display='flex'});
+</script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:234a3dbf59aac4874ce3e0"};
-firebase.initializeApp(firebaseConfig); const db=firebase.database();
+try{firebase.initializeApp(firebaseConfig)}catch(e){}
+const db=firebase.database();
 let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
 let localUsers=JSON.parse(localStorage.getItem('meetchat_local_users')||'[]');
 let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,chatSearch='',friendSearch='';
@@ -63,13 +75,12 @@ function $(id){return document.getElementById(id)}
 function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
 function esc(s){return (s||'').replace(/</g,'&lt;')}
 function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
-function avatar(u){return u&&u.pic?u.pic:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23ddd"/><text x="50" y="65" font-size="40" text-anchor="middle" fill="%23888">'+encodeURIComponent((u&&u.username?u.username[0]:'M').toUpperCase())+'</text></svg>'}
+function avatar(u){return u&&u.pic?u.pic:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="50" fill="%23ddd"/><text x="50" y="65" font-size="40" text-anchor="middle" fill="%23888">M</text></svg>'}
 function compress(f,cb){let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{let c=document.createElement('canvas'),max=400,w=im.width,h=im.height;if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',0.7))};im.src=e.target.result};r.readAsDataURL(f)}
-let pct=10;
-let siv=setInterval(()=>{pct+=Math.floor(Math.random()*6)+4;if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{$('splash').style.display='none';checkAuth()},300)}$('fill').style.width=pct+'%';$('pct').textContent=pct+'%';if(!navigator.onLine)$('splashMsg').textContent='Internet weak - still loading...';},120);
-window.addEventListener('online',()=>{$('offline').style.display='none'});
-window.addEventListener('offline',()=>{$('offline').style.display='flex'});
-function checkAuth(){if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');if($('myTopName'))$('myTopName').textContent='@'+me.username;startApp()}else{$('authPage').classList.remove('hidden');$('main').classList.add('hidden');showSignup()}}
+function checkAuth(){
+if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');startApp()}
+else{$('authPage').classList.remove('hidden');$('main').classList.add('hidden');showSignup()}
+}
 function showLogin(){$('signupBox').classList.add('hidden');$('loginBox').classList.remove('hidden')}
 function showSignup(){$('loginBox').classList.add('hidden');$('signupBox').classList.remove('hidden')}
 let suPic='';
@@ -80,13 +91,18 @@ let code=$('suCode').value,ph=$('suPhone').value.trim(),un=$('suUser').value.tri
 if(!ph||ph.length!==9){toast('Fill 9 digits only');b.disabled=false;b.textContent='Create Account';return}
 if(!un||!pw||!a){toast('Fill all fields');b.disabled=false;b.textContent='Create Account';return}
 let full=code+ph;
-for(let u of localUsers){if(u.username.toLowerCase()===un.toLowerCase()){toast('Username already taken');b.disabled=false;b.textContent='Create Account';return}if(u.phone===full){toast('Phone already taken');b.disabled=false;b.textContent='Create Account';return}}
+for(let u of localUsers){
+if(u.username.toLowerCase()===un.toLowerCase()){toast('Username already taken');b.disabled=false;b.textContent='Create Account';return}
+if(u.phone===full){toast('Phone already taken');b.disabled=false;b.textContent='Create Account';return}
+}
 let id='u'+Date.now();
 let data={id,username:un,phone:full,pass:pw,q:$('suQ').value,a,about:'Hey there! I am using MeetChat',pic:suPic,online:true,lastSeen:Date.now(),privacy:{},statusPrivacy:{mode:'everyone',list:[]}};
 localUsers.push(data);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));
 me=data;localStorage.setItem('meetchat_me',JSON.stringify(me));
-try{db.ref('meetchat_users/'+id).set(data);}catch(e){}
-toast('Account created successfully');b.disabled=false;b.textContent='Create Account';checkAuth();
+try{db.ref('meetchat_users/'+id).set(data)}catch(e){}
+toast('Account created successfully');
+b.disabled=false;b.textContent='Create Account';
+checkAuth();
 }
 async function login(){
 let b=$('btnLogin');b.disabled=true;b.textContent='Logging in...';
@@ -95,79 +111,113 @@ if(!idv||!pw||!a){toast('Fill all');b.disabled=false;b.textContent='Login';retur
 let f=null;
 for(let u of localUsers){if(u.username.toLowerCase()===idv.toLowerCase()||u.phone===idv||u.phone.endsWith(idv)){f=u;break}}
 if(!f){
-try{let snap=await db.ref('meetchat_users').once('value');let vals=snap.val()||{};for(let k in vals){let u=vals[k];if(u.username.toLowerCase()===idv.toLowerCase()||u.phone===idv||u.phone.endsWith(idv)){f=u;break}}}catch(e){}
+try{
+let snap=await db.ref('meetchat_users').once('value');let vals=snap.val()||{};
+for(let k in vals){let u=vals[k];if(u.username&&u.username.toLowerCase()===idv.toLowerCase()||u.phone===idv){f=u;break}}
+if(f){localUsers.push(f);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers))}
+}catch(e){}
 }
 if(!f||f.pass!==pw||f.a.toLowerCase()!==a.toLowerCase()){toast('Wrong details');b.disabled=false;b.textContent='Login';return}
 me=f;localStorage.setItem('meetchat_me',JSON.stringify(me));
-if(!localUsers.find(u=>u.id===f.id)){localUsers.push(f);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers))}
-try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});}catch(e){}
-toast('Login successful');b.disabled=false;b.textContent='Login';checkAuth();
+try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()})}catch(e){}
+toast('Login successful');
+b.disabled=false;b.textContent='Login';
+checkAuth();
 }
 function startApp(){
-try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});}catch(e){}
+try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()})}catch(e){}
 db.ref('meetchat_users').on('value',s=>{allUsers=s.val()||{};renderAll()});
 db.ref('meetchat_friends/'+me.id).on('value',s=>{myFriends=s.val()||{};renderAll()});
 db.ref('meetchat_requests/'+me.id).on('value',s=>{reqIn=s.val()||{};renderAll()});
 db.ref('meetchat_requests_out/'+me.id).on('value',s=>{reqOut=s.val()||{};renderAll()});
 db.ref('meetchat_status').on('value',s=>{statuses=s.val()||{};renderStatus()});
 db.ref('meetchat_chats').on('value',s=>{chats=s.val()||{};renderChats();if(curChat)renderMsgs()});
-db.ref('meetchat_blocked/'+me.id).on('value',s=>{blocked=s.val()||{};renderAll()});
-db.ref('meetchat_typing').on('value',s=>{typingData=s.val()||{};if(curChat)renderMsgs();renderChats()});
-db.ref('meetchat_toasts/'+me.id).on('child_added',s=>{let v=s.val();if(v&&v.msg)toast(v.msg);db.ref('meetchat_toasts/'+me.id+'/'+s.key).remove()});
-showTab('Chats');renderSettings();
+db.ref('meetchat_blocked/'+me.id).on('value',s=>{blocked=s.val()||{}});
+db.ref('meetchat_typing').on('value',s=>{typingData=s.val()||{};if(curChat)renderMsgs()});
+showTab('Chats');
+if(typeof renderSettings==='function') renderSettings();
 }
 let curTab='Chats';
 function showTab(t){
 curTab=t;
-['Chats','Friends','Settings'].forEach(x=>{$('tab'+x).classList.toggle('hidden',x!==t);$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);});
-let cv=$('chatView');if(cv&&t==='Chats')cv.style.display='none';
-if(t==='Friends')renderFriends();
-if(t==='Settings')renderSettings();
+['Chats','Friends','Settings'].forEach(x=>{
+$('tab'+x).classList.toggle('hidden',x!==t);
+$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);
+});
+let cv=$('chatView'); if(cv && t==='Chats') cv.style.display='none';
+if(t==='Friends') renderFriends();
+if(t==='Settings' && typeof renderSettings==='function') renderSettings();
 }
 function chatId(a,b){return a<b?a+'_'+b:b+'_'+a}
-function renderAll(){renderChats();renderFriends();renderStatus();renderSettings();}
+function renderAll(){renderChats();renderFriends();renderStatus();if(typeof renderSettings==='function') renderSettings();}
 function renderChats(){
-let box=$('tabChats');if(!box)return;
+let box=$('tabChats'); if(!box) return;
 let items=[];
-for(let fid in myFriends){if(blocked[fid])continue;let u=allUsers[fid];if(!u)continue;let cid=chatId(me.id,fid),msgs=chats[cid]||{};let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);let last=arr[arr.length-1];let unread=arr.filter(m=>m.to===me.id&&!m.seen&&!m.deleted).length;items.push({fid,u,last,unread,time:last?last.time:0});}
+for(let fid in myFriends){
+let u=allUsers[fid]; if(!u) continue;
+let cid=chatId(me.id,fid), msgs=chats[cid]||{};
+let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
+let last=arr[arr.length-1];
+let unread=arr.filter(m=>m.to===me.id&&!m.seen).length;
+items.push({fid,u,last,unread,time:last?last.time:0});
+}
 items.sort((a,b)=>b.time-a.time);
-let q=chatSearch.toLowerCase();
-let filtered=items.filter(it=>it.u.username.toLowerCase().includes(q));
-let h='<div style="padding:10px 14px"><input id="searchChat" value="'+esc(chatSearch)+'" placeholder="Search chats..." oninput="chatSearch=this.value;renderChats()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
+if(chatSearch) items=items.filter(it=>it.u.username.toLowerCase().includes(chatSearch.toLowerCase()));
+let h='<div style="padding:10px 14px"><input id="searchChat" placeholder="Search chats..." value="'+esc(chatSearch)+'" oninput="chatSearch=this.value;renderChats()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
 h+='<div style="padding:0 14px;font-size:18px;font-weight:700">Chats</div>';
 h+='<div id="statusRow" style="display:flex;gap:14px;overflow-x:auto;padding:12px 14px"></div>';
 let reqC=Object.keys(reqIn).length;
-if(reqC)h+='<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 14px;cursor:pointer" onclick="showTab(\'Friends\')">You have '+reqC+' friend request(s)</div>';
+if(reqC) h+='<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 14px;cursor:pointer" onclick="showTab(\'Friends\')">You have '+reqC+' friend request(s)</div>';
 h+='<div style="padding:6px 0 90px">';
-for(let it of filtered){
-let hide=it.u.privacy?.hideOnline||it.u.privacy?.ghost;
+for(let it of items){
+let hide=it.u.privacy&&it.u.privacy.hideOnline||it.u.privacy&&it.u.privacy.ghost;
 let dot=it.u.online&&!hide?'<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>':'';
-let typing=typingData[chatId(me.id,it.fid)]&&typingData[chatId(me.id,it.fid)][it.fid]&&Date.now()-typingData[chatId(me.id,it.fid)][it.fid]<5000?'<span style="color:#25D366">typing...</span>':(it.last?esc(it.last.text||''):esc(it.u.about||''));
 h+='<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\''+it.fid+'\')">';
 h+='<div style="position:relative"><img src="'+avatar(it.u)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover" onclick="event.stopPropagation();openFullPic(\''+avatar(it.u)+'\')">'+dot+'</div>';
-h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+typing+'</span></div>';
+h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+(it.last?esc(it.last.text||''):esc(it.u.about||''))+'</span></div>';
 h+='<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">'+(it.last?fmt(it.last.time):'')+'</div>';
-if(it.unread)h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
+if(it.unread) h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
 h+='</div></div>';
 }
-if(!filtered.length)h+='<p style="text-align:center;color:#888;padding:20px">No chats yet - Go to Friends to add</p>';
-h+='</div>';box.innerHTML=h;renderStatus();
+h+='</div>';
+box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
+renderStatus();
 }
 function renderFriends(){
-let box=$('tabFriends');if(!box)return;
+let box=$('tabFriends'); if(!box) return;
 let h='<div style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab(\'Chats\')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div>';
-h+='<input id="searchFriend" value="'+esc(friendSearch)+'" placeholder="Search by username..." oninput="friendSearch=this.value;renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
+h+='<input id="searchFriend" placeholder="Search by username..." value="'+esc(friendSearch)+'" oninput="friendSearch=this.value;renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
 box.innerHTML=h;
-let list=$('fList');let html='';let q=friendSearch.toLowerCase();
-for(let from in reqIn){let u=allUsers[from];if(!u||blocked[from])continue;if(q&&!u.username.toLowerCase().includes(q))continue;html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">Friend request</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button><button onclick="declineReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#eee">Decline</button></div>';}
-for(let uid in allUsers){if(uid===me.id||myFriends[uid]||blocked[uid])continue;let u=allUsers[uid];if(q&&!u.username.toLowerCase().includes(q))continue;let btn=reqIn[uid]?'<button onclick="acceptReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff">Accept</button>':reqOut[uid]?'<button onclick="cancelReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested - Tap to Cancel</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';}
+let list=$('fList'); let html='';
+for(let from in reqIn){
+let u=allUsers[from]; if(!u) continue;
+if(friendSearch&&!u.username.toLowerCase().includes(friendSearch.toLowerCase())) continue;
+html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+esc(u.about||'')+'</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button></div>';
+}
+for(let uid in allUsers){
+if(uid===me.id||myFriends[uid]) continue;
+let u=allUsers[uid];
+if(friendSearch&&!u.username.toLowerCase().includes(friendSearch.toLowerCase())) continue;
+let btn=reqIn[uid]?'<button onclick="acceptReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff">Accept</button>':reqOut[uid]?'<button style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';
+html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';
+}
 list.innerHTML=html||'<p style="text-align:center;color:#888">No users yet</p>';
 }
-async function sendReq(uid){await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});toast('Request sent')}
-async function acceptReq(uid){await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();toast('Friends now - chat in Chats tab');showTab('Chats')}
-async function declineReq(uid){await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();toast('Request declined')}
-async function cancelReq(uid){await db.ref('meetchat_requests/'+uid+'/'+me.id).remove();await db.ref('meetchat_requests_out/'+me.id+'/'+uid).remove();toast('Request cancelled')}
-  <script>
+async function sendReq(uid){
+await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});
+await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});
+toast('Request sent');
+}
+async function acceptReq(uid){
+await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});
+await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});
+await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();
+await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();
+toast('Friends now - chat in Chats tab');
+showTab('Chats');
+}
+</script>
+<script>
 function renderStatus(){
 let row=$('statusRow'); if(!row) return;
 let my=statuses[me.id]?Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000):[];
@@ -299,7 +349,6 @@ function closeFullPic(){$('fullPic').style.display='none'}
 window.addEventListener('popstate',()=>{if(curChat){closeChat();return}if(curTab!=='Chats')showTab('Chats')});
 document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu()});
 </script>
-<!-- CHAT VIEW - WAS MISSING -->
 <div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)">
 <span style="font-size:26px;cursor:pointer" onclick="closeChat()">‹</span>
@@ -323,8 +372,6 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <div onclick="doCopy()" style="padding:10px;cursor:pointer">Copy</div>
 <div onclick="doDelete()" style="padding:10px;cursor:pointer;color:red">Delete</div>
 </div>
-
-<!-- STATUS PAGE + STATUS VIEW - WAS MISSING -->
 <div id="statusPage" class="modal"><div class="modalBox"><h3>New Status</h3>
 <textarea id="statusText" placeholder="Write something..." rows="4"></textarea>
 <div style="display:flex;gap:8px;margin:10px 0"><div onclick="setTheme('#000',this)" style="width:40px;height:40px;border-radius:50%;background:#000;cursor:pointer"></div><div onclick="setTheme('#1e3a8a',this)" style="width:40px;height:40px;border-radius:50%;background:#1e3a8a;cursor:pointer"></div><div onclick="setTheme('#8B0000',this)" style="width:40px;height:40px;border-radius:50%;background:#8B0000;cursor:pointer"></div><div onclick="setTheme('#005c4b',this)" style="width:40px;height:40px;border-radius:50%;background:#005c4b;cursor:pointer"></div></div>
@@ -335,8 +382,6 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <button onclick="postNewFromView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:8px">Post New</button>
 <button onclick="closeStatusView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Close</button></div></div>
 <div id="fullPic" class="modal" onclick="closeFullPic()"><img id="fullPicImg" src="" style="max-width:90%;max-height:85%;border-radius:14px"></div>
-
-<!-- EDIT PROFILE / BADGE / REPORT / LOGOUT - YOUR MODALS -->
 <div id="editProfile" class="modal"><div class="modalBox"><h3>Edit Profile</h3>
 <input type="file" id="editPicFile" accept="image/*" hidden onchange="previewEditPic(this)">
 <div onclick="document.getElementById('editPicFile').click()" style="text-align:center;cursor:pointer">
@@ -370,7 +415,6 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <button onclick="closeLogout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Cancel</button>
 <button onclick="logout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Yes, Logout</button>
 </div></div></div>
-
 <script>
 let editPic='';
 function previewEditPic(inp){if(inp.files[0])compress(inp.files[0],d=>{editPic=d;$('editPicPreview').src=d})}
