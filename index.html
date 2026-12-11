@@ -486,5 +486,83 @@ await db.ref('meetchat_users/'+me.id).update({statusPrivacy:{mode,list}});
 me.statusPrivacy={mode,list}; localStorage.setItem('meetchat_me',JSON.stringify(me));
 toast('Status privacy saved');
 }
+    <script>
+// ===== FIX - 4 BUGS - SHORT =====
+
+// FIX 3: Remove INNOCIA DIGITAL top right
+let hdr = document.querySelector('header span');
+if(hdr) hdr.style.display='none';
+document.querySelector('header').innerHTML='<b>Meet<span style="color:#25D366">Chat</span></b>';
+
+// FIX 1: Login must show if no real account
+// If saved user is old / fake, force logout to show Login page
+async function fixLogin(){
+  if(!me) return;
+  // Check if this user really exists in Firebase
+  let s = await db.ref('meetchat_users/'+me.id).once('value');
+  if(!s.val()){
+    // No real account - clear and show Login
+    localStorage.removeItem('meetchat_me');
+    me=null;
+    $('authPage').classList.remove('hidden');
+    $('main').classList.add('hidden');
+    showLogin();
+    toast('Please create account first');
+  }
+}
+setTimeout(fixLogin, 1500);
+
+// Add Reset button in Chats header for testing - long press to logout
+// If you are stuck inside without account, tap Chats 3 times to logout
+let tapCount=0;
+document.getElementById('navChats').addEventListener('click', ()=>{
+  tapCount++;
+  if(tapCount>=3){ tapCount=0; localStorage.removeItem('meetchat_me'); location.reload(); }
+  setTimeout(()=>tapCount=0, 2000);
+});
+
+// FIX 2: Settings blank - force render when you tap Settings
+let _oldShowTab2 = showTab;
+showTab = function(t){
+  _oldShowTab2(t);
+  if(t==='Settings'){
+    setTimeout(()=>{ renderSettings(); }, 50);
+  }
+};
+// Also render settings right now
+setTimeout(()=>{ if(me) renderSettings(); }, 2000);
+
+// FIX 4: View OWN status - tap My Status shows your status
+function viewOwnStatus(){
+  let my = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
+  if(my.length===0){ openStatusPage(); return; }
+  viewStatus(me.id, 0);
+}
+// Replace My Status click: after renderStatus, fix first item
+let _oldRenderStatus2 = renderStatus;
+renderStatus = function(){
+  _oldRenderStatus2();
+  let first = document.querySelector('#statusRow .stItem');
+  if(first){
+    first.onclick = function(){
+      let my = statuses[me.id] ? Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000) : [];
+      if(my.length>0) viewOwnStatus();
+      else openStatusPage();
+    };
+    // Add small + button still works to post - double tap to post
+    first.ondblclick = function(){ openStatusPage(); };
+  }
+  // Add hint under My Status
+  let hint = document.getElementById('myStatusHint');
+  if(!hint){
+    let d=document.createElement('div');
+    d.id='myStatusHint';
+    d.textContent='Tap My Status to VIEW, Double-tap to POST new';
+    d.style.cssText='font-size:11px;color:#888;text-align:center;padding:0 14px';
+    let row=$('statusRow');
+    if(row && row.parentNode) row.parentNode.insertBefore(d, row.nextSibling);
+  }
+};
+    
 </script>
 </body></html>
