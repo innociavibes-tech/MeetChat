@@ -28,14 +28,15 @@ nav svg{width:26px;height:26px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:none;align-items:center;justify-content:center;padding:20px}
 .modalBox{background:var(--bg);color:var(--text);border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:85vh;overflow:auto}
 .modalBox input,.modalBox textarea,.modalBox select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:12px;background:var(--bg);color:var(--text)}
+.setRow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 </style></head><body>
 <div id="toast"></div>
 <div id="splash"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="pct">10%</div><div class="small" id="splashMsg">Loading... From INNOCIA DIGITAL</div></div>
 <div id="offline"><h2>No Internet</h2><p>Internet weak - waiting...</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Retry</button></div>
 <div id="authPage" class="hidden"><div class="auth" id="signupBox"><h2>Create Account</h2>
 <input type="file" id="suPicFile" accept="image/*" hidden onchange="previewPic(this)">
-<div onclick="document.getElementById('suPicFile').click()" style="text-align:center;cursor:pointer"><img id="suPicPreview" src="https://via.placeholder.com/100" style="width:96px;height:96px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto"><div style="color:#16a34a;font-weight:700;margin-top:6px">Tap to choose profile picture</div></div>
-<label>Country Code + Phone</label><div style="display:flex;gap:8px"><select id="suCode" style="flex:0 0 130px"><option value="+256">🇺🇬 +256</option><option value="+254">🇰🇪 +254</option><option value="+255">🇹🇿 +255</option><option value="+250">🇷🇼 +250</option><option value="+1">+1</option><option value="+44">+44</option></select><input id="suPhone" placeholder="9 digits" maxlength="9" inputmode="numeric"></div>
+<div onclick="document.getElementById('suPicFile').click()" style="text-align:center;cursor:pointer"><img id="suPicPreview" src="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto"><div style="color:#16a34a;font-weight:700;margin-top:6px">Tap to choose profile picture</div></div>
+<label>Country Code + Phone</label><div style="display:flex;gap:8px"><select id="suCode" style="flex:0 0 130px"><option value="+256">UG +256</option><option value="+254">KE +254</option><option value="+255">TZ +255</option><option value="+250">RW +250</option><option value="+1">+1</option><option value="+44">+44</option></select><input id="suPhone" placeholder="9 digits" maxlength="9" inputmode="numeric"></div>
 <label>Username</label><input id="suUser" placeholder="Choose username">
 <label>Password</label><input id="suPass" type="password" placeholder="Password">
 <label>Security Question</label><select id="suQ"><option>What is your mother's name?</option><option>What is your current place?</option><option>What is your pet's name?</option><option>What is your old school name?</option></select>
@@ -43,7 +44,7 @@ nav svg{width:26px;height:26px}
 <button id="btnSignup" onclick="signup()">Create Account</button>
 <div class="link" onclick="showLogin()">I have account already</div></div>
 <div class="auth hidden" id="loginBox"><h2>Login</h2><label>Username or Phone</label><input id="liUser" placeholder="Username or Phone"><label>Password</label><input id="liPass" type="password" placeholder="Password"><label>Security Answer</label><input id="liA" placeholder="Answer"><button id="btnLogin" onclick="login()">Login</button><div class="link" onclick="showSignup()">Create new account</div></div></div>
-<div id="main" class="hidden"><header><b>Meet<span style="color:#25D366">Chat</span></b></header>
+<div id="main" class="hidden"><header><b>Meet<span style="color:#25D366">Chat</span></b><span id="myTopName" style="font-size:13px;color:var(--sub)"></span></header>
 <div id="tabChats"></div><div id="tabFriends" class="hidden"></div><div id="tabSettings" class="hidden"></div>
 <nav>
 <button id="navChats" class="active" onclick="showTab('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span></button>
@@ -57,70 +58,52 @@ const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomai
 firebase.initializeApp(firebaseConfig); const db=firebase.database();
 let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
 let localUsers=JSON.parse(localStorage.getItem('meetchat_local_users')||'[]');
-let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null;
+let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,chatSearch='',friendSearch='';
 function $(id){return document.getElementById(id)}
 function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
 function esc(s){return (s||'').replace(/</g,'&lt;')}
 function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
-function avatar(u){return u&&u.pic?u.pic:'https://via.placeholder.com/100?text='+encodeURIComponent(u?u.username[0]:'M')}
+function avatar(u){return u&&u.pic?u.pic:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23ddd"/><text x="50" y="65" font-size="40" text-anchor="middle" fill="%23888">'+encodeURIComponent((u&&u.username?u.username[0]:'M').toUpperCase())+'</text></svg>'}
 function compress(f,cb){let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{let c=document.createElement('canvas'),max=400,w=im.width,h=im.height;if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',0.7))};im.src=e.target.result};r.readAsDataURL(f)}
 let pct=10;
-let siv=setInterval(()=>{
-pct+=Math.floor(Math.random()*6)+4;
-if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{$('splash').style.display='none';checkAuth()},300)}
-$('fill').style.width=pct+'%';
-$('pct').textContent=pct+'%';
-if(!navigator.onLine)$('splashMsg').textContent='Internet weak - still loading...';
-},120);
+let siv=setInterval(()=>{pct+=Math.floor(Math.random()*6)+4;if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{$('splash').style.display='none';checkAuth()},300)}$('fill').style.width=pct+'%';$('pct').textContent=pct+'%';if(!navigator.onLine)$('splashMsg').textContent='Internet weak - still loading...';},120);
 window.addEventListener('online',()=>{$('offline').style.display='none'});
 window.addEventListener('offline',()=>{$('offline').style.display='flex'});
-// FIXED 1 - checkAuth: NO Firebase wait, only localStorage
-function checkAuth(){
-if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');startApp()}
-else{$('authPage').classList.remove('hidden');$('main').classList.add('hidden');showSignup()}
-}
+function checkAuth(){if(me){$('authPage').classList.add('hidden');$('main').classList.remove('hidden');if($('myTopName'))$('myTopName').textContent='@'+me.username;startApp()}else{$('authPage').classList.remove('hidden');$('main').classList.add('hidden');showSignup()}}
 function showLogin(){$('signupBox').classList.add('hidden');$('loginBox').classList.remove('hidden')}
 function showSignup(){$('loginBox').classList.add('hidden');$('signupBox').classList.remove('hidden')}
 let suPic='';
 function previewPic(inp){if(inp.files[0])compress(inp.files[0],d=>{suPic=d;$('suPicPreview').src=d})}
-// FIXED 2 - signup: localStorage instant + Firebase in background
 function signup(){
 let b=$('btnSignup');b.disabled=true;b.textContent='Creating...';
 let code=$('suCode').value,ph=$('suPhone').value.trim(),un=$('suUser').value.trim(),pw=$('suPass').value,a=$('suA').value.trim();
 if(!ph||ph.length!==9){toast('Fill 9 digits only');b.disabled=false;b.textContent='Create Account';return}
 if(!un||!pw||!a){toast('Fill all fields');b.disabled=false;b.textContent='Create Account';return}
 let full=code+ph;
-for(let u of localUsers){
-if(u.username.toLowerCase()===un.toLowerCase()){toast('Username already taken');b.disabled=false;b.textContent='Create Account';return}
-if(u.phone===full){toast('Phone already taken');b.disabled=false;b.textContent='Create Account';return}
-}
+for(let u of localUsers){if(u.username.toLowerCase()===un.toLowerCase()){toast('Username already taken');b.disabled=false;b.textContent='Create Account';return}if(u.phone===full){toast('Phone already taken');b.disabled=false;b.textContent='Create Account';return}}
 let id='u'+Date.now();
 let data={id,username:un,phone:full,pass:pw,q:$('suQ').value,a,about:'Hey there! I am using MeetChat',pic:suPic,online:true,lastSeen:Date.now(),privacy:{},statusPrivacy:{mode:'everyone',list:[]}};
 localUsers.push(data);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));
 me=data;localStorage.setItem('meetchat_me',JSON.stringify(me));
 try{db.ref('meetchat_users/'+id).set(data);}catch(e){}
-toast('Account created successfully');
-b.disabled=false;b.textContent='Create Account';
-checkAuth();
+toast('Account created successfully');b.disabled=false;b.textContent='Create Account';checkAuth();
 }
-// FIXED 3 - login: localStorage instant + Firebase in background
-function login(){
+async function login(){
 let b=$('btnLogin');b.disabled=true;b.textContent='Logging in...';
 let idv=$('liUser').value.trim(),pw=$('liPass').value,a=$('liA').value.trim();
 if(!idv||!pw||!a){toast('Fill all');b.disabled=false;b.textContent='Login';return}
 let f=null;
 for(let u of localUsers){if(u.username.toLowerCase()===idv.toLowerCase()||u.phone===idv||u.phone.endsWith(idv)){f=u;break}}
+if(!f){
+try{let snap=await db.ref('meetchat_users').once('value');let vals=snap.val()||{};for(let k in vals){let u=vals[k];if(u.username.toLowerCase()===idv.toLowerCase()||u.phone===idv||u.phone.endsWith(idv)){f=u;break}}}catch(e){}
+}
 if(!f||f.pass!==pw||f.a.toLowerCase()!==a.toLowerCase()){toast('Wrong details');b.disabled=false;b.textContent='Login';return}
 me=f;localStorage.setItem('meetchat_me',JSON.stringify(me));
+if(!localUsers.find(u=>u.id===f.id)){localUsers.push(f);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers))}
 try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});}catch(e){}
-toast('Login successful');
-b.disabled=false;b.textContent='Login';
-checkAuth();
+toast('Login successful');b.disabled=false;b.textContent='Login';checkAuth();
 }
-</script>
-<script>
 function startApp(){
-try{db.ref('meetchat_users/'+me.id).set(me);}catch(e){}
 try{db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});}catch(e){}
 db.ref('meetchat_users').on('value',s=>{allUsers=s.val()||{};renderAll()});
 db.ref('meetchat_friends/'+me.id).on('value',s=>{myFriends=s.val()||{};renderAll()});
@@ -128,87 +111,63 @@ db.ref('meetchat_requests/'+me.id).on('value',s=>{reqIn=s.val()||{};renderAll()}
 db.ref('meetchat_requests_out/'+me.id).on('value',s=>{reqOut=s.val()||{};renderAll()});
 db.ref('meetchat_status').on('value',s=>{statuses=s.val()||{};renderStatus()});
 db.ref('meetchat_chats').on('value',s=>{chats=s.val()||{};renderChats();if(curChat)renderMsgs()});
-showTab('Chats');
-if(typeof renderSettings==='function') renderSettings();
+db.ref('meetchat_blocked/'+me.id).on('value',s=>{blocked=s.val()||{};renderAll()});
+db.ref('meetchat_typing').on('value',s=>{typingData=s.val()||{};if(curChat)renderMsgs();renderChats()});
+db.ref('meetchat_toasts/'+me.id).on('child_added',s=>{let v=s.val();if(v&&v.msg)toast(v.msg);db.ref('meetchat_toasts/'+me.id+'/'+s.key).remove()});
+showTab('Chats');renderSettings();
 }
 let curTab='Chats';
 function showTab(t){
 curTab=t;
-['Chats','Friends','Settings'].forEach(x=>{
-$('tab'+x).classList.toggle('hidden',x!==t);
-$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);
-});
-let cv=$('chatView'); if(cv && t==='Chats') cv.style.display='none';
-if(t==='Friends') renderFriends();
-if(t==='Settings' && typeof renderSettings==='function') renderSettings();
+['Chats','Friends','Settings'].forEach(x=>{$('tab'+x).classList.toggle('hidden',x!==t);$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);});
+let cv=$('chatView');if(cv&&t==='Chats')cv.style.display='none';
+if(t==='Friends')renderFriends();
+if(t==='Settings')renderSettings();
 }
 function chatId(a,b){return a<b?a+'_'+b:b+'_'+a}
-function renderAll(){renderChats();renderFriends();renderStatus();if(typeof renderSettings==='function') renderSettings();}
+function renderAll(){renderChats();renderFriends();renderStatus();renderSettings();}
 function renderChats(){
-let box=$('tabChats'); if(!box) return;
+let box=$('tabChats');if(!box)return;
 let items=[];
-for(let fid in myFriends){
-let u=allUsers[fid]; if(!u) continue;
-let cid=chatId(me.id,fid), msgs=chats[cid]||{};
-let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
-let last=arr[arr.length-1];
-let unread=arr.filter(m=>m.to===me.id&&!m.seen).length;
-items.push({fid,u,last,unread,time:last?last.time:0});
-}
+for(let fid in myFriends){if(blocked[fid])continue;let u=allUsers[fid];if(!u)continue;let cid=chatId(me.id,fid),msgs=chats[cid]||{};let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);let last=arr[arr.length-1];let unread=arr.filter(m=>m.to===me.id&&!m.seen&&!m.deleted).length;items.push({fid,u,last,unread,time:last?last.time:0});}
 items.sort((a,b)=>b.time-a.time);
-let h='<div style="padding:10px 14px"><input id="searchChat" placeholder="Search chats..." oninput="renderChats()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
+let q=chatSearch.toLowerCase();
+let filtered=items.filter(it=>it.u.username.toLowerCase().includes(q));
+let h='<div style="padding:10px 14px"><input id="searchChat" value="'+esc(chatSearch)+'" placeholder="Search chats..." oninput="chatSearch=this.value;renderChats()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
 h+='<div style="padding:0 14px;font-size:18px;font-weight:700">Chats</div>';
 h+='<div id="statusRow" style="display:flex;gap:14px;overflow-x:auto;padding:12px 14px"></div>';
 let reqC=Object.keys(reqIn).length;
-if(reqC) h+='<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 14px;cursor:pointer" onclick="showTab(\'Friends\')">You have '+reqC+' friend request(s)</div>';
+if(reqC)h+='<div style="background:#e7f6ff;padding:10px;border-radius:12px;margin:6px 14px;cursor:pointer" onclick="showTab(\'Friends\')">You have '+reqC+' friend request(s)</div>';
 h+='<div style="padding:6px 0 90px">';
-for(let it of items){
+for(let it of filtered){
 let hide=it.u.privacy?.hideOnline||it.u.privacy?.ghost;
 let dot=it.u.online&&!hide?'<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>':'';
+let typing=typingData[chatId(me.id,it.fid)]&&typingData[chatId(me.id,it.fid)][it.fid]&&Date.now()-typingData[chatId(me.id,it.fid)][it.fid]<5000?'<span style="color:#25D366">typing...</span>':(it.last?esc(it.last.text||''):esc(it.u.about||''));
 h+='<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\''+it.fid+'\')">';
 h+='<div style="position:relative"><img src="'+avatar(it.u)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover" onclick="event.stopPropagation();openFullPic(\''+avatar(it.u)+'\')">'+dot+'</div>';
-h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+(it.last?esc(it.last.text||''):esc(it.u.about||''))+'</span></div>';
+h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+typing+'</span></div>';
 h+='<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">'+(it.last?fmt(it.last.time):'')+'</div>';
-if(it.unread) h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
+if(it.unread)h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
 h+='</div></div>';
 }
-h+='</div>';
-box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
-renderStatus();
+if(!filtered.length)h+='<p style="text-align:center;color:#888;padding:20px">No chats yet - Go to Friends to add</p>';
+h+='</div>';box.innerHTML=h;renderStatus();
 }
 function renderFriends(){
-let box=$('tabFriends'); if(!box) return;
+let box=$('tabFriends');if(!box)return;
 let h='<div style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab(\'Chats\')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div>';
-h+='<input id="searchFriend" placeholder="Search by username..." oninput="renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
+h+='<input id="searchFriend" value="'+esc(friendSearch)+'" placeholder="Search by username..." oninput="friendSearch=this.value;renderFriends()" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
 box.innerHTML=h;
-let list=$('fList'); let html='';
-for(let from in reqIn){
-let u=allUsers[from]; if(!u) continue;
-html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+esc(u.about||'')+'</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button></div>';
-}
-for(let uid in allUsers){
-if(uid===me.id||myFriends[uid]) continue;
-let u=allUsers[uid];
-let btn=reqIn[uid]?'<button onclick="acceptReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff">Accept</button>':reqOut[uid]?'<button style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';
-html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';
-}
+let list=$('fList');let html='';let q=friendSearch.toLowerCase();
+for(let from in reqIn){let u=allUsers[from];if(!u||blocked[from])continue;if(q&&!u.username.toLowerCase().includes(q))continue;html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">Friend request</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button><button onclick="declineReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#eee">Decline</button></div>';}
+for(let uid in allUsers){if(uid===me.id||myFriends[uid]||blocked[uid])continue;let u=allUsers[uid];if(q&&!u.username.toLowerCase().includes(q))continue;let btn=reqIn[uid]?'<button onclick="acceptReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff">Accept</button>':reqOut[uid]?'<button onclick="cancelReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested - Tap to Cancel</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';}
 list.innerHTML=html||'<p style="text-align:center;color:#888">No users yet</p>';
 }
-async function sendReq(uid){
-await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});
-await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});
-toast('Request sent');
-}
-async function acceptReq(uid){
-await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});
-await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});
-await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();
-await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();
-toast('Friends now - chat in Chats tab');
-showTab('Chats');
-}
-</script>
-<script>
+async function sendReq(uid){await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});toast('Request sent')}
+async function acceptReq(uid){await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();toast('Friends now - chat in Chats tab');showTab('Chats')}
+async function declineReq(uid){await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();toast('Request declined')}
+async function cancelReq(uid){await db.ref('meetchat_requests/'+uid+'/'+me.id).remove();await db.ref('meetchat_requests_out/'+me.id+'/'+uid).remove();toast('Request cancelled')}
+  <script>
 function renderStatus(){
 let row=$('statusRow'); if(!row) return;
 let my=statuses[me.id]?Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000):[];
@@ -220,7 +179,7 @@ h+='<span style="font-size:11px">My Status</span></div>';
 for(let uid in statuses){
 if(uid===me.id) continue;
 let u=allUsers[uid]; if(!u||!myFriends[uid]) continue;
-if(u.statusPrivacy?.mode==='selected'&&!(u.statusPrivacy.list||[]).includes(me.id)) continue;
+if(u.statusPrivacy&&u.statusPrivacy.mode==='selected'&&!(u.statusPrivacy.list||[]).includes(me.id)) continue;
 let list=Object.values(statuses[uid]).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
 if(!list.length) continue;
 let seen=list.every(s=>(s.viewedBy||[]).includes(me.id));
@@ -245,7 +204,6 @@ let txt=$('statusText').value.trim(); if(!txt){toast('Write something');return}
 let my=statuses[me.id]||{}; if(Object.keys(my).length>=10){toast('Max 10 statuses');return}
 await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:txt,theme:curTheme,time:Date.now(),viewedBy:[]});
 $('statusText').value=''; closeStatusPage(); toast('Status posted');
-for(let fid in myFriends) db.ref('meetchat_toasts/'+fid).push({msg:me.username+' posted a new status',time:Date.now()});
 }
 function viewStatus(uid,idx){
 let list=Object.values(statuses[uid]||{}).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
@@ -265,6 +223,7 @@ await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:curStatus.text,
 closeStatusView(); toast('Reposted to yours');
 }
 async function openChat(fid){
+if(blocked[fid]){toast('You blocked this user');return}
 curChat=fid; let u=allUsers[fid]; if(!u) return;
 $('tabChats').classList.add('hidden'); $('tabFriends').classList.add('hidden'); $('tabSettings').classList.add('hidden');
 document.querySelector('nav').style.display='none'; document.querySelector('header').style.display='none';
@@ -289,17 +248,21 @@ let h='';
 for(let m of arr){
 if(m.deleted) continue;
 let isMe=m.from===me.id;
-let tick=isMe?(m.seen?'<span style="color:#ffcc00">✔✔</span>':'<span style="color:#ff3b30">✔</span>'):'';
-let bg=isMe?'#1e3a8a':'#8B0000';
+let tick=isMe?(m.seen?'<span style="color:#25D366">✔✔</span>':'<span style="color:#999">✔</span>'):'';
+let bg=isMe?'#005c4b':'#202c33';
 let al=isMe?'align-self:flex-end':'align-self:flex-start';
 h+='<div onclick="openMsgMenu(event,\''+m._k+'\')" style="max-width:78%;padding:11px 14px 8px;border-radius:18px;background:'+bg+';color:#fff;'+al+';cursor:pointer">'+esc(m.text)+'<div style="font-size:11px;text-align:right;margin-top:4px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div>';
 }
+let typing='';
+if(typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000) typing='<div style="color:var(--sub);font-size:12px;padding:6px">typing...</div>';
 $('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi - Text only</p>';
+$('msgs').innerHTML+=typing;
 $('msgs').scrollTop=$('msgs').scrollHeight;
 }
-function onTyping(){if(!curChat) return; if(me.privacy?.ghost) return; db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
+function onTyping(){if(!curChat) return; if(me.privacy&&me.privacy.ghost) return; db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
 async function sendText(){
 let txt=$('msgIn').value.trim(); if(!txt||!curChat) return;
+if(blocked[curChat]){toast('You blocked this user');return}
 await db.ref('meetchat_chats/'+chatId(me.id,curChat)).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false});
 $('msgIn').value='';
 db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).remove();
@@ -319,7 +282,7 @@ async function doCopy(){hideMenu(); if(!curMsg) return; try{await navigator.clip
 async function doDelete(){
 hideMenu(); if(!curMsg) return;
 await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({deleted:true,deletedTime:Date.now()});
-toast('Deleted - disappears after 3 days');
+toast('Deleted');
 }
 function toggleChatMenu(e){e.stopPropagation();let m=$('chatMenu');m.style.display=m.style.display==='block'?'none':'block'}
 function hideChatMenu(){$('chatMenu').style.display='none'}
@@ -336,14 +299,52 @@ function closeFullPic(){$('fullPic').style.display='none'}
 window.addEventListener('popstate',()=>{if(curChat){closeChat();return}if(curTab!=='Chats')showTab('Chats')});
 document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu()});
 </script>
+<!-- CHAT VIEW - WAS MISSING -->
+<div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)">
+<span style="font-size:26px;cursor:pointer" onclick="closeChat()">‹</span>
+<img id="chatPic" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" onclick="openFullPic(this.src)">
+<div style="flex:1"><b id="chatName"></b><br><small id="chatStatus" style="color:var(--sub)"></small></div>
+<span style="font-size:22px;cursor:pointer" onclick="toggleChatMenu(event)">⋮</span>
+</div>
+<div id="chatMenu" style="display:none;position:absolute;right:12px;top:58px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;z-index:60;box-shadow:0 4px 20px rgba(0,0,0,.2)">
+<div onclick="clearChat()" style="padding:10px;cursor:pointer">Clear Chat</div>
+<div onclick="exportChat()" style="padding:10px;cursor:pointer">Export Chat</div>
+<div onclick="blockUser()" style="padding:10px;cursor:pointer;color:red">Block User</div>
+</div>
+<div id="msgs" style="flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px"></div>
+<div style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)">
+<input id="msgIn" placeholder="Type message..." oninput="onTyping()" style="flex:1;padding:12px;border:0;border-radius:99px;background:var(--card);color:var(--text)">
+<button onclick="sendText()" style="padding:12px 18px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Send</button>
+</div>
+</div>
+<div id="msgMenu" style="display:none;position:fixed;z-index:999;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 20px rgba(0,0,0,.2)">
+<div onclick="doEdit()" style="padding:10px;cursor:pointer">Edit</div>
+<div onclick="doCopy()" style="padding:10px;cursor:pointer">Copy</div>
+<div onclick="doDelete()" style="padding:10px;cursor:pointer;color:red">Delete</div>
+</div>
+
+<!-- STATUS PAGE + STATUS VIEW - WAS MISSING -->
+<div id="statusPage" class="modal"><div class="modalBox"><h3>New Status</h3>
+<textarea id="statusText" placeholder="Write something..." rows="4"></textarea>
+<div style="display:flex;gap:8px;margin:10px 0"><div onclick="setTheme('#000',this)" style="width:40px;height:40px;border-radius:50%;background:#000;cursor:pointer"></div><div onclick="setTheme('#1e3a8a',this)" style="width:40px;height:40px;border-radius:50%;background:#1e3a8a;cursor:pointer"></div><div onclick="setTheme('#8B0000',this)" style="width:40px;height:40px;border-radius:50%;background:#8B0000;cursor:pointer"></div><div onclick="setTheme('#005c4b',this)" style="width:40px;height:40px;border-radius:50%;background:#005c4b;cursor:pointer"></div></div>
+<button onclick="postStatus()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Post Status</button>
+<button onclick="closeStatusPage()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button></div></div>
+<div id="statusView" class="modal"><div class="modalBox" style="text-align:center"><h3 id="svName"></h3><div id="svText" style="padding:30px 14px;border-radius:14px;color:#fff;margin:14px 0;min-height:140px;display:flex;align-items:center;justify-content:center"></div>
+<button onclick="repostStatus()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Repost</button>
+<button onclick="postNewFromView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:8px">Post New</button>
+<button onclick="closeStatusView()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Close</button></div></div>
+<div id="fullPic" class="modal" onclick="closeFullPic()"><img id="fullPicImg" src="" style="max-width:90%;max-height:85%;border-radius:14px"></div>
+
+<!-- EDIT PROFILE / BADGE / REPORT / LOGOUT - YOUR MODALS -->
 <div id="editProfile" class="modal"><div class="modalBox"><h3>Edit Profile</h3>
 <input type="file" id="editPicFile" accept="image/*" hidden onchange="previewEditPic(this)">
 <div onclick="document.getElementById('editPicFile').click()" style="text-align:center;cursor:pointer">
-<img id="editPicPreview" src="https://via.placeholder.com/100" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #25D366;margin:0 auto;display:block">
+<img id="editPicPreview" src="" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #25D366;margin:0 auto;display:block;background:#ddd">
 <div style="color:#25D366;font-weight:700;margin-top:6px">Tap to change picture</div></div>
 <input id="editUser" placeholder="Username">
 <input id="editPhone" placeholder="Phone - 9 digits" maxlength="9">
-<textarea id="editAbout" placeholder="About / Bio - 500 words" maxlength="500" rows="3"></textarea>
+<textarea id="editAbout" placeholder="About / Bio" maxlength="500" rows="3"></textarea>
 <button onclick="saveEditProfile()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700;margin-top:10px">Save</button>
 <button onclick="closeEditProfile()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button>
 </div></div>
@@ -369,117 +370,59 @@ document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu(
 <button onclick="closeLogout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Cancel</button>
 <button onclick="logout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Yes, Logout</button>
 </div></div></div>
+
 <script>
-  function showTab(t){
-curTab=t;
-['Chats','Friends','Settings'].forEach(x=>{
-$('tab'+x).classList.toggle('hidden',x!==t);
-$('nav'+(x==='Chats'?'Chats':x==='Friends'?'Friends':'Set')).classList.toggle('active',x===t);
-});
-let cv=$('chatView'); if(cv && t==='Chats') cv.style.display='none';
-if(t==='Friends') renderFriends();
-if(t==='Settings'){
-if(typeof renderSettings==='function') renderSettings();
-else {
-$('tabSettings').innerHTML='<div style="padding:20px;text-align:center"><h2>Settings</h2><p>'+(me?me.username:'')+'</p><button onclick="logout()" style="padding:12px 20px;border:0;border-radius:99px;background:#ff3b30;color:#fff">Logout</button></div>';
-}
-}
-  }
-function renderSettings(){
-if(!me){$('tabSettings').innerHTML='<p style="padding:20px;text-align:center">Please login first</p>';return;}
-let p=me.privacy||{};
-let sw=(id,on)=>'<div onclick="togglePrivacy(\''+id+'\')" style="width:48px;height:28px;background:'+(on?'#25D366':'#ccc')+';border-radius:99px;position:relative;cursor:pointer;flex-shrink:0"><div style="position:absolute;top:2px;left:'+(on?'22px':'2px')+';width:24px;height:24px;background:#fff;border-radius:50%"></div></div>';
-let row=(t,k)=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><span>'+t+'</span>'+sw(k,p[k])+'</div>';
-$('tabSettings').innerHTML='<div style="padding:14px;text-align:center"><h2>Settings</h2>'
-+'<img src="'+avatar(me)+'" onclick="openFullPic(\''+avatar(me)+'\')" style="width:110px;height:110px;border-radius:50%;object-fit:cover;margin:12px auto;display:block;cursor:pointer">'
-+'<div><b style="font-size:22px">'+esc(me.username)+'</b><br><span style="color:#007AFF">@'+esc(me.username)+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(me.about||'No bio yet')+'</span><br><span style="font-size:12px;color:var(--sub)">'+esc(me.phone||'')+'</span></div>'
-+'<button onclick="openEditProfile()" style="margin-top:10px;padding:10px 22px;border:1.5px solid #007AFF;border-radius:12px;background:transparent;color:#007AFF;font-weight:700">Edit Profile</button>'
-+'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><b>Get Blue Verified Badge</b><div style="font-size:13px;color:var(--sub)">Unlock trust & recognition</div><p onclick="openBadge()" style="padding:10px 0;cursor:pointer;color:#007AFF">Request Badge - $3 ›</p></div>'
-+'<div style="text-align:left;color:var(--sub);font-size:12px;margin:12px 0 0 4px">PRIVACY</div>'
-+'<div style="background:var(--card);border-radius:12px;padding:12px;text-align:left">'+row('Hide Online Status','hideOnline')+row('Hide Last Seen','hideLastSeen')+row('Hide Typing Indicator','hideTyping')+row('Ghost mode for all app','ghost')+row('Stealth mode - hide ticks','stealth')
-+'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0"><span>Who can see your status</span><span onclick="openStatusPrivacy()" style="color:#25D366;font-weight:700;cursor:pointer">Select ›</span></div></div>'
-+'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><b>WALLPAPERS</b><p onclick="pickWallpaper()" style="padding:10px 0;cursor:pointer">Choose chat wallpaper ›</p><input type="file" id="wallFile" accept="image/*" hidden onchange="saveWallpaper(this)"></div>'
-+'<div style="background:var(--card);border-radius:12px;padding:12px;margin-top:14px;text-align:left"><p onclick="openReport()" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer">Report ›</p><p onclick="alert(\'MeetChat end to end encryption messager from INNOCIA DIGITAL\')" style="padding:10px 0;cursor:pointer">About Us ›</p><p style="padding:10px 0">From INNOCIA DIGITAL<br><span style="font-size:12px;color:var(--sub)">Hit TV App</span></p></div>'
-+'<button onclick="confirmLogout()" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Logout</button></div>';
-}
-function togglePrivacy(key){
-let on=!(me.privacy||{})[key];
-let np={...(me.privacy||{}),[key]:on};
-me.privacy=np; localStorage.setItem('meetchat_me',JSON.stringify(me));
-let li=localUsers.findIndex(u=>u.id===me.id); if(li>=0){localUsers[li].privacy=np;localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));}
-try{db.ref('meetchat_users/'+me.id).update({privacy:np});}catch(e){}
-if(key==='hideOnline'||key==='ghost'){try{db.ref('meetchat_users/'+me.id).update({online:!on});}catch(e){}}
-toast(on?'Turned ON':'Turned OFF'); renderSettings();
-}
-let editPicNew='';
-function postNewFromView(){closeStatusView();openStatusPage();}
+let editPic='';
+function previewEditPic(inp){if(inp.files[0])compress(inp.files[0],d=>{editPic=d;$('editPicPreview').src=d})}
 function openEditProfile(){
-editPicNew='';
-$('editUser').value=me.username;
-let ph=(me.phone||'');
-let code='+256';
-['+256','+254','+255','+250','+1','+44'].forEach(c=>{if(ph.startsWith(c)) code=c});
-$('editPhone').value=ph.replace(code,'');
-$('editPhone').dataset.code=code;
-$('editAbout').value=me.about||''; $('editPicPreview').src=avatar(me);
+$('editUser').value=me.username;$('editPhone').value=(me.phone||'').replace('+256','').replace('+254','').replace('+255','').replace('+250','');
+$('editAbout').value=me.about||'';$('editPicPreview').src=avatar(me);editPic=me.pic||'';
 $('editProfile').style.display='flex';
 }
 function closeEditProfile(){$('editProfile').style.display='none'}
-function previewEditPic(inp){if(inp.files[0]) compress(inp.files[0],d=>{editPicNew=d;$('editPicPreview').src=d})}
-function saveEditProfile(){
-let nu=$('editUser').value.trim(), nph=$('editPhone').value.trim(), nab=$('editAbout').value.trim();
-if(!nu){toast('Username required');return}
-if(nph&&nph.length!==9){toast('Phone must be 9 digits');return}
-for(let u of localUsers){if(u.id===me.id) continue; if(u.username.toLowerCase()===nu.toLowerCase()){toast('Username already taken');return}}
-let oldName=me.username, oldPic=me.pic, oldAbout=me.about;
-let upd={username:nu,about:nab};
-if(editPicNew) upd.pic=editPicNew;
-if(nph) upd.phone=(($('editPhone').dataset.code)||'+256')+nph;
-me={...me,...upd}; localStorage.setItem('meetchat_me',JSON.stringify(me));
-let li=localUsers.findIndex(u=>u.id===me.id); if(li>=0){localUsers[li]={...localUsers[li],...upd};localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));}
-try{db.ref('meetchat_users/'+me.id).update(upd);}catch(e){}
-closeEditProfile(); renderSettings(); toast('Profile saved');
-if(oldName!==nu) for(let fid in myFriends){try{db.ref('meetchat_toasts/'+fid).push({msg:oldName+' changed name to '+nu,time:Date.now()});}catch(e){}}
-if(upd.pic&&oldPic!==upd.pic) for(let fid in myFriends){try{db.ref('meetchat_toasts/'+fid).push({msg:nu+' changed profile picture',time:Date.now()});}catch(e){}}
-if(oldAbout!==nab) for(let fid in myFriends){try{db.ref('meetchat_toasts/'+fid).push({msg:nu+' changed about',time:Date.now()});}catch(e){}}
+async function saveEditProfile(){
+let nu=$('editUser').value.trim(),ph=$('editPhone').value.trim(),ab=$('editAbout').value.trim();
+if(!nu){toast('Fill username');return}
+let code=me.phone?me.phone.slice(0,4):'+256';
+let nd={...me,username:nu,phone:code+ph,about:ab,pic:editPic||me.pic};
+me=nd;localStorage.setItem('meetchat_me',JSON.stringify(me));
+localUsers=localUsers.map(u=>u.id===me.id?me:u);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));
+try{await db.ref('meetchat_users/'+me.id).set(me)}catch(e){}
+toast('Profile saved');closeEditProfile();renderSettings();renderAll();
 }
-function pickWallpaper(){$('wallFile').click()}
-function saveWallpaper(inp){if(!inp.files[0]) return; compress(inp.files[0],d=>{localStorage.setItem('meetchat_wall',d);$('msgs').style.background='url('+d+') center/cover';toast('Wallpaper saved')})}
-function openBadge(){$('bUser').value=me.username;$('bNumber').value=me.phone||'';$('badgePage').style.display='flex'}
+function openBadge(){$('badgePage').style.display='flex'}
 function closeBadge(){$('badgePage').style.display='none'}
 async function submitBadge(){
-let data={number:$('bNumber').value,email:$('bEmail').value,verify:$('bVerify').value,user:$('bUser').value,trans:$('bTrans').value,why:$('bWhy').value,from:me.id,username:me.username,time:Date.now(),paidTo:'+256759048114',amount:'$3',status:'pending'};
-if(!data.number||!data.email||!data.user){toast('Fill your details');return}
-try{await db.ref('meetchat_badge_requests').push(data);}catch(e){toast('Check internet');return}
-['bNumber','bEmail','bVerify','bUser','bTrans','bWhy'].forEach(id=>$(id).value='');
-closeBadge(); toast('Submitted - Payment to +256759048114');
+let n=$('bNumber').value.trim(),e=$('bEmail').value.trim(),v=$('bVerify').value.trim(),u=$('bUser').value.trim(),t=$('bTrans').value.trim(),w=$('bWhy').value.trim();
+if(!n||!e||!v||!u||!t){toast('Fill all badge fields');return}
+try{await db.ref('meetchat_badge_requests').push({by:me.id,username:u,number:n,email:e,verify:v,trans:t,why:w,time:Date.now(),status:'pending'})}catch(e){}
+toast('Badge request submitted - Admin will check payment');closeBadge();
 }
 function openReport(){$('reportPage').style.display='flex'}
 function closeReport(){$('reportPage').style.display='none'}
 async function submitReport(){
 let t=$('reportText').value.trim(); if(!t){toast('Write your report');return}
-try{await db.ref('meetchat_reports').push({from:me.id,username:me.username,text:t,time:Date.now()});}catch(e){toast('Check internet');return}
-$('reportText').value=''; closeReport(); toast('Report submitted to MeetChat admin');
+try{await db.ref('meetchat_reports').push({by:me.id,username:me.username,text:t,time:Date.now()})}catch(e){}
+$('reportText').value='';toast('Report submitted');closeReport();
 }
-function confirmLogout(){$('logoutPage').style.display='flex'}
+function openLogout(){$('logoutPage').style.display='flex'}
 function closeLogout(){$('logoutPage').style.display='none'}
-function logout(){
-try{db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()});}catch(e){}
-localStorage.removeItem('meetchat_me'); me=null; location.reload();
+async function logout(){
+try{await db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()})}catch(e){}
+me=null;localStorage.removeItem('meetchat_me');
+$('logoutPage').style.display='none';$('main').classList.add('hidden');$('authPage').classList.remove('hidden');showLogin();toast('Logged out');
 }
-function openStatusPrivacy(){
-let html='<div class="modal" id="spPicker" style="display:flex"><div class="modalBox"><h3>Who can see your status</h3><div style="display:flex;gap:8px"><button onclick="setStatusPrivacy(\'everyone\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Everyone</button><button onclick="setStatusPrivacy(\'selected\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Select Friends</button></div><div id="spList" style="margin-top:12px">';
-for(let fid in myFriends){let u=allUsers[fid]; if(!u) continue; let ch=(me.statusPrivacy?.list||[]).includes(fid)?'checked':''; html+='<label style="display:flex;gap:8px;align-items:center;padding:8px 0"><input type="checkbox" value="'+fid+'" '+ch+'> '+esc(u.username)+'</label>';}
-html+='</div><button onclick="closeStatusPrivacy()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:10px">Done</button></div></div>';
-document.body.insertAdjacentHTML('beforeend',html);
-}
-function closeStatusPrivacy(){let el=$('spPicker'); if(el) el.remove()}
-function setStatusPrivacy(mode){
-let list=[]; if(mode==='selected'){document.querySelectorAll('#spList input:checked').forEach(c=>list.push(c.value))}
-me.statusPrivacy={mode,list}; localStorage.setItem('meetchat_me',JSON.stringify(me));
-let li=localUsers.findIndex(u=>u.id===me.id); if(li>=0){localUsers[li].statusPrivacy={mode,list};localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));}
-try{db.ref('meetchat_users/'+me.id).update({statusPrivacy:{mode,list}});}catch(e){}
-toast('Status privacy saved');
+function renderSettings(){
+let box=$('tabSettings'); if(!box) return;
+let u=me||{};
+box.innerHTML='<div style="padding:14px 14px 90px">'
++'<div style="display:flex;gap:12px;align-items:center;padding:10px 0"><img src="'+avatar(u)+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover"><div><b style="font-size:18px">'+esc(u.username||'')+'</b><br><span style="color:var(--sub);font-size:13px">'+esc(u.phone||'')+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(u.about||'')+'</span></div></div>'
++'<div class="setRow" onclick="openEditProfile()"><span>Edit Profile</span><span>›</span></div>'
++'<div class="setRow" onclick="openBadge()"><span>Get Blue Badge - $3</span><span>›</span></div>'
++'<div class="setRow" onclick="openReport()"><span>Report to Admin</span><span>›</span></div>'
++'<div class="setRow" onclick="openLogout()"><span style="color:red">Logout</span><span>›</span></div>'
++'</div>';
+if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');
 }
 </script>
 </body></html>
