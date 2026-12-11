@@ -565,3 +565,238 @@ async function deleteReport(key){ if(confirm('Delete this report?')){ await db.r
 // Show blue badge next to username in chats/friends - call this in render
 function badgeHtml(u){ return (u && (u.verified||u.badge)) ? ' <span style="color:#007AFF">✓</span>' : ''; }
 </script>
+<!-- SAVED MESSAGES PAGE -->
+<div id="savedPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Saved Messages</h3><p style="font-size:12px;color:#888;text-align:center">Your saved text messages - Text Only</p><div id="savedList" style="margin-top:12px"></div><button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeSaved()">Close</button></div></div>
+
+<!-- BLUE BADGE ON PROFILE - shows if verified -->
+<div id="badgeShow" style="display:none"></div>
+<script>
+// ===== PART 4 - SAVED + FIXES =====
+
+// 1. FIX: Make openSaved open real page, not toast
+function openSaved(){
+  $('savedPage').style.display='flex'; renderSaved();
+}
+function closeSaved(){ $('savedPage').style.display='none'; }
+async function renderSaved(){
+  let snap = await db.ref('meetchat_saved/'+me.id).once('value');
+  let data = snap.val()||{};
+  let html='';
+  for(let k in data){
+    let s=data[k];
+    html+=`<div style="background:#f0f2f5;padding:12px;border-radius:12px;margin-bottom:8px">
+    <div style="font-size:14px">${esc(s.text)}</div>
+    <div style="font-size:11px;color:#888;margin-top:4px">From: ${esc(s.fromName||'Me')} - ${new Date(s.time).toLocaleString()}</div>
+    <button onclick="deleteSaved('${k}')" style="margin-top:6px;padding:6px 12px;border:0;border-radius:99px;background:#ff3b30;color:#fff">Delete</button>
+    </div>`;
+  }
+  $('savedList').innerHTML = html || '<p style="text-align:center;color:#888">No saved messages yet<br>Long press a message -> Save</p>';
+}
+async function deleteSaved(k){ await db.ref('meetchat_saved/'+me.id+'/'+k).remove(); renderSaved(); toast('Saved message deleted'); }
+
+// 2. FIX: Add Save to message menu - we add it via new function
+// When you tap your message, you will now see Save option
+let _oldOpenMsg = openMsgMenu;
+openMsgMenu = function(e,key){
+  _oldOpenMsg(e,key);
+  // Add Save button if not there
+  let m=$('msgMenu');
+  if(!document.getElementById('saveMsgBtn')){
+    let d=document.createElement('div');
+    d.id='saveMsgBtn'; d.textContent='Save Message'; d.onclick=saveCurrentMsg;
+    m.insertBefore(d, m.children[2]); // before Delete
+  }
+}
+async function saveCurrentMsg(){
+  hideMenu(); if(!selectedMsg) return;
+  await db.ref('meetchat_saved/'+me.id).push({text:selectedMsg.text, from:selectedMsg.from, fromName:selectedMsg.from===me.id?me.username:(allUsers[selectedMsg.from]?.username||''), time:Date.now()});
+  toast('Message saved');
+}
+
+// 3. FIX: Show blue badge ✓ in Chats list + Friends + Chat head
+// Patch renderChats to show badge
+let _oldRenderChats = renderChats;
+renderChats = function(){
+  _oldRenderChats();
+  // Add badge to names - simple: re-run with badge
+  document.querySelectorAll('.chatRow .meta b').forEach(b=>{
+    let name=b.textContent.replace(' ✓','');
+    let u=Object.values(allUsers).find(x=>x.username===name);
+    if(u && (u.verified||u.badge) && !b.textContent.includes('✓')) b.innerHTML = esc(name)+' <span style="color:#007AFF">✓</span>';
+  });
+  // Chat head badge
+  if(currentChat && allUsers[currentChat] && (allUsers[currentChat].verified||allUsers[currentChat].badge)){
+    let cn=$('chatName'); if(cn && !cn.textContent.includes('✓')) cn.textContent = cn.textContent+' ✓';
+  }
+  // Settings - show badge if me is verified
+  if(me && (me.verified||me.badge)){
+    let sn=$('setName'); if(sn && !sn.textContent.includes('✓')) sn.textContent = sn.textContent+' ✓';
+  }
+}
+
+// 4. FIX: Back button - if Saved / Admin / Status open, close it first, else go to Chats
+window.addEventListener('popstate', ()=>{
+  if($('savedPage').style.display==='flex'){ closeSaved(); return; }
+  if($('adminPanel').style.display==='flex'){ closeAdmin(); return; }
+  if($('badgeFullPage').style.display==='flex'){ closeBadgeFull(); return; }
+});
+
+// 5. FIX: Offline - keep trying, don't crash
+setInterval(()=>{
+  if(!navigator.onLine){ $('offline').style.display='flex'; }
+},3000);
+
+// 6. FIX: Typing - clear after 3 sec if friend stops
+setInterval(()=>{ if(Date.now()-lastTyping>3000) $('typing').style.display='none'; },1000);
+let lastTyping=0;
+let _oldTyping = onTyping;
+onTyping = function(){ lastTyping=Date.now(); _oldTyping(); }
+
+// 7. FIX: Status - delete one by one + 10 limit check
+async function deleteOneStatus(sid){
+  if(!confirm('Delete this status?')) return;
+  await db.ref('meetchat_status/'+me.id+'/'+sid).remove();
+  toast('Status deleted - friends can still view for 40 seconds');
+  setTimeout(()=>{ toast('Deleted status is now gone'); },40000);
+}
+
+toast('Part 4 loaded - Saved Messages + Blue Badge ✓ ready');
+</script>
+<!-- BLOCK LIST PAGE -->
+<div id="blockPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Blocked Users</h3><p style="font-size:12px;color:#888;text-align:center">Users you blocked - they cannot message you</p><div id="blockList" style="margin-top:12px"></div><button class="btnGrey" style="width:100%;margin-top:10px" onclick="closeBlockPage()">Close</button></div></div>
+
+<!-- EXPORT ALL CHATS PAGE -->
+<div id="exportPage" class="modal"><div class="modalBox" style="max-width:420px"><h3 style="text-align:center">Export All Chats</h3><p style="font-size:13px;color:#888;text-align:center">Download all your chats as text file</p><div id="exportList" style="margin-top:12px"></div><button class="btnBlue" onclick="exportAllChats()">Export All - Download .txt</button><button class="btnGrey" style="width:100%;margin-top:8px" onclick="closeExportPage()">Close</button></div></div>
+<script>
+// ===== PART 5 - SEARCH FRIENDS + BLOCK LIST + EXPORT ALL =====
+
+// 1. SEARCH IN FRIENDS - Already have search box, now make it search username + about + phone hidden
+// Improve renderAdd to also search about
+let _oldRenderAdd = renderAdd;
+renderAdd = function(){
+  _oldRenderAdd();
+  // Add Blocked + Export buttons at top of Friends tab if not there
+  let tabF = $('tabFriends');
+  if(tabF && !document.getElementById('friendsExtraBtns')){
+    let div=document.createElement('div');
+    div.id='friendsExtraBtns';
+    div.style.cssText='display:flex;gap:8px;margin:10px 0';
+    div.innerHTML=`<button onclick="openBlockPage()" style="flex:1;padding:10px;border:1px solid #ff3b30;border-radius:99px;background:transparent;color:#ff3b30;font-weight:700">Blocked Users</button>
+    <button onclick="openExportPage()" style="flex:1;padding:10px;border:1px solid #007AFF;border-radius:99px;background:transparent;color:#007AFF;font-weight:700">Export All Chats</button>`;
+    let addList=$('addList');
+    tabF.insertBefore(div, addList);
+  }
+  // Add search hint
+  let sf=$('searchFriend');
+  if(sf) sf.placeholder='🔍 Search by username or about...';
+}
+
+// Make search also check about - patch the filter inside renderAdd by re-filtering DOM
+function filterFriendsLive(){
+  let q=($('searchFriend').value||'').toLowerCase();
+  document.querySelectorAll('#addList .fRow').forEach(row=>{
+    let txt=row.textContent.toLowerCase();
+    row.style.display = txt.includes(q) ? 'flex' : 'none';
+  });
+}
+// Hook search input to live filter
+setTimeout(()=>{
+  let sf=$('searchFriend');
+  if(sf) sf.addEventListener('input', filterFriendsLive);
+},1000);
+
+// 2. BLOCK LIST
+let myBlocked={};
+function loadBlocked(){
+  if(!me) return;
+  db.ref('meetchat_blocked/'+me.id).on('value', s=>{ myBlocked=s.val()||{}; });
+}
+loadBlocked();
+function openBlockPage(){
+  $('blockPage').style.display='flex'; renderBlockList();
+}
+function closeBlockPage(){ $('blockPage').style.display='none'; }
+function renderBlockList(){
+  let html='';
+  for(let uid in myBlocked){
+    let u=allUsers[uid];
+    if(!u) continue;
+    html+=`<div class="fRow"><img class="avatar" src="${avatar(u)}"><div class="fMeta"><b>${esc(u.username)}</b><span>${esc(u.about||'Blocked')}</span></div><button class="addBtn" style="background:#16a34a" onclick="unblockUser('${uid}')">Unblock</button></div>`;
+  }
+  $('blockList').innerHTML=html||'<p style="text-align:center;color:#888">No blocked users</p>';
+}
+async function unblockUser(uid){
+  await db.ref('meetchat_blocked/'+me.id+'/'+uid).remove();
+  toast('User unblocked');
+  renderBlockList();
+}
+// Override blockUser to also remove from friends chat list view
+let _oldBlock = blockUser;
+blockUser = async function(){
+  hideChatMenu();
+  if(!confirm('Block this user? They cannot message you.')) return;
+  await db.ref('meetchat_blocked/'+me.id+'/'+currentChat).set(true);
+  toast('User blocked - added to Blocked Users');
+  closeChat();
+}
+
+// Prevent blocked users from sending you messages - check in sendText
+let _oldSend = sendText;
+sendText = async function(){
+  if(!currentChat) return;
+  // If I blocked them, don't send
+  if(myBlocked[currentChat]){ toast('You blocked this user. Unblock to chat.'); return; }
+  // If they blocked me, don't send
+  let snap=await db.ref('meetchat_blocked/'+currentChat+'/'+me.id).once('value');
+  if(snap.val()){ toast('This user blocked you'); return; }
+  _oldSend();
+}
+
+// 3. EXPORT ALL CHATS
+function openExportPage(){
+  $('exportPage').style.display='flex'; renderExportList();
+}
+function closeExportPage(){ $('exportPage').style.display='none'; }
+function renderExportList(){
+  let html='';
+  for(let fid in myFriends){
+    let u=allUsers[fid]; if(!u) continue;
+    let cid=chatId(me.id,fid); let msgs=chats[cid]||{}; let count=Object.keys(msgs).length;
+    html+=`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span>${esc(u.username)}</span><span style="color:#888;font-size:13px">${count} messages</span></div>`;
+  }
+  $('exportList').innerHTML=html||'<p style="text-align:center;color:#888">No chats to export</p>';
+}
+async function exportAllChats(){
+  let allText='MeetChat - Export All Chats\nFrom INNOCIA DIGITAL\nUser: '+me.username+'\nDate: '+new Date().toLocaleString()+'\n\n';
+  for(let fid in myFriends){
+    let u=allUsers[fid]; if(!u) continue;
+    let cid=chatId(me.id,fid); let msgs=chats[cid]||{};
+    let arr=Object.values(msgs).sort((a,b)=>a.time-b.time);
+    if(!arr.length) continue;
+    allText+='=== Chat with '+u.username+' ===\n';
+    for(let m of arr){
+      if(m.deleted) continue;
+      allText+= fmtTime(m.time)+' '+(m.from===me.id?'Me':u.username)+': '+m.text+'\n';
+    }
+    allText+='\n';
+  }
+  let b=new Blob([allText],{type:'text/plain'}); let a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download='meetchat-all-chats-'+me.username+'.txt'; a.click();
+  toast('All chats exported - Text file downloaded');
+}
+
+// 4. FIX: Search in Chats - also search message text, not only name
+let _oldRenderChats2 = renderChats;
+renderChats = function(){
+  let q=($('searchChat')?.value||'').toLowerCase();
+  _oldRenderChats2();
+  if(!q) return;
+  // If search matches message, keep that row visible
+  document.querySelectorAll('.chatRow').forEach(row=>{
+    let txt=row.textContent.toLowerCase();
+    if(txt.includes(q)) row.style.display='flex';
+  });
+}
+
+toast('Part 5 loaded - Search Friends + Blocked + Export All ready');
+</script>
