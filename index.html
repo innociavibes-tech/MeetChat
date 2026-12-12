@@ -47,7 +47,7 @@ nav svg{width:26px;height:26px}
 <div id="main" class="hidden"><header><b>Meet<span style="color:#25D366">Chat</span></b><span id="myTopName" style="font-size:13px;color:var(--sub)"></span></header>
 <div id="tabChats"></div><div id="tabFriends" class="hidden"></div><div id="tabSettings" class="hidden"></div>
 <nav>
-<button id="navChats" class="active" onclick="showTab('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span></button>
+<button id="navChats" class="active" onclick="showTab('Chats')" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span><span id="totalUnread" style="display:none;position:absolute;top:2px;right:18px;background:#FF2D92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;align-items:center;justify-content:center;padding:0 5px;font-weight:700">0</span></button>
 <button id="navFriends" onclick="showTab('Friends')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M9 10h6"/></svg><span>Friends</span></button>
 <button id="navSet" onclick="showTab('Settings')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm8-3l-1.5-2.5 1-1-2-2-1 1L14 7V4h-4v3L7.5 8.5l-1-1-2 2 1 1L4 13v2l1.5 2.5-1 1 2 2 1-1L10 20v-3h4v3l2.5-1.5 1 1 2-2-1-1L20 15z"/></svg><span>Settings</span></button>
 </nav></div>
