@@ -393,18 +393,8 @@ function openFullPic(s){$('fullPicImg').src=s;$('fullPic').style.display='flex'}
 function closeFullPic(){$('fullPic').style.display='none'}
 window.addEventListener('popstate',()=>{if(curChat){closeChat();return}if(curTab!=='Chats')showTab('Chats')});
 document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideC
-  if(window.visualViewport){
-window.visualViewport.addEventListener('resize',()=>{
-let cv=document.getElementById('chatView');
-if(cv && cv.style.display==='flex'){
-cv.style.height=window.visualViewport.height+'px';
-let ms=document.getElementById('msgs');
-if(ms) ms.scrollTop=ms.scrollHeight;
-}
-});
-  }
 <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)">
-<div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;height:100dvh">
+<div id="chatView" style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:var(--bg);display:none;flex-direction:column;">
 <img id="chatPic" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" onclick="openFullPic(this.src)">
 <div style="flex:1"><b id="chatName"></b><br><small id="chatStatus" style="color:var(--sub)"></small></div>
 <span style="font-size:22px;cursor:pointer" onclick="toggleChatMenu(event)">⋮</span>
