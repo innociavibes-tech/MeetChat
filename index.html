@@ -392,11 +392,9 @@ async function blockUser(){hideChatMenu(); if(!confirm('Block this user?')) retu
 function openFullPic(s){$('fullPicImg').src=s;$('fullPic').style.display='flex'}
 function closeFullPic(){$('fullPic').style.display='none'}
 window.addEventListener('popstate',()=>{if(curChat){closeChat();return}if(curTab!=='Chats')showTab('Chats')});
-document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu()});
-  </script>
-  <div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column">
+document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideC
 <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)">
-<span style="font-size:26px;cursor:pointer" onclick="closeChat()">‹</span>
+<div id="chatView" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;height:100dvh">
 <img id="chatPic" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" onclick="openFullPic(this.src)">
 <div style="flex:1"><b id="chatName"></b><br><small id="chatStatus" style="color:var(--sub)"></small></div>
 <span style="font-size:22px;cursor:pointer" onclick="toggleChatMenu(event)">⋮</span>
