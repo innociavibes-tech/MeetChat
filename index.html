@@ -95,7 +95,6 @@ function esc(s){return (s||'').replace(/</g,'&lt;')}
 function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
 function fmtFull(ts){let d=new Date(ts);return d.toLocaleDateString()+' '+fmt(ts)}
 function avatar(u){
-function avatar(u){
 if(u&&u.pic) return u.pic;
 let letter=(u&&u.username?u.username[0]:'M').toUpperCase();
 let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6','#00C2A8','#FF6B00'];
