@@ -189,6 +189,18 @@ h+='</div></div>';
 }
 h+='</div>';
 box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
+  // TOTAL UNREAD FOR BOTTOM TAB - PINK BADGE
+let totalUnread = 0;
+for(let fid in myFriends){
+let cid2 = chatId(me.id, fid);
+let msgs2 = chats[cid2] || {};
+for(let k in msgs2){ if(msgs2[k].to === me.id && !msgs2[k].seen) totalUnread++; }
+}
+let tb = document.getElementById('totalUnread');
+if(tb){
+if(totalUnread > 0){ tb.style.display='flex'; tb.textContent = totalUnread > 99 ? '99+' : totalUnread; }
+else{ tb.style.display='none'; }
+  }
 renderStatus();
 }
 function renderFriends(){
