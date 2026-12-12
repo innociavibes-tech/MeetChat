@@ -95,5 +95,14 @@ const db=firebase.database();
 let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
 let localUsers=JSON.parse(localStorage.getItem('meetchat_local_users')||'[]');
 let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,curStatusUid=null,curStatusIdx=0,curStatusList=[],curStatusKey=null,statusTimer=null,statusNotify={},chatSearch='',friendSearch='',statusFont='Arial,sans-serif';
-let chatFont=localStorage.getItem('meetchat_chatfont')||'Arial,sans-serif';let chatFontWeight
-  
+let chatFont=localStorage.getItem('meetchat_chatfont')||'Arial,sans-serif';let chatFontWeight='400';let replyTo=null,replyToText='';let touchStartX=0,touchStartY=0;
+function $(id){return document.getElementById(id)}
+function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function esc(s){return (s||'').replace(/</g,'&lt;')}
+function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+function fmtFull(ts){let d=new Date(ts);return d.toLocaleDateString()+' '+fmt(ts)}
+function avatar(u){if(u && u.pic && u.pic.length>10) return u.pic;let letter=(u && u.username ? u.username[0] : 'M').toUpperCase();let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6','#00C2A8','#FF6B00'];let c=colors[letter.charCodeAt(0)%colors.length];let svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="'+c+'"/><text x="100" y="135" font-size="95" font-family="Arial" font-weight="700" fill="white" text-anchor="middle">'+letter+'</text></svg>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
+function setChatFont(v){if(v.indexOf('|')>-1){let p=v.split('|');chatFont=p[0];chatFontWeight=p[1]}else{chatFont=v;chatFontWeight='400'}localStorage.setItem('meetchat_chatfont',chatFont);localStorage.setItem('meetchat_chatfontw',chatFontWeight);renderMsgs();}
+function hasUnseenStatus(uid){let list=statuses[uid]?Object.values(statuses[uid]):[];list=list.filter(s=>Date.now()-s.time<86400000);if(!list.length)return false;return list.some(s=>{let vb=s.viewedBy||[];return !vb.some(v=>{let id=typeof v==='object'?v.id:v;return id===me.id})});}
+function hasAnyStatus(uid){let list=statuses[uid]?Object.values(statuses[uid]):[];list=list.filter(s=>Date.now()-s.time<86400000);return list.length>0;}
+function statusRing(uid){if(hasUnseenStatus(uid))return '#ffcc00';if(hasAnyStatus(uid))return '#666';return 'transparent';}
