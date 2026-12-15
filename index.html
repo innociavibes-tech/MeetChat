@@ -21,9 +21,11 @@ body{background:var(--bg);color:var(--text)}
 .link{text-align:center;margin-top:14px;color:#16a34a;font-weight:600;cursor:pointer;text-decoration:underline}
 .small{font-size:12px;color:var(--sub);text-align:center;margin-top:8px}
 header{position:sticky;top:0;background:var(--bg);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:26px!important}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nav);border-top:1px solid var(--line);z-index:20}
 nav button{flex:1;padding:8px 0;border:0;background:transparent;font-size:12px;color:#8696a0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
 nav button.active{color:#007AFF;font-weight:700}
+nav button span{font-weight:800!important;font-size:13px}
 nav svg{width:26px;height:26px}
 #navChatsBadge{position:absolute;top:2px;right:22%;background:#ff2d92;color:#fff;font-size:10px;min-width:20px;height:20px;border-radius:99px;display:none;align-items:center;justify-content:center;padding:0 5px;font-weight:800}
 #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:99px;z-index:9999;display:none;font-size:14px;max-width:90%;text-align:center}
@@ -36,6 +38,12 @@ nav svg{width:26px;height:26px}
 #tabChats,#tabFriends,#tabSettings{height:calc(100dvh - 112px);height:calc(100svh - 112px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 #tabFriends{padding-bottom:90px}
 #msgs{padding-bottom:10px}
+body.a11y-bold,body.a11y-bold *{font-weight:700!important;letter-spacing:.2px}
+#topMenuPage{position:fixed;inset:0;z-index:900;background:var(--bg);display:none;flex-direction:column;overflow:auto}
+#longPressMenu{position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--bg);border-radius:20px 20px 0 0;padding:16px;display:none;box-shadow:0 -4px 30px rgba(0,0,0,.3)}
+.lpBtn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--card);color:var(--text);font-weight:700;margin:6px 0;text-align:left;font-size:16px}
+.pinBadge{font-size:11px;background:#ffcc00;color:#000;padding:2px 6px;border-radius:99px;font-weight:800;margin-left:6px}
+.lockBadge{font-size:12px;margin-left:6px}
 </style></head><body>
 <div id="toast"></div>
 <div id="splash"><h1>Meet<span>Chat</span></h1><div id="bar"><div id="fill"></div></div><div id="pct">10%</div><div class="small" id="splashMsg">Loading... From INNOCIA DIGITAL</div></div>
@@ -51,7 +59,7 @@ nav svg{width:26px;height:26px}
 <button id="btnSignup" onclick="signup()">Create Account</button>
 <div class="link" onclick="showLogin()">I have account already</div></div>
 <div class="auth hidden" id="loginBox"><h2>Login</h2><label>Username or Phone</label><input id="liUser" placeholder="Username or Phone"><label>Password</label><input id="liPass" type="password" placeholder="Password"><label>Security Answer</label><input id="liA" placeholder="Answer"><button id="btnLogin" onclick="login()">Login</button><div class="link" onclick="showSignup()">Create new account</div></div></div>
-<div id="main" class="hidden"><header><b>Meet<span style="color:#25D366">Chat</span></b><span id="myTopName" style="font-size:13px;color:var(--sub)"></span></header>
+<div id="main" class="hidden"><header style="position:relative"><b style="font-size:26px">Meet<span style="color:#25D366">Chat</span></b><span onclick="openTopMenu()" style="font-size:28px;font-weight:900;letter-spacing:2px;cursor:pointer;position:absolute;left:50%;transform:translateX(-50%)">...</span><span id="myTopName" style="font-size:13px;color:var(--sub)"></span></header>
 <div id="tabChats"></div><div id="tabFriends" class="hidden"></div><div id="tabSettings" class="hidden"></div>
 <nav>
 <button id="navChats" class="active" onclick="showTab('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Chats</span><span id="navChatsBadge">0</span></button>
@@ -67,6 +75,28 @@ nav svg{width:26px;height:26px}
 <div id="chatInputBar"><input id="msgIn" placeholder="Type message..." oninput="onTyping()" style="flex:1;padding:12px;border:0;border-radius:99px;background:var(--card);color:var(--text)"><button onclick="sendText()" style="padding:12px 18px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Send</button></div>
 </div>
 <div id="msgMenu" style="display:none;position:fixed;z-index:999;background:#fff;color:#111;border:1px solid #ddd;border-radius:14px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.25);min-width:200px"><div onclick="doEdit()" style="padding:12px;cursor:pointer;font-weight:600;border-bottom:1px solid #eee">Edit Message</div><div onclick="doCopy()" style="padding:12px;cursor:pointer;font-weight:600;border-bottom:1px solid #eee">Copy Message</div><div onclick="doDelete()" style="padding:12px;cursor:pointer;color:#ff3b30;font-weight:600">Delete Message</div></div>
+<div id="topMenuPage">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)"><span style="font-size:26px;cursor:pointer" onclick="closeTopMenu()">‹</span><b style="font-size:20px">Menu</b></div>
+<div style="padding:14px">
+<div class="setRow" onclick="createGroupChat()"><span>👥 Create Group Chat - up to 80000 users</span><span>›</span></div>
+<div class="setRow" onclick="openSwitchAccount()"><span>🔄 Switch Account - 2 accounts on same phone</span><span>›</span></div>
+<div class="setRow" onclick="openEvents()"><span>📅 Events</span><span>›</span></div>
+<div class="setRow"><span>📶 Data Saver</span><span><input type="checkbox" id="dataSaverTgl" onchange="toggleDataSaver(this.checked)" style="width:22px;height:22px"></span></div>
+<div class="setRow"><span>♿ Accessibility - Bold Letters</span><span><input type="checkbox" id="a11yTgl" onchange="toggleA11y(this.checked)" style="width:22px;height:22px"></span></div>
+<div class="setRow" onclick="openGhostPage()"><span>👻 Ghost Mode</span><span>›</span></div>
+</div>
+<div id="switchBox" style="display:none;padding:14px"></div>
+<div id="eventsBox" style="display:none;padding:14px"></div>
+<div id="ghostBox" style="display:none;padding:14px"></div>
+</div>
+<div id="longPressMenu">
+<b id="lpName" style="font-size:18px"></b>
+<button class="lpBtn" onclick="doPinChat()">📌 Pin / Unpin Chat</button>
+<button class="lpBtn" onclick="doLockChat()">🔒 Lock Chat - Set 3 Code / Letters</button>
+<button class="lpBtn" onclick="doUnlockChat()">🔓 Remove Lock</button>
+<button class="lpBtn" style="color:red" onclick="doDeleteChat()">🗑️ Delete Chat</button>
+<button class="lpBtn" style="text-align:center" onclick="closeLongPress()">Cancel</button>
+</div>
 <div id="statusPage" class="modal"><div class="modalBox"><h3>New Status</h3><textarea id="statusText" placeholder="Write something..." rows="3"></textarea><label style="font-size:12px;color:var(--sub)">Font Style</label><select id="statusFont"><option value="Arial,sans-serif">Normal</option><option value="Arial,sans-serif|700">Bold</option><option value="Georgia,serif">Serif</option><option value="cursive">Fancy</option><option value="monospace">Mono</option></select><div style="display:flex;gap:8px;margin:10px 0"><div onclick="setTheme('#000',this)" style="width:40px;height:40px;border-radius:50%;background:#000;cursor:pointer"></div><div onclick="setTheme('#1e3a8a',this)" style="width:40px;height:40px;border-radius:50%;background:#1e3a8a;cursor:pointer"></div><div onclick="setTheme('#8B0000',this)" style="width:40px;height:40px;border-radius:50%;background:#8B0000;cursor:pointer"></div><div onclick="setTheme('#005c4b',this)" style="width:40px;height:40px;border-radius:50%;background:#005c4b;cursor:pointer"></div><div onclick="setTheme('#6d28d9',this)" style="width:40px;height:40px;border-radius:50%;background:#6d28d9;cursor:pointer"></div></div><button onclick="postStatus()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Post Status</button><button onclick="closeStatusPage()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button></div></div>
 <div id="statusView" style="position:fixed;inset:0;z-index:800;display:none;flex-direction:column;background:#000;color:#fff">
 <div id="svProgress" style="display:flex;gap:4px;padding:10px 10px 0"></div>
@@ -83,442 +113,3 @@ nav svg{width:26px;height:26px}
 <div id="badgePage" class="modal"><div class="modalBox"><h3 style="text-align:center">Welcome to INNOCIA DIGITAL</h3><p style="text-align:center;margin:8px 0">Get blue badge on <b>$3</b><br>Safe Transaction<br>Pay to: <b style="color:#16a34a">+256759048114</b></p><input id="bNumber" placeholder="Your number"><input id="bEmail" placeholder="Your email address"><input id="bVerify" placeholder="Your number to be verified"><input id="bUser" placeholder="Your username"><input id="bTrans" placeholder="Your number used for transaction"><input id="bWhy" placeholder="Why do you want blue badge"><button onclick="submitBadge()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700;margin-top:10px">Submit</button><button onclick="closeBadge()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button></div></div>
 <div id="reportPage" class="modal"><div class="modalBox"><h3>Report to MeetChat Admin</h3><textarea id="reportText" placeholder="Write your report..." rows="5"></textarea><button onclick="submitReport()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700;margin-top:10px">Submit Report</button><button onclick="closeReport()" style="width:100%;padding:12px;border:0;border-radius:99px;background:#eee;margin-top:8px">Cancel</button></div></div>
 <div id="logoutPage" class="modal"><div class="modalBox" style="text-align:center"><h3>Are you sure to log out?</h3><div style="display:flex;gap:8px;margin-top:14px"><button onclick="closeLogout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#eee">Cancel</button><button onclick="logout()" style="flex:1;padding:12px;border:0;border-radius:99px;background:#ff3b30;color:#fff;font-weight:700">Yes, Logout</button></div></div></div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script>
-let pct=10;let siv=setInterval(()=>{pct+=10;if(pct>=100){pct=100;clearInterval(siv);setTimeout(()=>{let s=document.getElementById('splash');if(s)s.style.display='none';if(typeof checkAuth==='function')checkAuth();},300)}let f=document.getElementById('fill');if(f)f.style.width=pct+'%';let p=document.getElementById('pct');if(p)p.textContent=pct+'%';},120);
-window.addEventListener('online',()=>{let o=document.getElementById('offline');if(o)o.style.display='none'});
-window.addEventListener('offline',()=>{let o=document.getElementById('offline');if(o)o.style.display='flex'});
-const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:234a3dbf59aac4874ce3e0"};
-try{firebase.initializeApp(firebaseConfig)}catch(e){}
-const db=firebase.database();
-let me=JSON.parse(localStorage.getItem('meetchat_me')||'null');
-let localUsers=JSON.parse(localStorage.getItem('meetchat_local_users')||'[]');
-let allUsers={},myFriends={},reqIn={},reqOut={},chats={},statuses={},blocked={},typingData={},curChat=null,curMsgKey=null,curMsg=null,curTheme='#000',curStatus=null,curStatusUid=null,curStatusIdx=0,curStatusList=[],curStatusKey=null,statusTimer=null,statusNotify={},chatSearch='',friendSearch='',statusFont='Arial,sans-serif';
-let chatFont=localStorage.getItem('meetchat_chatfont')||'Arial,sans-serif';let chatFontWeight='400';let replyTo=null,replyToText='';let touchStartX=0,touchStartY=0;
-function $(id){return document.getElementById(id)}
-function toast(m){let t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
-function esc(s){return (s||'').replace(/</g,'&lt;')}
-function fmt(ts){let d=new Date(ts);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
-function fmtFull(ts){let d=new Date(ts);return d.toLocaleDateString()+' '+fmt(ts)}
-function avatar(u){if(u && u.pic && u.pic.length>10) return u.pic;let letter=(u && u.username ? u.username[0] : 'M').toUpperCase();let colors=['#25D366','#007AFF','#FF9500','#AF52DE','#FF2D55','#5856D6','#00C2A8','#FF6B00'];let c=colors[letter.charCodeAt(0)%colors.length];let svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="'+c+'"/><text x="100" y="135" font-size="95" font-family="Arial" font-weight="700" fill="white" text-anchor="middle">'+letter+'</text></svg>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
-function setChatFont(v){if(v.indexOf('|')>-1){let p=v.split('|');chatFont=p[0];chatFontWeight=p[1]}else{chatFont=v;chatFontWeight='400'}localStorage.setItem('meetchat_chatfont',chatFont);localStorage.setItem('meetchat_chatfontw',chatFontWeight);renderMsgs();}
-function hasUnseenStatus(uid){let list=statuses[uid]?Object.values(statuses[uid]):[];list=list.filter(s=>Date.now()-s.time<86400000);if(!list.length)return false;return list.some(s=>{let vb=s.viewedBy||[];return !vb.some(v=>{let id=typeof v==='object'?v.id:v;return id===me.id})});}
-function hasAnyStatus(uid){let list=statuses[uid]?Object.values(statuses[uid]):[];list=list.filter(s=>Date.now()-s.time<86400000);return list.length>0;}
-function statusRing(uid){if(hasUnseenStatus(uid))return '#ffcc00';if(hasAnyStatus(uid))return '#666';return 'transparent';}
-function compress(f,cb){let r=new FileReader();r.onload=e=>{let img=new Image();img.onload=()=>{let c=document.createElement('canvas');let m=img.width>img.height?img.width:img.height;let s=m>300?300/m:1;c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.75))};img.src=e.target.result};r.readAsDataURL(f)}
-let picData='';
-function previewPic(inp){if(inp.files[0])compress(inp.files[0],d=>{picData=d;$('suPicPreview').src=d})}
-async function checkAuth(){
-if(me){if(!me.id){showLogin();return}
-try{let sn=await db.ref('meetchat_users/'+me.id).once('value');if(sn.exists()){me=sn.val();localStorage.setItem('meetchat_me',JSON.stringify(me))}}catch(e){}
-$('authPage').classList.add('hidden');$('main').classList.remove('hidden');showTab('Chats');listenAll();
-}else{showSignup()}
-}
-function showSignup(){$('authPage').classList.remove('hidden');$('main').classList.add('hidden');$('signupBox').classList.remove('hidden');$('loginBox').classList.add('hidden')}
-function showLogin(){$('authPage').classList.remove('hidden');$('main').classList.add('hidden');$('signupBox').classList.add('hidden');$('loginBox').classList.remove('hidden')}
-async function signup(){
-let ph=$('suPhone').value.trim(),u=$('suUser').value.trim(),p=$('suPass').value,q=$('suQ').value,a=$('suA').value.trim(),code=$('suCode').value;
-if(ph.length!==9){toast('Phone must be 9 digits');return}
-if(!u||!p||!a){toast('Fill all fields');return}
-if(!picData){toast('Choose profile picture');return}
-$('btnSignup').disabled=true;$('btnSignup').textContent='Creating...';
-try{
-let all=await db.ref('meetchat_users').once('value');let users=all.val()||{};
-for(let k in users){if(users[k].username&&users[k].username.toLowerCase()===u.toLowerCase()){toast('Username taken');$('btnSignup').disabled=false;$('btnSignup').textContent='Create Account';return}}
-let id='u'+Date.now();
-let data={id,phone:code+ph,username:u,password:p,secQ:q,secA:a,pic:picData,about:'Hi, I am on MeetChat',online:true,lastSeen:Date.now(),created:Date.now()};
-await db.ref('meetchat_users/'+id).set(data);
-me=data;localStorage.setItem('meetchat_me',JSON.stringify(me));
-toast('Welcome '+u);$('authPage').classList.add('hidden');$('main').classList.remove('hidden');showTab('Chats');listenAll();
-}catch(e){toast('Signup failed - check internet');$('btnSignup').disabled=false;$('btnSignup').textContent='Create Account'}
-}
-async function login(){
-let user=$('liUser').value.trim(),p=$('liPass').value,a=$('liA').value.trim();
-if(!user||!p||!a){toast('Fill all');return}
-$('btnLogin').disabled=true;$('btnLogin').textContent='Checking...';
-try{
-let all=await db.ref('meetchat_users').once('value');let users=all.val()||{};let found=null;
-for(let k in users){let u=users[k];if((u.username===user||u.phone===user||u.phone==='+' + user||u.phone.slice(3)===user)&&u.password===p&&u.secA&&u.secA.toLowerCase()===a.toLowerCase()){found=u;break}}
-if(!found){toast('Wrong details');$('btnLogin').disabled=false;$('btnLogin').textContent='Login';return}
-me=found;localStorage.setItem('meetchat_me',JSON.stringify(me));
-await db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()});
-$('authPage').classList.add('hidden');$('main').classList.remove('hidden');showTab('Chats');listenAll();
-}catch(e){toast('Login failed');$('btnLogin').disabled=false;$('btnLogin').textContent='Login'}
-}
-function chatId(a,b){return a<b?a+'_'+b:b+'_'+a}
-function keepFocus(id){let el=$(id);if(el){let v=el.value;setTimeout(()=>{let n=$(id);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)}}
-let curTab='Chats';
-function showTab(t){
-curTab=t;
-$('tabChats').classList.toggle('hidden',t!=='Chats');
-$('tabFriends').classList.toggle('hidden',t!=='Friends');
-$('tabSettings').classList.toggle('hidden',t!=='Settings');
-$('navChats').classList.toggle('active',t==='Chats');
-$('navFriends').classList.toggle('active',t==='Friends');
-$('navSet').classList.toggle('active',t==='Settings');
-if(t==='Chats')renderChats();
-if(t==='Friends')renderFriends();
-if(t==='Settings')renderSettings();
-}
-function renderAll(){renderChats();renderFriends();renderSettings()}
-function listenAll(){
-db.ref('meetchat_users').on('value',s=>{allUsers=s.val()||{};renderAll()});
-db.ref('meetchat_friends/'+me.id).on('value',s=>{myFriends=s.val()||{};renderAll()});
-db.ref('meetchat_requests/'+me.id).on('value',s=>{reqIn=s.val()||{};renderAll()});
-db.ref('meetchat_requests_out/'+me.id).on('value',s=>{reqOut=s.val()||{};renderAll()});
-db.ref('meetchat_status').on('value',s=>{statuses=s.val()||{};renderAll()});
-db.ref('meetchat_blocked/'+me.id).on('value',s=>{blocked=s.val()||{}});
-db.ref('meetchat_status_notify/'+me.id).on('value',s=>{statusNotify=s.val()||{}});
-db.ref('meetchat_chats').on('value',s=>{chats=s.val()||{};renderAll();if(curChat)renderMsgs()});
-db.ref('meetchat_typing').on('value',s=>{typingData=s.val()||{};updateTypingHeader()});
-setInterval(()=>{if(me)db.ref('meetchat_users/'+me.id).update({online:true,lastSeen:Date.now()})},30000);
-}
-function updateTotalBadge(n){let b=$('navChatsBadge');if(!b)return;b.style.display=n>0?'flex':'none';b.textContent=n}
-function hasStatus(uid){
-let list=statuses[uid]?Object.values(statuses[uid]).filter(s=>Date.now()-s.time<86400000):[];
-if(!list.length)return {has:false,seen:true};
-let seen=list.every(s=>{let vb=s.viewedBy||[];return vb.some(v=>(typeof v==='object'?v.id:v)===me.id)});
-return {has:true,seen};
-}
-function renderChats(){
-let box=$('tabChats');if(!box) return;
-let items=[];let totalUnread=0;
-let fids=new Set(Object.keys(myFriends));
-for(let cid in chats){let parts=cid.split('_');let other=parts.includes(me.id)?(parts[0]===me.id?parts[1]:parts[0]):null;if(other&&other!==me.id) fids.add(other);}
-for(let fid of fids){
-let u=allUsers[fid];if(!u) continue;
-let cid=chatId(me.id,fid),msgs=chats[cid]||{};
-let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
-let last=arr[arr.length-1];
-let unread=arr.filter(m=>String(m.to)===String(me.id)&&!m.seen&&!m.deleted).length;
-totalUnread+=unread;
-if(!myFriends[fid]&&!last&&!unread) continue;
-items.push({fid,u,last,unread,time:last?last.time:0});
-}
-items.sort((a,b)=>b.time-a.time);
-updateTotalBadge(totalUnread);
-if(chatSearch) items=items.filter(it=>it.u.username.toLowerCase().includes(chatSearch.toLowerCase()));
-let h='<div style="padding:10px 14px"><input id="searchChat" placeholder="Search chats..." value="'+esc(chatSearch)+'" oninput="chatSearch=this.value;renderChats();keepFocus(\'searchChat\')" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text)"></div>';
-h+='<div style="padding:0 14px;font-size:18px;font-weight:700">Chats</div>';
-h+='<div id="statusRow" style="display:flex;gap:14px;overflow-x:auto;padding:12px 14px"></div>';
-let reqIds=Object.keys(reqIn);
-if(reqIds.length){
-h+='<div style="margin:6px 14px;padding:12px;background:#e7f6ff;border-radius:12px"><b style="color:#007AFF">Friend Requests - '+reqIds.length+'</b>';
-for(let from of reqIds){let ru=allUsers[from];if(!ru) continue;h+='<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img src="'+avatar(ru)+'" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(ru.username)+'</b><br><span style="font-size:12px;color:var(--sub)">wants to chat with you</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 16px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button></div>';}
-h+='</div>';
-}
-h+='<div style="padding:6px 0 90px">';
-for(let it of items){
-let hide=it.u.privacy&&it.u.privacy.hideOnline||it.u.privacy&&it.u.privacy.ghost;
-let dot=it.u.online&&!hide?'<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>':'';
-let lastText=it.last?esc(it.last.text||''):esc(it.u.about||'');
-let st=hasStatus(it.fid);
-let ring=st.has?(st.seen?'#666':'#ffcc00'):'transparent';
-let picClick=st.has?'onclick="event.stopPropagation();viewStatus(\''+it.fid+'\',0)"':'onclick="event.stopPropagation();openFullPic(\''+avatar(it.u)+'\')"';
-h+='<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\''+it.fid+'\')">';
-h+='<div style="position:relative"><div style="width:58px;height:58px;border-radius:50%;padding:3px;background:'+ring+'"><img src="'+avatar(it.u)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg)" '+picClick+'></div>'+dot+'</div>';
-h+='<div style="flex:1;min-width:0"><b>'+esc(it.u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+lastText+'</span></div>';
-h+='<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">'+(it.last?fmt(it.last.time):'')+'</div>';
-if(it.unread) h+='<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">'+it.unread+'</div>';
-h+='</div></div>';
-}
-h+='</div>';
-box.innerHTML=h||'<p style="text-align:center;color:#888">No chats yet</p>';
-renderStatus();
-  }
-  function renderFriends(){
-let box=$('tabFriends');if(!box) return;
-let h='<div style="padding:14px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px;cursor:pointer" onclick="showTab(\'Chats\')">‹</span><h2 style="flex:1;text-align:center">Add Chat</h2><span style="width:24px"></span></div>';
-h+='<input id="searchFriend" placeholder="Search by username..." value="'+esc(friendSearch)+'" oninput="friendSearch=this.value;renderFriends();keepFocus(\'searchFriend\')" style="width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:10px 0"><div id="fList"></div></div>';
-box.innerHTML=h;
-let list=$('fList');let html='';
-let q=(friendSearch||'').toLowerCase();
-for(let from in reqIn){let u=allUsers[from];if(!u) continue;if(q&&!u.username.toLowerCase().includes(q)) continue;html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div style="flex:1" onclick="openChat(\''+from+'\')"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">'+esc(u.about||'')+'</span></div><button onclick="acceptReq(\''+from+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Accept</button></div>';}
-for(let uid in myFriends){let u=allUsers[uid];if(!u) continue;if(q&&!u.username.toLowerCase().includes(q)) continue;html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div style="flex:1" onclick="openChat(\''+uid+'\')"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div><button onclick="openChat(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Chat</button></div>';}
-for(let uid in allUsers){if(uid===me.id||myFriends[uid]||reqIn[uid]) continue;let u=allUsers[uid];if(q&&!u.username.toLowerCase().includes(q)) continue;let btn=reqOut[uid]?'<button style="padding:8px 14px;border:0;border-radius:99px;background:#ccc">Requested</button>':'<button onclick="sendReq(\''+uid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Add Chat</button>';html+='<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><img src="'+avatar(u)+'" style="width:54px;height:54px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div style="flex:1" onclick="openChat(\''+uid+'\')"><b>'+esc(u.username)+'</b><br><span style="font-size:13px;color:var(--sub)">@'+esc(u.username)+' • '+esc(u.about||'')+'</span></div>'+btn+'</div>';}
-list.innerHTML=html||'<p style="text-align:center;color:#888">No users yet</p>';
-}
-async function sendReq(uid){await db.ref('meetchat_requests/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests_out/'+me.id+'/'+uid).set({time:Date.now()});toast('Request sent');}
-async function acceptReq(uid){await db.ref('meetchat_friends/'+me.id+'/'+uid).set({time:Date.now()});await db.ref('meetchat_friends/'+uid+'/'+me.id).set({time:Date.now()});await db.ref('meetchat_requests/'+me.id+'/'+uid).remove();await db.ref('meetchat_requests_out/'+uid+'/'+me.id).remove();toast('Friends now - chat in Chats tab');showTab('Chats');}
-function renderStatus(){
-let row=$('statusRow'); if(!row) return;
-let my=statuses[me.id]?Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000):[];
-let h='<div style="flex:0 0 62px;text-align:center;cursor:pointer" onclick="viewOwnStatus()">';
-h+='<div style="width:60px;height:60px;border-radius:50%;padding:3px;background:'+(my.length?'#ffcc00':'#ddd')+';position:relative">';
-h+='<img src="'+avatar(me)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg)">';
-h+='<div style="position:absolute;right:0;bottom:0;width:20px;height:20px;background:#007AFF;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:2px solid var(--bg)">+</div></div>';
-h+='<span style="font-size:11px">My Status</span></div>';
-for(let uid in statuses){
-if(uid===me.id) continue;
-let u=allUsers[uid]; if(!u||!myFriends[uid]) continue;
-if(u.statusPrivacy&&u.statusPrivacy.mode==='selected'&&!(u.statusPrivacy.list||[]).includes(me.id)) continue;
-let list=Object.values(statuses[uid]).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
-if(!list.length) continue;
-let seen=list.every(s=>{let vb=s.viewedBy||[]; return vb.some(v=>(typeof v==='object'?v.id:v)===me.id);});
-h+='<div style="flex:0 0 62px;text-align:center;cursor:pointer" onclick="viewStatus(\''+uid+'\',0)">';
-h+='<div style="width:60px;height:60px;border-radius:50%;padding:3px;background:'+(seen?'#666':'#ffcc00')+'">';
-h+='<img src="'+avatar(u)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg)"></div>';
-h+='<span style="font-size:11px">'+esc(u.username)+'</span></div>';
-}
-row.innerHTML=h;
-}
-function viewOwnStatus(){
-let my=statuses[me.id]?Object.values(statuses[me.id]).filter(s=>Date.now()-s.time<86400000):[];
-if(my.length===0){openStatusPage();return}
-viewStatus(me.id,0);
-}
-function openStatusPage(){$('statusPage').style.display='flex'}
-function closeStatusPage(){$('statusPage').style.display='none'}
-function setTheme(c,el){curTheme=c;document.querySelectorAll('#statusPage div[onclick^="setTheme"]').forEach(d=>d.style.border='none');el.style.border='2px solid #25D366'}
-function getStatusFont(){
-let v=$('statusFont')?$('statusFont').value:'Arial,sans-serif';
-if(v.indexOf('|')>-1){let p=v.split('|');return {family:p[0],weight:p[1]}}
-return {family:v,weight:'400'};
-}
-async function postStatus(){
-let txt=$('statusText').value.trim();
-if(!txt){toast('Write something');return}
-let all=statuses[me.id]||{};
-let count=Object.values(all).filter(s=>Date.now()-s.time<86400000).length;
-if(count>=6){toast('Max 6 statuses - delete one first');return}
-let f=getStatusFont();
-await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:txt,theme:curTheme,font:f.family,weight:f.weight,time:Date.now(),viewedBy:[],viewedCount:0});
-$('statusText').value='';closeStatusPage();toast('Status posted');
-}
-function buildProgress(){
-let p=$('svProgress');if(!p) return;
-let h='';
-for(let i=0;i<curStatusList.length;i++){
-let fill=i<curStatusIdx?'100%':i===curStatusIdx?'0%':'0%';
-h+='<div style="flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:99px;overflow:hidden"><div id="svBar'+i+'" style="height:100%;width:'+fill+';background:#fff"></div></div>';
-}
-p.innerHTML=h;
-}
-function startStatusTimer(){
-clearInterval(statusTimer);
-let start=Date.now();let dur=5000;
-statusTimer=setInterval(()=>{
-let el=$('svBar'+curStatusIdx);if(el){el.style.width=Math.min(100,((Date.now()-start)/dur)*100)+'%'}
-if(Date.now()-start>=dur){clearInterval(statusTimer);nextStatus();}
-},100);
-}
-function nextStatus(){
-if(curStatusIdx<curStatusList.length-1){showStatusAt(curStatusUid,curStatusIdx+1);}
-else{closeStatusView();}
-}
-function prevStatus(){
-if(curStatusIdx>0){showStatusAt(curStatusUid,curStatusIdx-1);}
-else{closeStatusView();}
-}
-function showStatusAt(uid,idx){
-curStatusUid=uid;curStatusIdx=idx;
-let list=curStatusList;let s=list[idx];if(!s) return;
-curStatus=s;curStatusKey=s._k;
-let u=allUsers[uid]||me;
-$('svName').textContent=u.username;
-$('svPic').src=avatar(u);
-$('svTime').textContent=fmtFull(s.time);
-let el=$('svText');el.textContent=s.text||'';el.style.background=s.theme||'#000';
-el.style.fontFamily=s.font||'Arial,sans-serif';el.style.fontWeight=s.weight||'400';
-buildProgress();startStatusTimer();
-let isOwn=uid===me.id;
-$('svViewsBar').style.display=isOwn?'block':'none';
-$('svOwnBtns').style.display=isOwn?'flex':'none';
-$('svReplyBar').style.display=isOwn?'none':'flex';
-$('deleteStatusRow').style.display=isOwn?'block':'none';
-$('notifyRow').textContent=statusNotify[uid]?'Mute notifications':'Get notifications';
-if(isOwn){updateViewsUI(s);}
-else{
-let vb=s.viewedBy||[];
-let already=vb.some(v=>(typeof v==='object'?v.id:v)===me.id);
-if(!already){let nb=[...vb,{id:me.id,name:me.username,time:Date.now()}];db.ref('meetchat_status/'+uid+'/'+s._k).update({viewedBy:nb,viewedCount:nb.length});}
-}
-$('statusView').style.display='flex';
-$('statusMenu').style.display='none';
-$('svViewsList').style.display='none';
-}
-function viewStatus(uid,idx){
-let raw=statuses[uid]||{};
-let list=Object.entries(raw).map(([k,v])=>({...v,_k:k})).filter(s=>Date.now()-s.time<86400000).sort((a,b)=>a.time-b.time);
-if(!list.length) return;
-curStatusList=list;
-showStatusAt(uid,idx||0);
-}
-function updateViewsUI(s){
-let vb=s.viewedBy||[];
-$('svViewsCount').textContent=vb.length;
-let list=$('svViewsList');
-let h=vb.length?'<b style="color:#fff">Viewed by:</b>':'<span style="color:#ccc">No views yet</span>';
-for(let v of vb){
-let name=typeof v==='object'?v.name:(allUsers[v]?.username||v);
-let t=typeof v==='object'?fmtFull(v.time):'';
-let uu=allUsers[typeof v==='object'?v.id:v];
-h+='<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.2)"><img src="'+avatar(uu||{username:name})+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover"><div><b style="color:#fff">'+esc(name)+'</b><br><span style="font-size:12px;color:#ccc">'+t+'</span></div></div>';
-}
-list.innerHTML=h;
-}
-function toggleViewsList(){let l=$('svViewsList');l.style.display=l.style.display==='none'?'block':'none';if(l.style.display==='block'&&curStatus) updateViewsUI(curStatus);}
-function closeStatusView(){clearInterval(statusTimer);$('statusView').style.display='none';curStatus=null;}
-function toggleStatusMenu(e){e.stopPropagation();let m=$('statusMenu');m.style.display=m.style.display==='block'?'none':'block';}
-function toggleStatusNotify(){
-if(!curStatusUid||curStatusUid===me.id){toast('This is your status');return}
-let cur=!!statusNotify[curStatusUid];
-if(cur){db.ref('meetchat_status_notify/'+me.id+'/'+curStatusUid).remove();toast('Notifications off');}
-else{db.ref('meetchat_status_notify/'+me.id+'/'+curStatusUid).set({time:Date.now()});toast('You will get notifications');}
-$('statusMenu').style.display='none';
-}
-async function repostStatus(){
-if(!curStatus) return;
-let all=statuses[me.id]||{};let c=Object.values(all).filter(s=>Date.now()-s.time<86400000).length;
-if(c>=6){toast('Max 6 - delete one first');return}
-await db.ref('meetchat_status/'+me.id+'/s'+Date.now()).set({text:curStatus.text||'',theme:curStatus.theme,font:curStatus.font,weight:curStatus.weight,time:Date.now(),viewedBy:[],viewedCount:0});
-closeStatusView();toast('Reposted to yours');
-}
-async function deleteCurStatus(){
-if(!curStatus||curStatusUid!==me.id){toast('Only your status');return}
-if(!confirm('Delete this status?')) return;
-await db.ref('meetchat_status/'+me.id+'/'+curStatusKey).remove();
-toast('Deleted');closeStatusView();
-}
-async function sendStatusReply(){
-let t=$('svReplyIn').value.trim();if(!t||!curStatusUid) return;
-await db.ref('meetchat_chats/'+chatId(me.id,curStatusUid)).push({from:me.id,to:curStatusUid,text:'Reply to status: '+t,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight});
-$('svReplyIn').value='';toast('Reply sent');
-}
-async function sendStatusReaction(emo){
-if(!curStatusUid) return;
-await db.ref('meetchat_chats/'+chatId(me.id,curStatusUid)).push({from:me.id,to:curStatusUid,text:emo,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight});
-toast(emo+' sent');
-  }
-async function openChat(fid){
-if(blocked[fid]){toast('You blocked this user');return}
-curChat=fid;let u=allUsers[fid];if(!u) return;
-$('tabChats').classList.add('hidden');$('tabFriends').classList.add('hidden');$('tabSettings').classList.add('hidden');
-document.querySelector('nav').style.display='none';document.querySelector('header').style.display='none';
-let cv=$('chatView');cv.style.display='flex';cv.style.height='100dvh';
-$('chatPic').src=avatar(u);$('chatName').textContent=u.username;
-$('chatStatus').textContent=u.online?'Online':'last seen '+fmt(u.lastSeen||Date.now());
-if($('chatFont'))$('chatFont').value=chatFontWeight==='700'?chatFont+'|700':chatFont;
-renderMsgs();
-let cid=chatId(me.id,fid),msgs=chats[cid]||{};
-for(let k in msgs){if(String(msgs[k].to)===String(me.id)&&!msgs[k].seen) db.ref('meetchat_chats/'+cid+'/'+k).update({seen:true})}
-try{history.pushState({},'','#chat')}catch(e){}
-}
-function closeChat(){curChat=null;replyTo=null;let rb=$('replyBar');if(rb)rb.style.display='none';$('chatView').style.display='none';document.querySelector('nav').style.display='flex';document.querySelector('header').style.display='flex';showTab('Chats');}
-function updateTypingHeader(){
-let t=$('chatTyping');if(!t||!curChat) return;
-let cid=chatId(me.id,curChat);
-let isTyping=typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000;
-t.style.display=isTyping?'block':'none';
-let s=$('chatStatus');if(s) s.style.display=isTyping?'none':'block';
-}
-function setChatFont(v){
-if(v.indexOf('|')>-1){let p=v.split('|');chatFont=p[0];chatFontWeight=p[1]}else{chatFont=v;chatFontWeight='400'}
-localStorage.setItem('meetchat_chatfont',chatFont);
-localStorage.setItem('meetchat_chatfontw',chatFontWeight);
-renderMsgs();
-}
-function cancelReply(){replyTo=null;replyToText='';let rb=$('replyBar');if(rb)rb.style.display='none'}
-function doReply(key){
-let cid=chatId(me.id,curChat);let m=chats[cid]&&chats[cid][key];if(!m)return;
-replyTo=key;replyToText=m.text||'';
-let rb=$('replyBar');if(rb){rb.style.display='flex';$('replyText').textContent='Replying to: '+replyToText}
-$('msgIn').focus();
-}
-function renderMsgs(){
-if(!curChat) return;
-let cid=chatId(me.id,curChat),msgs=chats[cid]||{};
-let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
-let h='';
-for(let m of arr){
-if(m.deleted){
-if(m.from===me.id) continue;
-if(m.deletedTime&&Date.now()-m.deletedTime>3600000) continue;
-let al=m.from===me.id?'align-self:flex-end':'align-self:flex-start';
-h+='<div style="max-width:80%;padding:8px 10px;border-radius:14px;background:#333;color:#aaa;'+al+';font-style:italic;font-size:13px">This message was deleted</div>';
-continue;
-}
-let isMe=m.from===me.id;
-let tick=isMe?(m.seen?'<span style="color:#53bdeb">✔✔</span>':'<span style="color:#8696a0">✔</span>'):'';
-let bg=isMe?'#00008B':'#8B0000';
-let al=isMe?'align-self:flex-end':'align-self:flex-start';
-let tail=isMe?'border-bottom-right-radius:4px':'border-bottom-left-radius:4px';
-let ff=m.font||chatFont;let fw=m.fontWeight||'400';
-let replyHtml=m.replyToText?'<div style="border-left:3px solid rgba(255,255,255,.6);padding-left:8px;margin-bottom:6px;font-size:12px;opacity:.8">'+esc(m.replyToText)+'</div>':'';
-let edited=m.edited?'<span style="font-size:10px;opacity:.7"> (edited)</span>':'';
-h+='<div data-key="'+m._k+'" onmousedown="touchStartX=event.clientX;touchStartY=event.clientY" ontouchstart="touchStartX=event.touches[0].clientX;touchStartY=event.touches[0].clientY" onmouseup="if(Math.abs(touchStartX-event.clientX)>60&&touchStartX-event.clientX>0){doReply(\''+m._k+'\')}" ontouchend="if(Math.abs(touchStartX-event.changedTouches[0].clientX)>60&&touchStartX-event.changedTouches[0].clientX>0){doReply(\''+m._k+'\')}" onclick="openMsgMenu(event,\''+m._k+'\')" style="max-width:80%;padding:8px 10px 6px;border-radius:16px;'+tail+';box-shadow:0 1px 2px rgba(0,0,0,.35);background:'+bg+';color:#fff;'+al+';cursor:pointer;word-break:break-word;position:relative"><div style="font-family:'+ff+';font-weight:'+fw+';font-size:15px;line-height:1.4">'+replyHtml+esc(m.text||'')+edited+'</div><div style="font-size:11px;text-align:right;margin-top:2px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div><div style="font-size:11px;color:var(--sub);'+al+';margin-top:-4px">'+fmt(m.time)+'</div>';
-}
-$('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi</p>';
-$('msgs').scrollTop=$('msgs').scrollHeight;
-updateTypingHeader();
-}
-function onTyping(){if(!curChat) return;db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
-async function sendText(){
-let inp=$('msgIn');let txt=inp.value.trim();if(!txt||!curChat) return;
-if(blocked[curChat]){toast('You blocked this user');return}
-let cid=chatId(me.id,curChat);
-let tmp='tmp'+Date.now();
-if(!chats[cid]) chats[cid]={};
-chats[cid][tmp]={from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:replyToText||''};
-inp.value='';let rt=replyToText;cancelReply();renderMsgs();
-try{await db.ref('meetchat_chats/'+cid).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:rt});delete chats[cid][tmp];}
-catch(e){toast('Send failed');}
-db.ref('meetchat_typing/'+cid+'/'+me.id).remove();
-}
-function openMsgMenu(e,key){e.preventDefault();curMsgKey=key;curMsg=chats[chatId(me.id,curChat)][key];let m=$('msgMenu');m.style.display='block';m.style.left=Math.min((e.clientX||100),window.innerWidth-220)+'px';m.style.top=(e.clientY||100)+'px';}
-function hideMenu(){$('msgMenu').style.display='none'}
-async function doEdit(){hideMenu();if(!curMsg||curMsg.from!==me.id){toast('Only your message');return}let nt=prompt('Edit message',curMsg.text);if(nt===null) return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({text:nt,edited:true});toast('Edited');}
-async function doCopy(){hideMenu();if(!curMsg) return;try{await navigator.clipboard.writeText(curMsg.text||'');toast('Copied')}catch(e){toast('Copy failed')}}
-async function doDelete(){hideMenu();if(!curMsg) return;if(!confirm('Delete this message? It will disappear for the other person after 1 hour.'))return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({deleted:true,deletedTime:Date.now()});toast('Deleted');}
-function toggleChatMenu(e){e.stopPropagation();let m=$('chatMenu');m.style.display=m.style.display==='block'?'none':'block'}
-function hideChatMenu(){$('chatMenu').style.display='none'}
-async function clearChat(){hideChatMenu();if(!confirm('Clear chat?')) return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)).remove();toast('Chat cleared')}
-async function exportChat(){hideChatMenu();let msgs=chats[chatId(me.id,curChat)]||{};let txt=Object.values(msgs).map(m=>fmt(m.time)+' '+(m.from===me.id?'Me':allUsers[m.from]?.username||'')+': '+m.text).join('\n');let b=new Blob([txt],{type:'text/plain'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='meetchat-chat.txt';a.click();toast('Exported');}
-async function blockUser(){hideChatMenu();if(!confirm('Block this user?')) return;await db.ref('meetchat_blocked/'+me.id+'/'+curChat).set(true);toast('Blocked');closeChat()}
-  let fullPicOpen=false;
-function openFullPic(s){$('fullPicImg').src=s;$('fullPic').style.display='flex';fullPicOpen=true;try{history.pushState({},'','#pic')}catch(e){}}
-function closeFullPic(){if(!fullPicOpen)return;fullPicOpen=false;$('fullPic').style.display='none';try{if(location.hash==='#pic')history.back()}catch(e){}}
-function postNewFromView(){closeStatusView();openStatusPage()}
-window.addEventListener('popstate',()=>{
-if(fullPicOpen){fullPicOpen=false;$('fullPic').style.display='none';return}
-if(curChat){closeChat();return}
-if(curTab!=='Chats')showTab('Chats')
-});
-document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu();if(!e.target.closest('#statusMenu')){let sm=$('statusMenu');if(sm) sm.style.display='none';}});
-if(window.visualViewport){
-function fixKeyboard(){
-if(!curChat) return;
-let cv=$('chatView');if(!cv||cv.style.display==='none') return;
-cv.style.height=window.visualViewport.height+'px';
-cv.style.top=window.visualViewport.offsetTop+'px';
-let ms=$('msgs');if(ms) ms.scrollTop=ms.scrollHeight;
-}
-window.visualViewport.addEventListener('resize',fixKeyboard);
-window.visualViewport.addEventListener('scroll',fixKeyboard);
-}
-document.getElementById('msgIn').addEventListener('focus',()=>{setTimeout(()=>{if(window.visualViewport){let cv=$('chatView');if(cv)cv.style.height=window.visualViewport.height+'px'}let ms=$('msgs');if(ms) ms.scrollTop=ms.scrollHeight;},300);});
-document.getElementById('msgIn').addEventListener('blur',()=>{setTimeout(()=>{let cv=$('chatView');if(cv)cv.style.height='100dvh';},200);});
-let editPic='';
-function previewEditPic(inp){if(inp.files[0])compress(inp.files[0],d=>{editPic=d;$('editPicPreview').src=d})}
-function openEditProfile(){$('editUser').value=me.username;$('editPhone').value=(me.phone||'').replace('+256','').replace('+254','').replace('+255','').replace('+250','');$('editAbout').value=me.about||'';$('editPicPreview').src=avatar(me);editPic=me.pic||'';$('editProfile').style.display='flex';}
-function closeEditProfile(){$('editProfile').style.display='none'}
-async function saveEditProfile(){let nu=$('editUser').value.trim(),ph=$('editPhone').value.trim(),ab=$('editAbout').value.trim();if(!nu){toast('Fill username');return}let code=me.phone?me.phone.slice(0,4):'+256';let nd={...me,username:nu,phone:code+ph,about:ab,pic:editPic||me.pic};me=nd;localStorage.setItem('meetchat_me',JSON.stringify(me));localUsers=localUsers.map(u=>u.id===me.id?me:u);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));try{await db.ref('meetchat_users/'+me.id).set(me)}catch(e){}toast('Profile saved');closeEditProfile();renderSettings();renderAll();}
-function openBadge(){$('badgePage').style.display='flex'}
-function closeBadge(){$('badgePage').style.display='none'}
-async function submitBadge(){let n=$('bNumber').value.trim(),e=$('bEmail').value.trim(),v=$('bVerify').value.trim(),u=$('bUser').value.trim(),t=$('bTrans').value.trim(),w=$('bWhy').value.trim();if(!n||!e||!v||!u||!t){toast('Fill all badge fields');return}try{await db.ref('meetchat_badge_requests').push({by:me.id,username:u,number:n,email:e,verify:v,trans:t,why:w,time:Date.now(),status:'pending'})}catch(e){}toast('Badge request submitted - Admin will check payment');closeBadge();}
-function openReport(){$('reportPage').style.display='flex'}
-function closeReport(){$('reportPage').style.display='none'}
-async function submitReport(){let t=$('reportText').value.trim();if(!t){toast('Write your report');return}try{await db.ref('meetchat_reports').push({by:me.id,username:me.username,text:t,time:Date.now()})}catch(e){}$('reportText').value='';toast('Report submitted');closeReport();}
-function openLogout(){$('logoutPage').style.display='flex'}
-function closeLogout(){$('logoutPage').style.display='none'}
-async function logout(){try{await db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()})}catch(e){}me=null;localStorage.removeItem('meetchat_me');$('logoutPage').style.display='none';$('main').classList.add('hidden');$('authPage').classList.remove('hidden');showLogin();toast('Logged out');}
-function renderSettings(){let box=$('tabSettings');if(!box) return;let u=me||{};box.innerHTML='<div style="padding:14px 14px 90px">'
-+'<div style="display:flex;gap:12px;align-items:center;padding:10px 0"><img src="'+avatar(u)+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div><b style="font-size:18px">'+esc(u.username||'')+'</b><br><span style="color:var(--sub);font-size:13px">'+esc(u.phone||'')+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(u.about||'')+'</span></div></div>'
-+'<div class="setRow" onclick="openEditProfile()"><span>Edit Profile</span><span>›</span></div>'
-+'<div class="setRow" onclick="openBadge()"><span>Get Blue Badge - $3</span><span>›</span></div>'
-+'<div class="setRow" onclick="openReport()"><span>Report to Admin</span><span>›</span></div>'
-+'<div class="setRow" onclick="openLogout()"><span style="color:red">Logout</span><span>›</span></div>'
-+'</div>';if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');}
-</script>
-</body></html>
