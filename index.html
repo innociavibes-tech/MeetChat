@@ -447,4 +447,154 @@ h+='</div>';
 }
 h+='<div style="padding:6px 0 90px">';
 for(let it of items){
-let hide=it.u.privacy&&it.u.privacy.hideOnline||it.u.privacy&&it.u.privacy.ghost||gho
+let hide = it.u.privacy && it.u.privacy.hideOnline || it.u.privacy && it.u.privacy.ghost || ghostMode === 'all' || (ghostMode === 'selected' && ghostSelected.includes(it.fid));
+let dot = it.u.online && !hide ? '<div style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;background:#25D366;border:2px solid var(--bg);border-radius:50%"></div>' : '';
+let lastText = it.last ? esc(it.last.text || '') : esc(it.u.about || '');
+let st = hasStatus(it.fid);
+let ring = st.has ? (st.seen ? '#666' : '#ffcc00') : 'transparent';
+let picClick = st.has ? 'onclick="event.stopPropagation();viewStatus(\'' + it.fid + '\',0)"' : 'onclick="event.stopPropagation();openFullPic(\'' + avatar(it.u) + '\')"';
+let isPinned = pinnedChats.includes(it.fid); let isLocked = !!chatLocks[it.fid];
+h += '<div style="display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openChat(\'' + it.fid + '\')" ontouchstart="startLongPress(\'' + it.fid + '\',\'' + esc(it.u.username) + '\')" ontouchend="cancelLongPress()" onmousedown="startLongPress(\'' + it.fid + '\',\'' + esc(it.u.username) + '\')" onmouseup="cancelLongPress()" onmouseleave="cancelLongPress()">';
+h += '<div style="position:relative"><div style="width:58px;height:58px;border-radius:50%;padding:3px;background:' + ring + '"><img src="' + avatar(it.u) + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg)" ' + picClick + '></div>' + dot + '</div>';
+h += '<div style="flex:1;min-width:0"><b>' + esc(it.u.username) + '</b>' + (isPinned ? '<span class="pinBadge">📌 PINNED</span>' : '') + (isLocked ? '<span class="lockBadge">🔒</span>' : '') + '<br><span style="font-size:13px;color:var(--sub)">' + lastText + '</span></div>';
+h += '<div style="text-align:right"><div style="font-size:12px;color:var(--sub)">' + (it.last ? fmt(it.last.time) : '') + '</div>';
+if (it.unread) h += '<div style="background:#ff2d92;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700;margin-top:4px">' + it.unread + '</div>';
+h += '</div></div>';
+}
+h += '</div>';
+box.innerHTML = h || '<p style="text-align:center;color:#888">No chats yet</p>';
+renderStatus();
+  }
+  async function openChat(fid){
+if(ghostMode==='all'){toast('👻 Ghost Mode ALL is ON - app paused. Turn it OFF in Menu > Ghost Mode');return}
+if(blocked[fid]){toast('You blocked this user');return}
+if(chatLocks[fid]){let c=prompt('This chat is locked. Enter 3 code / letters:');if(c!==chatLocks[fid]){toast('Wrong code - chat will not open');return}}
+curChat=fid;let u=allUsers[fid];if(!u) return;
+$('tabChats').classList.add('hidden');$('tabFriends').classList.add('hidden');$('tabSettings').classList.add('hidden');
+document.querySelector('nav').style.display='none';document.querySelector('header').style.display='none';
+let cv=$('chatView');cv.style.display='flex';cv.style.height='100dvh';
+$('chatPic').src=avatar(u);$('chatName').textContent=u.username;
+$('chatStatus').textContent=u.online?'Online':'last seen '+fmt(u.lastSeen||Date.now());
+if($('chatFont'))$('chatFont').value=chatFontWeight==='700'?chatFont+'|700':chatFont;
+renderMsgs();
+let cid=chatId(me.id,fid),msgs=chats[cid]||{};
+for(let k in msgs){if(String(msgs[k].to)===String(me.id)&&!msgs[k].seen) db.ref('meetchat_chats/'+cid+'/'+k).update({seen:true})}
+try{history.pushState({},'','#chat')}catch(e){}
+}
+function closeChat(){curChat=null;replyTo=null;let rb=$('replyBar');if(rb)rb.style.display='none';$('chatView').style.display='none';document.querySelector('nav').style.display='flex';document.querySelector('header').style.display='flex';showTab('Chats');}
+function updateTypingHeader(){
+let t=$('chatTyping');if(!t||!curChat) return;
+let cid=chatId(me.id,curChat);
+let isTyping=typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000;
+t.style.display=isTyping?'block':'none';
+let s=$('chatStatus');if(s) s.style.display=isTyping?'none':'block';
+}
+function setChatFont(v){
+if(v.indexOf('|')>-1){let p=v.split('|');chatFont=p[0];chatFontWeight=p[1]}else{chatFont=v;chatFontWeight='400'}
+localStorage.setItem('meetchat_chatfont',chatFont);
+localStorage.setItem('meetchat_chatfontw',chatFontWeight);
+renderMsgs();
+}
+function cancelReply(){replyTo=null;replyToText='';let rb=$('replyBar');if(rb)rb.style.display='none'}
+function doReply(key){
+let cid=chatId(me.id,curChat);let m=chats[cid]&&chats[cid][key];if(!m)return;
+replyTo=key;replyToText=m.text||'';
+let rb=$('replyBar');if(rb){rb.style.display='flex';$('replyText').textContent='Replying to: '+replyToText}
+$('msgIn').focus();
+}
+function renderMsgs(){
+if(!curChat) return;
+let cid=chatId(me.id,curChat),msgs=chats[cid]||{};
+let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
+let h='';
+for(let m of arr){
+if(m.deleted){
+if(m.from===me.id) continue;
+if(m.deletedTime&&Date.now()-m.deletedTime>3600000) continue;
+let al=m.from===me.id?'align-self:flex-end':'align-self:flex-start';
+h+='<div style="max-width:80%;padding:8px 10px;border-radius:14px;background:#333;color:#aaa;'+al+';font-style:italic;font-size:13px">This message was deleted</div>';
+continue;
+}
+let isMe=m.from===me.id;
+let tick=isMe?(m.seen?'<span style="color:#53bdeb">✔✔</span>':'<span style="color:#8696a0">✔</span>'):'';
+let bg=isMe?'#00008B':'#8B0000';
+let al=isMe?'align-self:flex-end':'align-self:flex-start';
+let tail=isMe?'border-bottom-right-radius:4px':'border-bottom-left-radius:4px';
+let ff=m.font||chatFont;let fw=m.fontWeight||'400';
+let replyHtml=m.replyToText?'<div style="border-left:3px solid rgba(255,255,255,.6);padding-left:8px;margin-bottom:6px;font-size:12px;opacity:.8">'+esc(m.replyToText)+'</div>':'';
+let edited=m.edited?'<span style="font-size:10px;opacity:.7"> (edited)</span>':'';
+h+='<div data-key="'+m._k+'" onmousedown="touchStartX=event.clientX;touchStartY=event.clientY" ontouchstart="touchStartX=event.touches[0].clientX;touchStartY=event.touches[0].clientY" onmouseup="if(Math.abs(touchStartX-event.clientX)>60&&touchStartX-event.clientX>0){doReply(\''+m._k+'\')}" ontouchend="if(Math.abs(touchStartX-event.changedTouches[0].clientX)>60&&touchStartX-event.changedTouches[0].clientX>0){doReply(\''+m._k+'\')}" onclick="openMsgMenu(event,\''+m._k+'\')" style="max-width:80%;padding:8px 10px 6px;border-radius:16px;'+tail+';box-shadow:0 1px 2px rgba(0,0,0,.35);background:'+bg+';color:#fff;'+al+';cursor:pointer;word-break:break-word;position:relative"><div style="font-family:'+ff+';font-weight:'+fw+';font-size:15px;line-height:1.4">'+replyHtml+esc(m.text||'')+edited+'</div><div style="font-size:11px;text-align:right;margin-top:2px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div><div style="font-size:11px;color:var(--sub);'+al+';margin-top:-4px">'+fmt(m.time)+'</div>';
+}
+$('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi</p>';
+$('msgs').scrollTop=$('msgs').scrollHeight;
+updateTypingHeader();
+}
+function onTyping(){if(!curChat) return;db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
+async function sendText(){
+let inp=$('msgIn');let txt=inp.value.trim();if(!txt||!curChat) return;
+if(blocked[curChat]){toast('You blocked this user');return}
+let cid=chatId(me.id,curChat);
+let tmp='tmp'+Date.now();
+if(!chats[cid]) chats[cid]={};
+chats[cid][tmp]={from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:replyToText||''};
+inp.value='';let rt=replyToText;cancelReply();renderMsgs();
+try{await db.ref('meetchat_chats/'+cid).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:rt});delete chats[cid][tmp];}
+catch(e){toast('Send failed');}
+db.ref('meetchat_typing/'+cid+'/'+me.id).remove();
+}
+function openMsgMenu(e,key){e.preventDefault();curMsgKey=key;curMsg=chats[chatId(me.id,curChat)][key];let m=$('msgMenu');m.style.display='block';m.style.left=Math.min((e.clientX||100),window.innerWidth-220)+'px';m.style.top=(e.clientY||100)+'px';}
+function hideMenu(){$('msgMenu').style.display='none'}
+async function doEdit(){hideMenu();if(!curMsg||curMsg.from!==me.id){toast('Only your message');return}let nt=prompt('Edit message',curMsg.text);if(nt===null) return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({text:nt,edited:true});toast('Edited');}
+async function doCopy(){hideMenu();if(!curMsg) return;try{await navigator.clipboard.writeText(curMsg.text||'');toast('Copied')}catch(e){toast('Copy failed')}}
+async function doDelete(){hideMenu();if(!curMsg) return;if(!confirm('Delete this message? It will disappear for the other person after 1 hour.'))return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({deleted:true,deletedTime:Date.now()});toast('Deleted');}
+function toggleChatMenu(e){e.stopPropagation();let m=$('chatMenu');m.style.display=m.style.display==='block'?'none':'block'}
+function hideChatMenu(){$('chatMenu').style.display='none'}
+async function clearChat(){hideChatMenu();if(!confirm('Clear chat?')) return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)).remove();toast('Chat cleared')}
+async function exportChat(){hideChatMenu();let msgs=chats[chatId(me.id,curChat)]||{};let txt=Object.values(msgs).map(m=>fmt(m.time)+' '+(m.from===me.id?'Me':allUsers[m.from]?.username||'')+': '+m.text).join('\n');let b=new Blob([txt],{type:'text/plain'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='meetchat-chat.txt';a.click();toast('Exported');}
+async function blockUser(){hideChatMenu();if(!confirm('Block this user?')) return;await db.ref('meetchat_blocked/'+me.id+'/'+curChat).set(true);toast('Blocked');closeChat()}
+let fullPicOpen=false;
+function openFullPic(s){$('fullPicImg').src=s;$('fullPic').style.display='flex';fullPicOpen=true;try{history.pushState({},'','#pic')}catch(e){}}
+function closeFullPic(){if(!fullPicOpen)return;fullPicOpen=false;$('fullPic').style.display='none';try{if(location.hash==='#pic')history.back()}catch(e){}}
+function postNewFromView(){closeStatusView();openStatusPage()}
+window.addEventListener('popstate',()=>{
+if(fullPicOpen){fullPicOpen=false;$('fullPic').style.display='none';return}
+if(curChat){closeChat();return}
+if(curTab!=='Chats')showTab('Chats')
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#msgMenu'))hideMenu();if(!e.target.closest('#chatMenu'))hideChatMenu();if(!e.target.closest('#longPressMenu'))closeLongPress();if(!e.target.closest('#statusMenu')){let sm=$('statusMenu');if(sm) sm.style.display='none';}});
+if(window.visualViewport){
+function fixKeyboard(){
+if(!curChat) return;
+let cv=$('chatView');if(!cv||cv.style.display==='none') return;
+cv.style.height=window.visualViewport.height+'px';
+cv.style.top=window.visualViewport.offsetTop+'px';
+let ms=$('msgs');if(ms) ms.scrollTop=ms.scrollHeight;
+}
+window.visualViewport.addEventListener('resize',fixKeyboard);
+window.visualViewport.addEventListener('scroll',fixKeyboard);
+}
+document.getElementById('msgIn').addEventListener('focus',()=>{setTimeout(()=>{if(window.visualViewport){let cv=$('chatView');if(cv)cv.style.height=window.visualViewport.height+'px'}let ms=$('msgs');if(ms) ms.scrollTop=ms.scrollHeight;},300);});
+document.getElementById('msgIn').addEventListener('blur',()=>{setTimeout(()=>{let cv=$('chatView');if(cv)cv.style.height='100dvh';},200);});
+let editPic='';
+function previewEditPic(inp){if(inp.files[0])compress(inp.files[0],d=>{editPic=d;$('editPicPreview').src=d})}
+function openEditProfile(){$('editUser').value=me.username;$('editPhone').value=(me.phone||'').replace('+256','').replace('+254','').replace('+255','').replace('+250','');$('editAbout').value=me.about||'';$('editPicPreview').src=avatar(me);editPic=me.pic||'';$('editProfile').style.display='flex';}
+function closeEditProfile(){$('editProfile').style.display='none'}
+async function saveEditProfile(){let nu=$('editUser').value.trim(),ph=$('editPhone').value.trim(),ab=$('editAbout').value.trim();if(!nu){toast('Fill username');return}let code=me.phone?me.phone.slice(0,4):'+256';let nd={...me,username:nu,phone:code+ph,about:ab,pic:editPic||me.pic};me=nd;localStorage.setItem('meetchat_me',JSON.stringify(me));localUsers=localUsers.map(u=>u.id===me.id?me:u);localStorage.setItem('meetchat_local_users',JSON.stringify(localUsers));try{await db.ref('meetchat_users/'+me.id).set(me)}catch(e){}toast('Profile saved');closeEditProfile();renderSettings();renderAll();}
+function openBadge(){$('badgePage').style.display='flex'}
+function closeBadge(){$('badgePage').style.display='none'}
+async function submitBadge(){let n=$('bNumber').value.trim(),e=$('bEmail').value.trim(),v=$('bVerify').value.trim(),u=$('bUser').value.trim(),t=$('bTrans').value.trim(),w=$('bWhy').value.trim();if(!n||!e||!v||!u||!t){toast('Fill all badge fields');return}try{await db.ref('meetchat_badge_requests').push({by:me.id,username:u,number:n,email:e,verify:v,trans:t,why:w,time:Date.now(),status:'pending'})}catch(e){}toast('Badge request submitted - Admin will check payment');closeBadge();}
+function openReport(){$('reportPage').style.display='flex'}
+function closeReport(){$('reportPage').style.display='none'}
+async function submitReport(){let t=$('reportText').value.trim();if(!t){toast('Write your report');return}try{await db.ref('meetchat_reports').push({by:me.id,username:me.username,text:t,time:Date.now()})}catch(e){}$('reportText').value='';toast('Report submitted');closeReport();}
+function openLogout(){$('logoutPage').style.display='flex'}
+function closeLogout(){$('logoutPage').style.display='none'}
+async function logout(){try{await db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()})}catch(e){}me=null;localStorage.removeItem('meetchat_me');$('logoutPage').style.display='none';$('main').classList.add('hidden');$('authPage').classList.remove('hidden');showLogin();toast('Logged out');}
+function renderSettings(){let box=$('tabSettings');if(!box) return;let u=me||{};box.innerHTML='<div style="padding:14px 14px 90px">'
++'<div style="display:flex;gap:12px;align-items:center;padding:10px 0"><img src="'+avatar(u)+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div><b style="font-size:18px">'+esc(u.username||'')+'</b><br><span style="color:var(--sub);font-size:13px">'+esc(u.phone||'')+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(u.about||'')+'</span></div></div>'
++'<div class="setRow" onclick="openEditProfile()"><span>Edit Profile</span><span>›</span></div>'
++'<div class="setRow" onclick="openBadge()"><span>Get Blue Badge - $3</span><span>›</span></div>'
++'<div class="setRow" onclick="openReport()"><span>Report to Admin</span><span>›</span></div>'
++'<div class="setRow" onclick="openLogout()"><span style="color:red">Logout</span><span>›</span></div>'
++'</div>';if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');}
+</script>
+</body></html>
