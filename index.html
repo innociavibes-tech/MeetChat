@@ -465,8 +465,27 @@ h += '</div>';
 box.innerHTML = h || '<p style="text-align:center;color:#888">No chats yet</p>';
 renderStatus();
   }
-  async function openChat(fid){
-if(ghostMode==='all'){toast('👻 Ghost Mode ALL is ON - app paused. Turn it OFF in Menu > Ghost Mode');return}
+  // ---------- NEW SETTINGS STATE ----------
+let appLang = localStorage.getItem('meetchat_lang') || 'English';
+let chatWallpaper = localStorage.getItem('meetchat_wallpaper') || '0';
+let notifTone = localStorage.getItem('meetchat_tone') || 'Tone 1';
+let myPrivacy = JSON.parse(localStorage.getItem('meetchat_myprivacy') || '{"status":"everyone","about":"everyone","pic":"everyone","statusList":[],"aboutList":[],"picList":[],"hideOnline":false,"hideLastSeen":false,"hideTyping":false,"stealth":false,"push":true}');
+function saveMyPrivacy(){ localStorage.setItem('meetchat_myprivacy', JSON.stringify(myPrivacy)); if(me){ try{ db.ref('meetchat_users/'+me.id+'/privacy').set(myPrivacy); }catch(e){} } }
+function T(k){ let d = LANGS[appLang] || LANGS['English']; return d[k] || LANGS['English'][k] || k; }
+const WALLPAPERS = ['linear-gradient(180deg,#0f2027,#203a43)','linear-gradient(180deg,#1a1a2e,#16213e)','linear-gradient(180deg,#134e5e,#71b280)','linear-gradient(180deg,#232526,#414345)','linear-gradient(180deg,#3a1c71,#d76d77)','linear-gradient(180deg,#0f0c29,#302b63)','linear-gradient(180deg,#2c3e50,#4ca1af)','linear-gradient(180deg,#42275b,#734b6d)','linear-gradient(180deg,#000000,#434343)','linear-gradient(180deg,#0052d4,#65c7f7)'];
+const LANGS = {
+'English':{chats:'Chats',friends:'Friends',settings:'Settings',editProfile:'Edit Profile',privacy:'Privacy',security:'Security',changeNumber:'Change Number',tones:'Notification Tones',hideOnline:'Hide Online',hideLastSeen:'Hide Last Seen',hideTyping:'Hide Typing Indicator',stealth:'Stealth Mode, Hide Message Ticks',push:'Push Notifications',wallpapers:'Chat Wallpapers',languages:'Languages',appInfo:'App Info',contact:'Contact Us',share:'Share App',badge:'Get Badge - $3',logout:'Log Out',online:'Online'},
+'Luganda':{chats:'Emboozi',friends:'Mikwano',settings:'Entegeka',editProfile:'Kyusa Profailo',privacy:'Privacy',security:'Security',changeNumber:'Kyusa Namba',tones:'Notification Tones',hideOnline:'Hide Online',hideLastSeen:'Hide Last Seen',hideTyping:'Hide Typing Indicator',stealth:'Stealth Mode, Hide Message Ticks',push:'Push Notifications',wallpapers:'Chat Wallpapers',languages:'Languages',appInfo:'App Info',contact:'Contact Us',share:'Share App',badge:'Get Badge - $3',logout:'Log Out',online:'Online'},
+'Runyakore':{chats:'Ebigambo',friends:'Emikago',settings:'Enteekateeka',editProfile:'Hindura Profailo',privacy:'Privacy',security:'Security',changeNumber:'Hindura Namba',tones:'Notification Tones',hideOnline:'Hide Online',hideLastSeen:'Hide Last Seen',hideTyping:'Hide Typing Indicator',stealth:'Stealth Mode, Hide Message Ticks',push:'Push Notifications',wallpapers:'Chat Wallpapers',languages:'Languages',appInfo:'App Info',contact:'Contact Us',share:'Share App',badge:'Get Badge - $3',logout:'Log Out',online:'Online'},
+'Swahili':{chats:'Mazungumzo',friends:'Marafiki',settings:'Mipangilio',editProfile:'Badilisha Profailo',privacy:'Privacy',security:'Security',changeNumber:'Badilisha Namba',tones:'Notification Tones',hideOnline:'Hide Online',hideLastSeen:'Hide Last Seen',hideTyping:'Hide Typing Indicator',stealth:'Stealth Mode, Hide Message Ticks',push:'Push Notifications',wallpapers:'Chat Wallpapers',languages:'Languages',appInfo:'App Info',contact:'Contact Us',share:'Share App',badge:'Get Badge - $3',logout:'Log Out',online:'Online'},
+'French':{chats:'Discussions',friends:'Amis',settings:'Parametres',editProfile:'Modifier le profil',privacy:'Confidentialite',security:'Securite',changeNumber:'Changer de numero',tones:'Sons de notification',hideOnline:'Masquer en ligne',hideLastSeen:'Masquer vu recemment',hideTyping:'Masquer indicateur de saisie',stealth:'Mode furtif, Masquer les coches',push:'Notifications push',wallpapers:'Fonds de discussion',languages:'Langues',appInfo:'Infos sur l application',contact:'Nous contacter',share:'Partager l application',badge:'Obtenir le Badge - $3',logout:'Deconnexion',online:'En ligne'},
+'Chinese':{chats:'聊天',friends:'朋友',settings:'设置',editProfile:'编辑个人资料',privacy:'隐私',security:'安全',changeNumber:'更改号码',tones:'通知提示音',hideOnline:'隐藏在线',hideLastSeen:'隐藏最后在线',hideTyping:'隐藏正在输入',stealth:'隐身模式，隐藏消息勾选',push:'推送通知',wallpapers:'聊天壁纸',languages:'语言',appInfo:'应用信息',contact:'联系我们',share:'分享应用',badge:'获取徽章 - $3',logout:'退出登录',online:'在线'}
+};
+function playTone(name){ try{ let ctx = new (window.AudioContext||window.webkitAudioContext)(); let o = ctx.createOscillator(); let g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); if(name==='Tone 1'){ o.frequency.value=880; } if(name==='Tone 2'){ o.frequency.value=660; } if(name==='Tone 3'){ o.frequency.value=1040; } o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.4); o.stop(ctx.currentTime+0.45); }catch(e){} }
+function applyWallpaper(){ let m=$('msgs'); if(m){ m.style.background = WALLPAPERS[parseInt(chatWallpaper)||0]; m.style.backgroundSize='cover'; } }
+
+async function openChat(fid){
+if(ghostMode==='all'){toast('Ghost Mode ALL is ON - app paused. Turn it OFF in Menu > Ghost Mode');return}
 if(blocked[fid]){toast('You blocked this user');return}
 if(chatLocks[fid]){let c=prompt('This chat is locked. Enter 3 code / letters:');if(c!==chatLocks[fid]){toast('Wrong code - chat will not open');return}}
 curChat=fid;let u=allUsers[fid];if(!u) return;
@@ -474,9 +493,9 @@ $('tabChats').classList.add('hidden');$('tabFriends').classList.add('hidden');$(
 document.querySelector('nav').style.display='none';document.querySelector('header').style.display='none';
 let cv=$('chatView');cv.style.display='flex';cv.style.height='100dvh';
 $('chatPic').src=avatar(u);$('chatName').textContent=u.username;
-$('chatStatus').textContent=u.online?'Online':'last seen '+fmt(u.lastSeen||Date.now());
+$('chatStatus').textContent=u.online?T('online'):'last seen '+fmt(u.lastSeen||Date.now());
 if($('chatFont'))$('chatFont').value=chatFontWeight==='700'?chatFont+'|700':chatFont;
-renderMsgs();
+renderMsgs(); applyWallpaper();
 let cid=chatId(me.id,fid),msgs=chats[cid]||{};
 for(let k in msgs){if(String(msgs[k].to)===String(me.id)&&!msgs[k].seen) db.ref('meetchat_chats/'+cid+'/'+k).update({seen:true})}
 try{history.pushState({},'','#chat')}catch(e){}
@@ -485,7 +504,8 @@ function closeChat(){curChat=null;replyTo=null;let rb=$('replyBar');if(rb)rb.sty
 function updateTypingHeader(){
 let t=$('chatTyping');if(!t||!curChat) return;
 let cid=chatId(me.id,curChat);
-let isTyping=typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000;
+let otherPrivacy = allUsers[curChat] && allUsers[curChat].privacy ? allUsers[curChat].privacy : {};
+let isTyping=typingData[cid]&&typingData[cid][curChat]&&Date.now()-typingData[cid][curChat]<3000 && !otherPrivacy.hideTyping;
 t.style.display=isTyping?'block':'none';
 let s=$('chatStatus');if(s) s.style.display=isTyping?'none':'block';
 }
@@ -516,7 +536,8 @@ h+='<div style="max-width:80%;padding:8px 10px;border-radius:14px;background:#33
 continue;
 }
 let isMe=m.from===me.id;
-let tick=isMe?(m.seen?'<span style="color:#53bdeb">✔✔</span>':'<span style="color:#8696a0">✔</span>'):'';
+let tick='';
+if(isMe && !myPrivacy.stealth){ tick = m.seen?'<span style="color:#53bdeb">✔✔</span>':'<span style="color:#8696a0">✔</span>'; }
 let bg=isMe?'#00008B':'#8B0000';
 let al=isMe?'align-self:flex-end':'align-self:flex-start';
 let tail=isMe?'border-bottom-right-radius:4px':'border-bottom-left-radius:4px';
@@ -527,9 +548,10 @@ h+='<div data-key="'+m._k+'" onmousedown="touchStartX=event.clientX;touchStartY=
 }
 $('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi</p>';
 $('msgs').scrollTop=$('msgs').scrollHeight;
+applyWallpaper();
 updateTypingHeader();
 }
-function onTyping(){if(!curChat) return;db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
+function onTyping(){if(!curChat) return; if(myPrivacy.hideTyping) return; db.ref('meetchat_typing/'+chatId(me.id,curChat)+'/'+me.id).set(Date.now())}
 async function sendText(){
 let inp=$('msgIn');let txt=inp.value.trim();if(!txt||!curChat) return;
 if(blocked[curChat]){toast('You blocked this user');return}
@@ -541,8 +563,8 @@ inp.value='';let rt=replyToText;cancelReply();renderMsgs();
 try{await db.ref('meetchat_chats/'+cid).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:rt});delete chats[cid][tmp];}
 catch(e){toast('Send failed');}
 db.ref('meetchat_typing/'+cid+'/'+me.id).remove();
-}
-function openMsgMenu(e,key){e.preventDefault();curMsgKey=key;curMsg=chats[chatId(me.id,curChat)][key];let m=$('msgMenu');m.style.display='block';m.style.left=Math.min((e.clientX||100),window.innerWidth-220)+'px';m.style.top=(e.clientY||100)+'px';}
+  }
+  function openMsgMenu(e,key){e.preventDefault();curMsgKey=key;curMsg=chats[chatId(me.id,curChat)][key];let m=$('msgMenu');m.style.display='block';m.style.left=Math.min((e.clientX||100),window.innerWidth-220)+'px';m.style.top=(e.clientY||100)+'px';}
 function hideMenu(){$('msgMenu').style.display='none'}
 async function doEdit(){hideMenu();if(!curMsg||curMsg.from!==me.id){toast('Only your message');return}let nt=prompt('Edit message',curMsg.text);if(nt===null) return;await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({text:nt,edited:true});toast('Edited');}
 async function doCopy(){hideMenu();if(!curMsg) return;try{await navigator.clipboard.writeText(curMsg.text||'');toast('Copied')}catch(e){toast('Copy failed')}}
@@ -589,12 +611,124 @@ async function submitReport(){let t=$('reportText').value.trim();if(!t){toast('W
 function openLogout(){$('logoutPage').style.display='flex'}
 function closeLogout(){$('logoutPage').style.display='none'}
 async function logout(){try{await db.ref('meetchat_users/'+me.id).update({online:false,lastSeen:Date.now()})}catch(e){}me=null;localStorage.removeItem('meetchat_me');$('logoutPage').style.display='none';$('main').classList.add('hidden');$('authPage').classList.remove('hidden');showLogin();toast('Logged out');}
-function renderSettings(){let box=$('tabSettings');if(!box) return;let u=me||{};box.innerHTML='<div style="padding:14px 14px 90px">'
+
+// ---------- SETTINGS PAGES - PRIVACY / SECURITY / CHANGE NUMBER / TONES ----------
+function openSettingsPage(title, inner){ let p=$('settingsPage'); if(!p){ p=document.createElement('div'); p.id='settingsPage'; p.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:300;overflow-y:auto;display:none'; document.body.appendChild(p); } p.innerHTML='<div style="padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:26px;cursor:pointer" onclick="closeSettingsPage()">‹</span><h2 style="flex:1;text-align:center">'+title+'</h2><span style="width:26px"></span></div>'+inner+'</div>'; p.style.display='block'; }
+function closeSettingsPage(){ let p=$('settingsPage'); if(p) p.style.display='none'; }
+function friendCheckList(key, selected){ let h=''; for(let uid in myFriends){ let u=allUsers[uid]; if(!u) continue; let on=(selected||[]).includes(uid); h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><span>'+esc(u.username)+'</span><input type="checkbox" '+(on?'checked':'')+' onchange="togglePrivacyFriend(\''+key+'\',\''+uid+'\',this.checked)" style="width:22px;height:22px"></div>'; } return h || '<p style="color:var(--sub)">No friends yet</p>'; }
+function togglePrivacyFriend(key, uid, on){ let arr = myPrivacy[key] || []; if(on){ if(!arr.includes(uid)) arr.push(uid); } else { arr = arr.filter(x=>x!==uid); } myPrivacy[key]=arr; saveMyPrivacy(); }
+function setPrivacyMode(field, mode){ myPrivacy[field]=mode; saveMyPrivacy(); openPrivacyPage(); toast('Saved'); }
+function openPrivacyPage(){
+let h='<p style="color:var(--sub)">Who can see my status</p>';
+h+='<div style="display:flex;gap:8px"><button onclick="setPrivacyMode(\'status\',\'everyone\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.status==='everyone'?'#007AFF':'#eee')+';color:'+(myPrivacy.status==='everyone'?'#fff':'#000')+';font-weight:700">Everyone</button><button onclick="setPrivacyMode(\'status\',\'selected\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.status==='selected'?'#007AFF':'#eee')+';color:'+(myPrivacy.status==='selected'?'#fff':'#000')+';font-weight:700">Select Friends</button></div>';
+if(myPrivacy.status==='selected') h+='<div style="margin-top:12px"><b>Select friends who can see your status</b>'+friendCheckList('statusList', myPrivacy.statusList)+'</div>';
+h+='<p style="color:var(--sub);margin-top:20px">Who can see my about</p>';
+h+='<div style="display:flex;gap:8px"><button onclick="setPrivacyMode(\'about\',\'everyone\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.about==='everyone'?'#007AFF':'#eee')+';color:'+(myPrivacy.about==='everyone'?'#fff':'#000')+';font-weight:700">Everyone</button><button onclick="setPrivacyMode(\'about\',\'selected\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.about==='selected'?'#007AFF':'#eee')+';color:'+(myPrivacy.about==='selected'?'#fff':'#000')+';font-weight:700">Select Friends</button></div>';
+if(myPrivacy.about==='selected') h+='<div style="margin-top:12px"><b>Select friends who can see your about</b>'+friendCheckList('aboutList', myPrivacy.aboutList)+'</div>';
+h+='<p style="color:var(--sub);margin-top:20px">Who can see my profile picture</p>';
+h+='<div style="display:flex;gap:8px"><button onclick="setPrivacyMode(\'pic\',\'everyone\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.pic==='everyone'?'#007AFF':'#eee')+';color:'+(myPrivacy.pic==='everyone'?'#fff':'#000')+';font-weight:700">Everyone</button><button onclick="setPrivacyMode(\'pic\',\'hide\')" style="flex:1;padding:12px;border:0;border-radius:99px;background:'+(myPrivacy.pic==='hide'?'#007AFF':'#eee')+';color:'+(myPrivacy.pic==='hide'?'#fff':'#000')+';font-weight:700">Hide Some Friends</button></div>';
+if(myPrivacy.pic==='hide') h+='<div style="margin-top:12px"><b>Select friends to hide your profile picture from</b>'+friendCheckList('picList', myPrivacy.picList)+'</div>';
+openSettingsPage('Privacy', h);
+}
+function openSecurityPage(){
+let h='<p style="color:var(--sub)">Add two secure codes to make your account verified well on MeetChat. Each code must be 4 digits. It will be sent to Admin Panel to be saved there.</p>';
+h+='<label>Secure Code 1 - 4 digits</label><input id="secCode1" maxlength="4" inputmode="numeric" placeholder="Enter 4 digit code" style="width:100%;padding:12px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:8px 0">';
+h+='<label>Secure Code 2 - 4 digits</label><input id="secCode2" maxlength="4" inputmode="numeric" placeholder="Enter 4 digit code" style="width:100%;padding:12px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:8px 0">';
+h+='<button onclick="saveSecurityCodes()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700;margin-top:10px">Save Secure Codes</button>';
+openSettingsPage('Security', h);
+}
+async function saveSecurityCodes(){
+let c1=$('secCode1').value.trim(), c2=$('secCode2').value.trim();
+if(!/^[0-9]{4}$/.test(c1) || !/^[0-9]{4}$/.test(c2)){ toast('Both codes must be 4 digits'); return; }
+try{ await db.ref('meetchat_security_codes').push({by:me.id, username:me.username, code1:c1, code2:c2, time:Date.now(), status:'pending'}); }catch(e){}
+try{ await db.ref('meetchat_users/'+me.id+'/security').set({code1:c1, code2:c2, time:Date.now()}); }catch(e){}
+toast('Secure codes sent to Admin Panel and saved'); closeSettingsPage();
+}
+function openChangeNumberPage(){
+let h='<p>Old phone number</p><div style="padding:13px;border-radius:12px;background:var(--card);font-weight:700">'+esc(me.phone||'')+'</div>';
+h+='<p style="margin-top:16px;color:var(--sub)">New number must start with your country code, example +256</p><input id="newPhone" placeholder="+256..." style="width:100%;padding:12px;border:0;border-radius:12px;background:var(--card);color:var(--text);margin:8px 0">';
+h+='<button onclick="saveNewNumber()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:10px">Confirm</button>';
+openSettingsPage('Change Number', h);
+}
+async function saveNewNumber(){
+let n=$('newPhone').value.trim();
+if(!n.startsWith('+') || n.length < 10){ toast('New number must start with country code, example +256'); return; }
+if(!confirm('Change number from '+me.phone+' to '+n+' ?')) return;
+me.phone=n; localStorage.setItem('meetchat_me', JSON.stringify(me));
+try{ await db.ref('meetchat_users/'+me.id).update({phone:n}); }catch(e){}
+toast('Number changed'); closeSettingsPage(); renderSettings();
+}
+function openTonesPage(){
+let tones=['Tone 1','Tone 2','Tone 3']; let h='<p style="color:var(--sub)">Select a tone for incoming messages</p>';
+for(let t of tones){ h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)"><span><b>'+t+'</b> '+(notifTone===t?'- Selected':'')+'</span><button onclick="previewTone(\''+t+'\')" style="padding:9px 16px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Play</button></div>'; }
+h+='<button onclick="saveTone()" style="width:100%;padding:13px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700;margin-top:14px">Save Tone</button>';
+openSettingsPage('Notification Tones', h);
+}
+let tmpTone = null;
+function previewTone(t){ tmpTone=t; playTone(t); toast(t+' playing'); }
+function saveTone(){ if(tmpTone) notifTone=tmpTone; localStorage.setItem('meetchat_tone', notifTone); toast('Tone saved: '+notifTone); closeSettingsPage(); }
+function toggleSetting(key, el){
+myPrivacy[key]=el.checked; saveMyPrivacy();
+if(key==='push'){ localStorage.setItem('meetchat_push', el.checked?'1':'0'); }
+toast((el.checked?'On - ':'Off - ')+key);
+  }
+  function openWallpaperPage(){
+let h='<p style="color:var(--sub)">Choose a chat wallpaper. It will apply to all inside chat screen background.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+for(let i=0;i<WALLPAPERS.length;i++){ h+='<div onclick="selectWallpaper('+i+')" style="height:110px;border-radius:14px;background:'+WALLPAPERS[i]+';border:'+(String(chatWallpaper)===String(i)?'3px solid #007AFF':'1px solid var(--line)')+';display:flex;align-items:flex-end;padding:8px"><span style="background:rgba(0,0,0,.55);color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700">Wallpaper '+(i+1)+(String(chatWallpaper)===String(i)?' - Selected':'')+'</span></div>'; }
+h+='</div>'; openSettingsPage('Chat Wallpapers', h);
+}
+function selectWallpaper(i){ chatWallpaper=String(i); localStorage.setItem('meetchat_wallpaper', chatWallpaper); applyWallpaper(); toast('Wallpaper '+(i+1)+' applied to all chats'); openWallpaperPage(); }
+function openLanguagePage(){
+let langs=['English','Luganda','Runyakore','Swahili','French','Chinese']; let h='<p style="color:var(--sub)">Select a language. All the app will use that language.</p>';
+for(let l of langs){ h+='<div class="setRow" onclick="selectLanguage(\''+l+'\')"><span>'+l+(appLang===l?' - Selected':'')+'</span><span>›</span></div>'; }
+openSettingsPage('Languages', h);
+}
+function selectLanguage(l){ appLang=l; localStorage.setItem('meetchat_lang', l); toast('Language changed to '+l); closeSettingsPage(); renderSettings(); renderAll(); }
+function openAppInfoPage(){
+let h='<div style="text-align:center;padding:20px 0"><b style="font-size:22px">MeetChat by Inno</b><p style="color:var(--sub);line-height:1.6;margin-top:12px">A fast messaging end to end encryption chatting.<br>No one can see your message even MeetChat cannot see them.</p><p style="color:var(--sub);line-height:1.6;margin-top:16px">Founders of Hit TV App.<br>MeetChat is built for fast, private and secure chatting for everyone.</p><p style="color:var(--sub);margin-top:16px">Version 1.0</p></div>';
+openSettingsPage('App Info', h);
+}
+function openContactPage(){
+let h='<p style="color:var(--sub)">Contact Us</p>';
+h+='<div style="padding:14px;border-radius:12px;background:var(--card);margin-bottom:10px"><b>Phone Number</b><br><span id="contactNum">256759048114</span><br><button onclick="copyContactNum()" style="margin-top:8px;padding:9px 16px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Copy Number</button></div>';
+h+='<div style="padding:14px;border-radius:12px;background:var(--card);margin-bottom:10px"><b>Email</b><br><span>innocia@gmail.com</span><br><button onclick="copyContactEmail()" style="margin-top:8px;padding:9px 16px;border:0;border-radius:99px;background:#007AFF;color:#fff;font-weight:700">Copy Email</button></div>';
+h+='<div style="padding:14px;border-radius:12px;background:var(--card)"><b>Telegram</b><br><span>MeetChat App UG</span><br><button onclick="openTelegram()" style="margin-top:8px;padding:9px 16px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Open Telegram</button></div>';
+openSettingsPage('Contact Us', h);
+}
+async function copyContactNum(){ try{ await navigator.clipboard.writeText('256759048114'); toast('Number copied'); }catch(e){ let el=$('contactNum'); if(el){ let r=document.createRange(); r.selectNode(el); window.getSelection().removeAllRanges(); window.getSelection().addRange(r); document.execCommand('copy'); toast('Number copied'); } } }
+async function copyContactEmail(){ try{ await navigator.clipboard.writeText('innocia@gmail.com'); toast('Email copied'); }catch(e){ toast('innocia@gmail.com'); } }
+function openTelegram(){ window.open('https://t.me/MeetChatAppUG','_blank'); }
+async function shareApp(){
+let txt='Download MeetChat by Inno - Fast, private, end to end encrypted chatting.';
+let url='https://meetchat.app';
+try{ if(navigator.share){ await navigator.share({title:'MeetChat', text:txt, url:url}); return; } await navigator.clipboard.writeText(txt+' '+url); toast('Link copied - share it anywhere'); }catch(e){ try{ await navigator.clipboard.writeText(txt+' '+url); toast('Link copied'); }catch(e2){ toast(url); } }
+}
+function renderSettings(){
+let box=$('tabSettings'); if(!box) return; let u=me||{};
+function row(label, fn){ return '<div class="setRow" onclick="'+fn+'"><span>'+label+'</span><span>›</span></div>'; }
+function tgl(label, key, checked){ return '<div class="setRow" style="cursor:default"><span>'+label+'</span><label style="position:relative;display:inline-block;width:52px;height:28px"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleSetting(\''+key+'\',this)" style="opacity:0;width:0;height:0"><span style="position:absolute;inset:0;background:'+(checked?'#25D366':'#ccc')+';border-radius:99px;transition:.2s"></span><span style="position:absolute;top:3px;left:'+(checked?'27px':'3px')+';width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s"></span></label></div>'; }
+box.innerHTML='<div style="padding:14px 14px 90px">'
 +'<div style="display:flex;gap:12px;align-items:center;padding:10px 0"><img src="'+avatar(u)+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover" onclick="openFullPic(\''+avatar(u)+'\')"><div><b style="font-size:18px">'+esc(u.username||'')+'</b><br><span style="color:var(--sub);font-size:13px">'+esc(u.phone||'')+'</span><br><span style="color:var(--sub);font-size:13px">'+esc(u.about||'')+'</span></div></div>'
-+'<div class="setRow" onclick="openEditProfile()"><span>Edit Profile</span><span>›</span></div>'
-+'<div class="setRow" onclick="openBadge()"><span>Get Blue Badge - $3</span><span>›</span></div>'
-+'<div class="setRow" onclick="openReport()"><span>Report to Admin</span><span>›</span></div>'
-+'<div class="setRow" onclick="openLogout()"><span style="color:red">Logout</span><span>›</span></div>'
-+'</div>';if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');}
++ row(T('editProfile'), 'openEditProfile()')
++ row(T('privacy'), 'openPrivacyPage()')
++ row(T('security'), 'openSecurityPage()')
++ row(T('changeNumber'), 'openChangeNumberPage()')
++ row(T('tones'), 'openTonesPage()')
++ tgl(T('hideOnline'), 'hideOnline', !!myPrivacy.hideOnline)
++ tgl(T('hideLastSeen'), 'hideLastSeen', !!myPrivacy.hideLastSeen)
++ tgl(T('hideTyping'), 'hideTyping', !!myPrivacy.hideTyping)
++ tgl(T('stealth'), 'stealth', !!myPrivacy.stealth)
++ tgl(T('push'), 'push', !!myPrivacy.push)
++ row(T('wallpapers'), 'openWallpaperPage()')
++ row(T('languages'), 'openLanguagePage()')
++ row(T('appInfo'), 'openAppInfoPage()')
++ row(T('contact'), 'openContactPage()')
++ row(T('share'), 'shareApp()')
++ row(T('badge'), 'openBadge()')
++ '<div class="setRow" onclick="openReport()"><span>Report to Admin</span><span>›</span></div>'
++ '<div class="setRow" onclick="openLogout()"><span style="color:red">'+T('logout')+'</span><span>›</span></div>'
++'</div>';
+if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');
+}
 </script>
 </body></html>
