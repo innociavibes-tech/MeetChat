@@ -1086,5 +1086,176 @@ if(tryPin!==all[fid]){ toast('Wrong PIN - Chat will not open'); return; }
 await _realOpenChatFinal(fid);
 setTimeout(fixChatBox, 200);
 };
+  // ===== BIG FIX - Pin + Groups + Badge + All =====
+
+// --- 1. PIN CHAT FIX - Can pin more than 3 ---
+function togglePinChat(fid){
+let pinned=JSON.parse(localStorage.getItem('meetchat_pinned')||'[]');
+if(pinned.includes(fid)){ pinned=pinned.filter(x=>x!==fid); toast('Chat unpinned'); }
+else { pinned.unshift(fid); toast('Chat pinned'); }
+localStorage.setItem('meetchat_pinned', JSON.stringify(pinned));
+closeOutsideMenu(); renderAll(); sortChatList();
+}
+function sortChatList(){
+try{
+let pinned=JSON.parse(localStorage.getItem('meetchat_pinned')||'[]');
+// Move pinned to top in UI - we reorder DOM
+let list=$('chatList')||document.querySelector('#chatsTab');
+if(!list) return;
+pinned.slice().reverse().forEach(fid=>{
+let el=list.querySelector('[onclick*="'+fid+'"]');
+if(el && el.parentElement) el.parentElement.prepend(el);
+});
+}catch(e){}
+}
+// Run sort after render
+let _oldRenderAllPin = renderAll;
+renderAll = function(){ _oldRenderAllPin(); setTimeout(sortChatList, 100); };
+
+// --- 2. GROUPS TAB - Small box saying Groups ---
+function addGroupsTab(){
+if($('groupsTabBtn')) return;
+let tabs=document.querySelector('.tabs')||document.querySelector('#tabs')||document.querySelector('nav');
+if(!tabs) return;
+let btn=document.createElement('button');
+btn.id='groupsTabBtn'; btn.textContent='Groups';
+btn.style.cssText='padding:6px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:13px;margin-left:6px';
+btn.onclick=openGroupsPage;
+tabs.appendChild(btn);
+}
+setInterval(addGroupsTab, 1000);
+
+function openGroupsPage(){
+let page=$('groupsPage'); if(!page){ page=document.createElement('div'); page.id='groupsPage'; page.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:250;padding:14px;overflow:auto'; document.body.appendChild(page); }
+let myGroups = (window.groups||[]).filter(g=> (g.members||[]).includes(me.id));
+page.innerHTML=
+'<div style="display:flex;justify-content:space-between;align-items:center"><button onclick="closeGroupsPage()" style="border:0;background:none;font-size:20px;cursor:pointer">←</button><b>Groups</b><button onclick="createNewGroup()" style="border:0;background:#25D366;color:#fff;padding:8px 12px;border-radius:99px;cursor:pointer">+ Create New Group</button></div>'+
+'<div style="text-align:center;margin:16px 0;color:var(--muted)">...</div>'+
+(myGroups.length? myGroups.map(g=>'<div onclick="openGroupChat(\''+g.id+'\')" style="padding:14px;background:var(--card);border-radius:12px;margin-bottom:8px;cursor:pointer"><b>'+esc(g.name)+'</b><div style="font-size:12px;opacity:.7">'+(g.members||[]).length+' members</div></div>').join('') : '<div style="text-align:center;padding:30px;opacity:.7">You are not in any group yet</div>');
+page.style.display='block'; history.pushState({page:'groups'},'');
+}
+function closeGroupsPage(){ let p=$('groupsPage'); if(p) p.style.display='none'; }
+function createNewGroup(){
+let name=prompt('Group Name:'); if(!name) return;
+let id='g_'+Date.now(); if(!window.groups) window.groups=[];
+window.groups.push({id:id, name:name, members:[me.id], created:Date.now()});
+localStorage.setItem('meetchat_groups', JSON.stringify(window.groups));
+toast('Group created'); openGroupsPage();
+}
+function openGroupChat(gid){ closeGroupsPage(); if(window.openChat) window.openChat(gid); }
+
+// --- 3. FORCE NOTIFICATION for new message ---
+function forceNotify(fromName, text){
+if('Notification' in window && Notification.permission!=='granted'){ Notification.requestPermission(); }
+try{ if('Notification' in window && Notification.permission==='granted'){ new Notification(fromName||'New Message', {body:text||'You have a new message'}); } }catch(e){}
+if(navigator.vibrate) navigator.vibrate([200,100,200]);
+try{ let a=new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg'); a.play().catch(()=>{}); }catch(e){}
+document.title='● New Message - MeetChat';
+setTimeout(()=>{ document.title='MeetChat'; }, 3000);
+}
+// Hook into incoming messages
+let _oldOnMsg = window.onNewMessage;
+window.onNewMessage = function(fromId, msg){ if(_oldOnMsg) _oldOnMsg(fromId, msg); let u=allUsers[fromId]||{}; forceNotify(u.username, msg.text||msg); };
+
+// --- 4. BLUE BADGE in front of username - Chats / Friends / Settings ---
+function badgeHTML(u){ return (u && u.verified) ? '<span style="color:#1DA1F2;font-size:14px;margin-left:3px">✓</span>' : ''; }
+function applyBadges(){
+document.querySelectorAll('[data-username]').forEach(el=>{ let fid=el.dataset.username; let u=allUsers[fid]; if(u && u.verified && !el.innerHTML.includes('✓')){ el.innerHTML = badgeHTML(u)+' '+el.innerHTML; } });
+}
+setInterval(applyBadges, 1000);
+
+// --- 5. COPY BIO with 1 tap ---
+document.addEventListener('click', function(e){
+let bioEl=e.target.closest && e.target.closest('[data-bio], .bio, #profileBio');
+if(bioEl){ let txt=bioEl.innerText||bioEl.textContent; if(txt){ navigator.clipboard.writeText(txt).then(()=>toast('Bio copied')); } }
+});
+
+// --- 6. FRIENDS TAB - Hide already friends ---
+let _oldRenderFriends = window.renderFriends;
+window.renderFriends = function(){
+if(_oldRenderFriends) _oldRenderFriends();
+setTimeout(()=>{
+document.querySelectorAll('#friendsTab [onclick*="openChat"], #friendsTab [data-fid]').forEach(el=>{
+let fid=el.dataset.fid || (el.getAttribute('onclick')||'').match(/['"]([^'"]+)['"]/)?.[1];
+if(fid && (me.friends||[]).includes(fid)){ el.style.display='none'; }
+});
+}, 200);
+};
+
+// --- 7. STATUS - Delete after 24h + 40 sec grace after deleter deletes ---
+function cleanStatus(){
+let all=JSON.parse(localStorage.getItem('meetchat_status')||'[]');
+let now=Date.now();
+let kept=all.filter(s=>{
+if(now - s.time > 24*60*60*1000) return false; // 24h auto delete
+if(s.deletedAt && now - s.deletedAt > 40000) return false; // 40 sec after deleter deletes
+return true;
+});
+localStorage.setItem('meetchat_status', JSON.stringify(kept));
+}
+setInterval(cleanStatus, 10000);
+function deleteStatus(sid){
+let all=JSON.parse(localStorage.getItem('meetchat_status')||'[]');
+all=all.map(s=> s.id===sid ? {...s, deletedAt:Date.now()} : s);
+localStorage.setItem('meetchat_status', JSON.stringify(all));
+toast('Status deleted - others can still see for 40 seconds');
+}
+
+// --- 8. ONCE VIEW - Professional: After 3 views, box stays but closed forever ---
+function viewOnceMsg(mid){
+let views=JSON.parse(localStorage.getItem('meetchat_once_views')||'{}');
+views[mid]=(views[mid]||0)+1;
+localStorage.setItem('meetchat_once_views', JSON.stringify(views));
+if(views[mid]>=3){
+let el=document.querySelector('[data-once="'+mid+'"]');
+if(el){ el.innerHTML='<div style="padding:10px;background:var(--card);border-radius:12px;opacity:.6">🔒 Once view - Closed forever</div>'; el.style.pointerEvents='none'; }
+return true;
+}
+return false;
+}
+
+// --- 9. DISRUPT MESSAGES - Disappear in RECEIVER only, not sender ---
+function sendDisruptMsg(fid, text, secs){
+let mid='m_'+Date.now();
+let msg={id:mid, from:me.id, to:fid, text:text, disrupt:true, disruptSecs:secs, sentAt:Date.now()};
+try{ db.ref('meetchat_chats/'+chatId(me.id,fid)+'/'+mid).set(msg); }catch(e){}
+chats[chatId(me.id,fid)] = chats[chatId(me.id,fid)]||[]; chats[chatId(me.id,fid)].push(msg);
+renderMsgs();
+setTimeout(()=>{
+// Only remove from receiver view, sender keeps it
+if(me.id!==fid){
+let el=document.querySelector('[data-msg="'+mid+'"]'); if(el) el.remove();
+}
+}, secs*1000);
+toast('Disrupt message sent - will disappear in receiver after '+secs+'s');
+}
+
+// --- 10. HIDE ONLINE / TYPING / LAST SEEN TOGGLES - Make them really work ---
+function applyPrivacyToggles(){
+let hideOnline = localStorage.getItem('meetchat_hide_online')==='1';
+let hideTyping = localStorage.getItem('meetchat_hide_typing')==='1';
+let hideLastSeen = localStorage.getItem('meetchat_hide_lastseen')==='1';
+if(hideOnline){ document.querySelectorAll('.online-dot, .online-text').forEach(e=>e.style.display='none'); }
+if(hideTyping){ document.querySelectorAll('.typing-indicator').forEach(e=>e.style.display='none'); }
+if(hideLastSeen){ document.querySelectorAll('.last-seen').forEach(e=>e.style.display='none'); }
+// Send to Firebase so others also hide you
+try{ if(window.db && me) db.ref('meetchat_users/'+me.id+'/privacy').set({hideOnline, hideTyping, hideLastSeen}); }catch(e){}
+}
+setInterval(applyPrivacyToggles, 1000);
+function togglePrivacy(key){
+let cur=localStorage.getItem(key)==='1';
+localStorage.setItem(key, cur?'0':'1');
+toast(cur?'Off':'On'); applyPrivacyToggles();
+}
+// Use these in Settings: onclick="togglePrivacy('meetchat_hide_online')"
+
+// --- 11. PHONE BACK BUTTON - Go back in app, not close app ---
+let appHistory=[];
+function pushAppPage(name){ appHistory.push(name); history.pushState({appPage:name},''); }
+window.addEventListener('popstate', function(e){
+if(appHistory.length>0){ appHistory.pop(); closeGroupsPage(); closeOutsideMenu(); let p=$('groupsPage'); if(p) p.style.display='none'; if(window.closeChat) { /* go back to chats list */ showTab('chats'); } }
+else { /* if no app page, let it stay - don't close */ history.pushState({},''); toast('Press back again to exit'); }
+});
+history.pushState({},'');
 </script>
 </body></html>
