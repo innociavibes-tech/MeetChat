@@ -918,11 +918,12 @@ if(!curMsg) return; let cid=chatId(me.id, fid);
 try{ await db.ref('meetchat_chats/'+cid).push({from:me.id,to:fid,text:curMsg.text,time:Date.now(),seen:false,font:curMsg.font||chatFont,fontWeight:curMsg.fontWeight||'400',replyToText:''}); }catch(e){}
 closeSettingsPage(); toast('Forwarded'); if(fid===curChat) renderMsgs();
 }
-// --- OPEN CHAT: build buttons + typing + wallpaper ---
-let _oldOpenChat = openChat;
-async function openChat(fid){
-await _oldOpenChat(fid); buildChatBoxButtons(); updateTypingHeader();
-}
+  // FIX - Chat Opening
+let _realOpenChat = window.openChat;
+window.openChat = async function(fid){
+try{ await _realOpenChat(fid); }catch(e){ console.log('openChat error', e); }
+setTimeout(()=>{ buildChatBoxButtons(); updateTypingHeader(); }, 200);
+};
 
 // ---------- SETTINGS FROM OLD 5C - KEEP AS IS ----------
 function openWallpaperPage(){
