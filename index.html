@@ -672,7 +672,260 @@ myPrivacy[key]=el.checked; saveMyPrivacy();
 if(key==='push'){ localStorage.setItem('meetchat_push', el.checked?'1':'0'); }
 toast((el.checked?'On - ':'Off - ')+key);
   }
-  function openWallpaperPage(){
+  // ---------- INSIDE CHAT UPGRADE - 9 FEATURES ----------
+// State for one-only modes: '' | 'schedule' | 'once' | 'disrupt'
+let chatMode = '';
+let chatModeValue = 0; // schedule time OR disrupt minutes
+let chatSearchOn = false, chatSearchQ = '';
+let longPressTimer = null, longPressKey = null;
+let onceViews = JSON.parse(localStorage.getItem('meetchat_once_views') || '{}');
+function saveOnceViews(){ localStorage.setItem('meetchat_once_views', JSON.stringify(onceViews)); }
+
+// --- 2. Professional typing indicator under Online ---
+function updateTypingHeader(){
+let t=$('chatTyping'); if(!t||!curChat) return;
+let cid=chatId(me.id,curChat);
+let otherPrivacy = allUsers[curChat] && allUsers[curChat].privacy ? allUsers[curChat].privacy : {};
+let isTyping = typingData[cid] && typingData[cid][curChat] && Date.now()-typingData[cid][curChat]<3000 && !otherPrivacy.hideTyping;
+t.style.display = isTyping ? 'flex' : 'none';
+if(isTyping){ t.innerHTML = '<span style="display:inline-flex;gap:3px;align-items:center"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span style="margin-left:6px;color:#25D366;font-size:12px">typing...</span>'; }
+let s=$('chatStatus'); if(s) s.style.display = isTyping ? 'none' : 'block';
+let st=document.createElement('style'); if(!document.getElementById('typingStyle')){ st.id='typingStyle'; st.textContent='@keyframes tblink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}} .tdot{width:6px;height:6px;border-radius:50%;background:#25D366;display:inline-block;animation:tblink 1s infinite} .tdot:nth-child(2){animation-delay:.15s} .tdot:nth-child(3){animation-delay:.3s}'; document.head.appendChild(st); }
+}
+
+// --- Message box buttons: Schedule (left) + Disrupt (left) + Once View (right before send) ---
+function buildChatBoxButtons(){
+let inp=$('msgIn'); if(!inp || inp.dataset.chatUp) return; inp.dataset.chatUp='1';
+let box = inp.parentElement; if(!box) return;
+box.style.display='flex'; box.style.alignItems='center'; box.style.gap='6px';
+let mkBtn = (txt, title, fn) => { let b=document.createElement('button'); b.type='button'; b.textContent=txt; b.title=title; b.style.cssText='width:32px;height:32px;min-width:32px;border:0;border-radius:50%;background:var(--card);color:var(--text);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center'; b.onclick=(e)=>{ e.stopPropagation(); fn(b); }; return b; };
+let schedBtn = mkBtn('◷','Schedule message', ()=>openSchedulePicker());
+let disBtn = mkBtn('◐','Disappearing message', ()=>openDisruptPicker());
+let onceBtn = mkBtn('1','Once view message', ()=>toggleOnceMode(onceBtn));
+schedBtn.id='schedBtn'; disBtn.id='disruptBtn'; onceBtn.id='onceBtn';
+box.insertBefore(schedBtn, inp); box.insertBefore(disBtn, inp);
+let sendBtn = box.querySelector('[onclick*="sendText"]') || document.querySelector('[onclick*="sendText"]');
+if(sendBtn){ box.insertBefore(onceBtn, sendBtn); } else { box.appendChild(onceBtn); }
+let ind=document.createElement('div'); ind.id='chatModeInd'; ind.style.cssText='display:none;font-size:11px;color:#25D366;padding:2px 8px;text-align:center'; box.parentElement.insertBefore(ind, box);
+updateModeUI();
+}
+function updateModeUI(){
+let ind=$('chatModeInd'); if(!ind) return;
+if(chatMode==='schedule'){ ind.style.display='block'; ind.textContent='Schedule: '+new Date(chatModeValue).toLocaleString()+'  - tap Schedule again to cancel'; }
+else if(chatMode==='once'){ ind.style.display='block'; ind.textContent='Once View ON - receiver can view 3 times only  - tap 1 to cancel'; }
+else if(chatMode==='disrupt'){ ind.style.display='block'; ind.textContent='Disappearing: disappears after '+chatModeValue+' min  - tap Disrupt again to cancel'; }
+else { ind.style.display='none'; }
+let o=$('onceBtn'); if(o) o.style.background = chatMode==='once' ? '#25D366' : 'var(--card)';
+let s=$('schedBtn'); if(s) s.style.background = chatMode==='schedule' ? '#25D366' : 'var(--card)';
+let d=$('disruptBtn'); if(d) d.style.background = chatMode==='disrupt' ? '#25D366' : 'var(--card)';
+}
+function setOnlyMode(mode, val){
+if(chatMode===mode){ chatMode=''; chatModeValue=0; updateModeUI(); return; }
+if(chatMode!=='' && chatMode!==mode){ toast('Use only one: Schedule, Once View or Disappearing. Cancel the first one.'); return; }
+chatMode=mode; chatModeValue=val||0; updateModeUI();
+}
+function openSchedulePicker(){
+if(chatMode==='schedule'){ setOnlyMode('schedule'); return; }
+let v = prompt('Schedule message - Enter date and time like: 2026-12-17 20:30'); if(!v) return;
+let ts = Date.parse(v.replace(' ','T')); if(isNaN(ts) || ts <= Date.now()){ toast('Enter a future date and time'); return; }
+setOnlyMode('schedule', ts); toast('Scheduled - it will send itself even if you are offline');
+}
+function openDisruptPicker(){
+if(chatMode==='disrupt'){ setOnlyMode('disrupt'); return; }
+let v = prompt('Disappearing message - After how many minutes should it disappear? Example: 5'); if(!v) return;
+let m = parseInt(v); if(isNaN(m) || m<=0){ toast('Enter minutes like 5'); return; }
+setOnlyMode('disrupt', m); toast('Disappearing after '+m+' minutes');
+}
+function toggleOnceMode(){ if(chatMode==='once'){ setOnlyMode('once'); return; } setOnlyMode('once', 3); toast('Once View ON - receiver can view 3 times only'); }
+function clearChatMode(){ chatMode=''; chatModeValue=0; updateModeUI(); }
+
+// --- 1. 3-dots menu: Report + Shortcut + Search + old ones ---
+function openChatMenuFull(){
+let m=$('chatMenu'); if(!m){ m=document.createElement('div'); m.id='chatMenu'; m.style.cssText='position:fixed;right:10px;top:60px;background:var(--card);border-radius:12px;z-index:200;min-width:200px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none'; document.body.appendChild(m); }
+let u = allUsers[curChat] || {};
+m.innerHTML =
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="hideChatMenu();openChatSearch()">Search in chat</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="hideChatMenu();reportChatUser()">Report this user</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="hideChatMenu();addChatShortcut()">Add Shortcut to Home Screen</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="exportChat()">Export Chat</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="clearChat()">Clear Chat</div>'+
+'<div style="padding:12px 14px;cursor:pointer;color:red" onclick="blockUser()">Block User</div>';
+m.style.display='block';
+}
+function toggleChatMenu(e){ if(e) e.stopPropagation(); let m=$('chatMenu'); if(m && m.style.display==='block'){ hideChatMenu(); return; } openChatMenuFull(); }
+function reportChatUser(){
+let r = prompt('Report this user to Admin - Write reason:'); if(!r) return;
+try{ db.ref('meetchat_reports').push({by:me.id, username:me.username, reported:curChat, reportedName:(allUsers[curChat]||{}).username||'', text:r, time:Date.now(), fromChat:true}); }catch(e){}
+toast('User reported to Admin'); hideChatMenu();
+}
+function addChatShortcut(){
+let u = allUsers[curChat] || {}; let name = u.username || 'MeetChat';
+let url = location.origin + location.pathname + '#chat-' + curChat;
+try{
+if(navigator.share){ navigator.share({title:name, text:'Chat with '+name+' on MeetChat', url:url}); toast('Shortcut shared - save it to Home Screen'); return; }
+} catch(e){}
+try{ navigator.clipboard.writeText(url); toast('Shortcut link copied - paste it on Home Screen'); }catch(e){ prompt('Copy shortcut link:', url); }
+}
+function openChatSearch(){
+chatSearchOn=true; chatSearchQ='';
+let q = prompt('Search in this chat - type word:'); if(q===null){ chatSearchOn=false; return; }
+chatSearchQ=q.trim().toLowerCase(); renderMsgs(); if(chatSearchQ) toast('Showing messages with: '+chatSearchQ);
+}
+function clearChatSearch(){ chatSearchOn=false; chatSearchQ=''; renderMsgs(); }
+
+// --- 4. Schedule sender - checks every 20 sec, works even if offline later ---
+setInterval(async ()=>{
+try{
+let list = JSON.parse(localStorage.getItem('meetchat_scheduled')||'[]');
+if(!list.length) return;
+let now=Date.now(); let left=[];
+for(let s of list){
+if(s.time<=now){
+try{ await db.ref('meetchat_chats/'+s.cid).push({from:s.from,to:s.to,text:s.text,time:Date.now(),seen:false,font:s.font||chatFont,fontWeight:s.fontWeight||'400',replyToText:'',scheduled:true}); }catch(e){ left.push(s); continue; }
+if(s.cid===chatId(me.id,curChat)) renderMsgs();
+} else left.push(s);
+}
+localStorage.setItem('meetchat_scheduled', JSON.stringify(left));
+}catch(e){}
+},20000);
+function saveScheduled(cid, to, txt){
+let list = JSON.parse(localStorage.getItem('meetchat_scheduled')||'[]');
+list.push({cid:cid, to:to, from:me.id, text:txt, time:chatModeValue, font:chatFont, fontWeight:chatFontWeight});
+localStorage.setItem('meetchat_scheduled', JSON.stringify(list));
+  }
+  // --- SEND TEXT: no word limit + one-only modes + schedule / once / disrupt ---
+async function sendText(){
+let inp=$('msgIn'); let txt=inp.value.trim(); if(!txt||!curChat) return;
+if(blocked[curChat]){ toast('You blocked this user'); return; }
+let cid=chatId(me.id,curChat);
+// SCHEDULE MODE
+if(chatMode==='schedule'){
+saveScheduled(cid, curChat, txt);
+inp.value=''; clearChatMode(); renderMsgs(); toast('Message scheduled - will send itself at that time'); return;
+}
+let isOnce = chatMode==='once';
+let isDisrupt = chatMode==='disrupt';
+let disappearAt = isDisrupt ? Date.now() + (chatModeValue*60000) : 0;
+let tmp='tmp'+Date.now(); if(!chats[cid]) chats[cid]={};
+chats[cid][tmp]={from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:replyToText||'',onceView:isOnce,onceLeft:isOnce?3:0,disappearAt:disappearAt};
+inp.value=''; let rt=replyToText; cancelReply(); clearChatMode(); renderMsgs(); buildChatBoxButtons();
+try{
+let ref = await db.ref('meetchat_chats/'+cid).push({from:me.id,to:curChat,text:txt,time:Date.now(),seen:false,font:chatFont,fontWeight:chatFontWeight,replyToText:rt,onceView:isOnce,onceLeft:isOnce?3:0,disappearAt:disappearAt});
+delete chats[cid][tmp];
+if(isDisrupt){ setTimeout(()=>{ try{ db.ref('meetchat_chats/'+cid+'/'+ref.key).update({deleted:true,deletedTime:Date.now()}); }catch(e){} }, chatModeValue*60000); }
+} catch(e){ toast('Send failed'); }
+db.ref('meetchat_typing/'+cid+'/'+me.id).remove();
+}
+
+// --- RENDER: search highlight + once view + disrupt + edited history (receiver only) + delete 50s ---
+function renderMsgs(){
+if(!curChat) return;
+let cid=chatId(me.id,curChat), msgs=chats[cid]||{};
+let arr=Object.entries(msgs).map(([k,v])=>({...v,_k:k})).sort((a,b)=>a.time-b.time);
+let now=Date.now();
+let h='';
+for(let m of arr){
+// Disappearing expired
+if(m.disappearAt && now>m.disappearAt){ continue; }
+// Deleted - receiver sees it for 50 seconds then gone
+if(m.deleted){
+if(m.from===me.id) continue;
+if(m.deletedTime && now-m.deletedTime>50000) continue;
+let al=m.from===me.id?'align-self:flex-end':'align-self:flex-start';
+h+='<div style="max-width:80%;padding:8px 10px;border-radius:14px;background:#333;color:#aaa;'+al+';font-style:italic;font-size:13px">This message was deleted</div>'; continue;
+}
+// Search filter
+if(chatSearchOn && chatSearchQ && !(m.text||'').toLowerCase().includes(chatSearchQ)) continue;
+let isMe=m.from===me.id;
+let tick=''; if(isMe && !myPrivacy.stealth){ tick=m.seen?'<span style="color:#53bdeb">✔✔</span>':'<span style="color:#8696a0">✔</span>'; }
+let bg=isMe?'#00008B':'#8B0000';
+let al=isMe?'align-self:flex-end':'align-self:flex-start';
+let tail=isMe?'border-bottom-right-radius:4px':'border-bottom-left-radius:4px';
+let ff=m.font||chatFont; let fw=m.fontWeight||'400';
+let replyHtml=m.replyToText?'<div style="border-left:3px solid rgba(255,255,255,.6);padding-left:8px;margin-bottom:6px;font-size:12px;opacity:.8">'+esc(m.replyToText)+'</div>':'';
+// 7. Edited history - receiver sees BOTH, sender sees only edited
+let editedHtml='';
+if(m.edited && m.originalText && !isMe){ editedHtml='<div style="font-size:11px;opacity:.7;margin-top:4px;border-top:1px dashed rgba(255,255,255,.4);padding-top:4px">Original: '+esc(m.originalText)+'</div><div style="font-size:11px;opacity:.7">Edited version above</div>'; }
+else if(m.edited){ editedHtml='<span style="font-size:10px;opacity:.7"> (edited)</span>'; }
+// 5. Once View - receiver sees blurred, tap to view, 3 views only
+let bodyHtml = esc(m.text||'')+editedHtml;
+let onceTag='';
+if(m.onceView && !isMe){
+let left = (onceViews[m._k]!==undefined) ? onceViews[m._k] : (m.onceLeft!==undefined?m.onceLeft:3);
+if(left<=0){ bodyHtml='<i style="opacity:.7">Once view message expired</i>'; }
+else if(!m._onceOpened){ bodyHtml='<span style="opacity:.8">Once view message - Tap to view ('+left+' views left)</span>'; onceTag='once'; }
+else { bodyHtml=esc(m.text||'')+editedHtml+'<div style="font-size:11px;opacity:.7;margin-top:4px">Views left: '+left+'</div>'; }
+}
+let searchBar = chatSearchOn ? '<div style="text-align:center;font-size:12px;color:#25D366;padding:4px">Searching: '+esc(chatSearchQ)+' <span onclick="clearChatSearch()" style="text-decoration:underline;cursor:pointer">Clear</span></div>' : '';
+h += searchBar + '<div data-key="'+m._k+'" data-once="'+onceTag+'" onmousedown="startLongPress(event,\''+m._k+'\')" ontouchstart="startLongPress(event,\''+m._k+'\')" onmouseup="endLongPress(event,\''+m._k+'\')" ontouchend="endLongPress(event,\''+m._k+'\')" onmouseleave="cancelLongPress()" onclick="handleMsgClick(event,\''+m._k+'\')" style="max-width:80%;padding:8px 10px 6px;border-radius:16px;'+tail+';box-shadow:0 1px 2px rgba(0,0,0,.35);background:'+bg+';color:#fff;'+al+';cursor:pointer;word-break:break-word;position:relative"><div style="font-family:'+ff+';font-weight:'+fw+';font-size:15px;line-height:1.4">'+replyHtml+bodyHtml+'</div><div style="font-size:11px;text-align:right;margin-top:2px;color:rgba(255,255,255,.85)">'+fmt(m.time)+' '+tick+'</div></div><div style="font-size:11px;color:var(--sub);'+al+';margin-top:-4px">'+fmt(m.time)+'</div>';
+}
+$('msgs').innerHTML=h||'<p style="text-align:center;color:#888">Say hi</p>';
+$('msgs').scrollTop=$('msgs').scrollHeight; applyWallpaper(); updateTypingHeader(); buildChatBoxButtons();
+}
+function handleMsgClick(e, key){
+let m=chats[chatId(me.id,curChat)][key]; if(!m) return;
+if(m.onceView && m.from!==me.id){
+let left = (onceViews[key]!==undefined) ? onceViews[key] : (m.onceLeft!==undefined?m.onceLeft:3);
+if(left<=0) return;
+if(!m._onceOpened){ m._onceOpened=true; renderMsgs(); return; }
+left--; onceViews[key]=left; saveOnceViews();
+try{ db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+key).update({onceLeft:left}); }catch(err){}
+if(left<=0){ setTimeout(()=>{ try{ db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+key).update({deleted:true,deletedTime:Date.now()}); }catch(er){} renderMsgs(); }, 1500); }
+renderMsgs(); return;
+}
+openMsgMenu(e, key);
+}
+// --- 3. Long press menu ---
+function startLongPress(e, key){ longPressKey=key; cancelLongPress(); longPressTimer=setTimeout(()=>{ let fake={preventDefault:()=>{}, clientX:(e.touches?e.touches[0].clientX:e.clientX)||100, clientY:(e.touches?e.touches[0].clientY:e.clientY)||100}; openMsgMenu(fake, key); longPressTimer=null; }, 450); }
+function endLongPress(e, key){ if(longPressTimer){ clearTimeout(longPressTimer); longPressTimer=null; } }
+function cancelLongPress(){ if(longPressTimer){ clearTimeout(longPressTimer); longPressTimer=null; } }
+function openMsgMenu(e, key){
+e.preventDefault(); curMsgKey=key; curMsg=chats[chatId(me.id,curChat)][key]; if(!curMsg) return;
+let m=$('msgMenu'); if(!m){ m=document.createElement('div'); m.id='msgMenu'; m.style.cssText='position:fixed;background:var(--card);border-radius:12px;z-index:250;min-width:190px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none'; document.body.appendChild(m); }
+let isMine = curMsg.from===me.id;
+m.innerHTML =
+(isMine?'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="doEdit()">Edit</div>':'')+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="openForwardPicker()">Forward</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)" onclick="doCopy()">Copy</div>'+
+'<div style="padding:12px 14px;cursor:pointer;color:red" onclick="doDelete()">Delete</div>';
+m.style.display='block'; m.style.left=Math.min((e.clientX||100),window.innerWidth-220)+'px'; m.style.top=(e.clientY||100)+'px';
+}
+function hideMenu(){ let m=$('msgMenu'); if(m) m.style.display='none'; }
+async function doEdit(){
+hideMenu(); if(!curMsg||curMsg.from!==me.id){ toast('Only your message'); return; }
+let nt=prompt('Edit message', curMsg.text); if(nt===null) return;
+let orig = curMsg.originalText || curMsg.text;
+await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({text:nt, edited:true, originalText:orig});
+toast('Edited');
+}
+async function doCopy(){ hideMenu(); if(!curMsg) return; try{ await navigator.clipboard.writeText(curMsg.text||''); toast('Copied'); }catch(e){ toast('Copy failed'); } }
+// Delete: disappears from other phone after 50 seconds
+async function doDelete(){
+hideMenu(); if(!curMsg) return;
+if(!confirm('Delete this message? It will disappear from the other phone after 50 seconds.')) return;
+await db.ref('meetchat_chats/'+chatId(me.id,curChat)+'/'+curMsgKey).update({deleted:true, deletedTime:Date.now()});
+toast('Deleted - will disappear from other phone after 50 seconds');
+setTimeout(()=>{ renderMsgs(); }, 51000);
+}
+function openForwardPicker(){
+hideMenu(); if(!curMsg) return;
+let friends = Object.keys(myFriends||{}); if(!friends.length){ toast('No friends to forward to'); return; }
+let list = friends.map(fid=>{ let u=allUsers[fid]||{}; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><span>'+esc(u.username||fid)+'</span><button onclick="doForwardTo(\''+fid+'\')" style="padding:8px 14px;border:0;border-radius:99px;background:#25D366;color:#fff;font-weight:700">Send</button></div>'; }).join('');
+openSettingsPage('Forward to...', '<p style="color:var(--sub)">Select a friend. No forward tag will show.</p>'+list);
+}
+async function doForwardTo(fid){
+if(!curMsg) return; let cid=chatId(me.id, fid);
+try{ await db.ref('meetchat_chats/'+cid).push({from:me.id,to:fid,text:curMsg.text,time:Date.now(),seen:false,font:curMsg.font||chatFont,fontWeight:curMsg.fontWeight||'400',replyToText:''}); }catch(e){}
+closeSettingsPage(); toast('Forwarded'); if(fid===curChat) renderMsgs();
+}
+// --- OPEN CHAT: build buttons + typing + wallpaper ---
+let _oldOpenChat = openChat;
+async function openChat(fid){
+await _oldOpenChat(fid); buildChatBoxButtons(); updateTypingHeader();
+}
+
+// ---------- SETTINGS FROM OLD 5C - KEEP AS IS ----------
+function openWallpaperPage(){
 let h='<p style="color:var(--sub)">Choose a chat wallpaper. It will apply to all inside chat screen background.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
 for(let i=0;i<WALLPAPERS.length;i++){ h+='<div onclick="selectWallpaper('+i+')" style="height:110px;border-radius:14px;background:'+WALLPAPERS[i]+';border:'+(String(chatWallpaper)===String(i)?'3px solid #007AFF':'1px solid var(--line)')+';display:flex;align-items:flex-end;padding:8px"><span style="background:rgba(0,0,0,.55);color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700">Wallpaper '+(i+1)+(String(chatWallpaper)===String(i)?' - Selected':'')+'</span></div>'; }
 h+='</div>'; openSettingsPage('Chat Wallpapers', h);
