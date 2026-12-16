@@ -984,5 +984,107 @@ box.innerHTML='<div style="padding:14px 14px 90px">'
 +'</div>';
 if($('myTopName')) $('myTopName').textContent='@'+(u.username||'');
 }
+  // ===== ONE FIX - Inside Chat Send Button + Outside Long Press =====
+
+// --- 1. SEND BUTTON NOT CUT OFF ---
+function fixChatBox(){
+let inp=$('msgIn'); if(!inp) return;
+let box=inp.parentElement; if(!box) return;
+box.style.cssText='display:flex!important;align-items:center!important;gap:5px!important;padding:6px!important;background:var(--card)!important;border-radius:99px!important;margin:6px!important;width:calc(100% - 12px)!important;box-sizing:border-box!important;flex-wrap:nowrap!important;overflow:hidden!important';
+inp.style.cssText='flex:1!important;min-width:0!important;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;font-size:15px!important;padding:10px 4px!important';
+['schedBtn','disruptBtn','onceBtn'].forEach(id=>{
+let b=document.getElementById(id); if(b){ b.style.cssText='width:30px!important;height:30px!important;min-width:30px!important;flex-shrink:0!important;border:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important'; }
+});
+let sendBtn=box.querySelector('[onclick*="sendText"]');
+if(sendBtn){
+sendBtn.style.cssText='width:38px!important;height:38px!important;min-width:38px!important;border:0!important;border-radius:50%!important;background:#25D366!important;color:#fff!important;flex-shrink:0!important;display:flex!important;align-items:center!important;justify-content:center!important';
+if(!sendBtn.textContent.includes('➤')) sendBtn.textContent='➤';
+}
+}
+setInterval(()=>{ if($('msgIn')) fixChatBox(); }, 800);
+
+// --- 2. OUTSIDE LONG PRESS - Pin / Delete / Security Question / Set Lock ---
+let outPressTimer=null;
+function startOutPress(e, fid){ outPressTimer=setTimeout(()=>{ openOutsideMenu(fid); }, 450); }
+function endOutPress(){ if(outPressTimer){ clearTimeout(outPressTimer); outPressTimer=null; } }
+
+function openOutsideMenu(fid){
+let u=allUsers[fid]||{};
+let m=$('outsideMenu'); if(!m){ m=document.createElement('div'); m.id='outsideMenu'; m.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:14px;z-index:300;min-width:250px;box-shadow:0 4px 25px rgba(0,0,0,.4);padding:6px'; document.body.appendChild(m); }
+let pinned=JSON.parse(localStorage.getItem('meetchat_pinned')||'[]');
+let isPinned=pinned.includes(fid);
+m.innerHTML=
+'<div style="padding:12px;text-align:center"><b>'+esc(u.username||'Chat')+'</b></div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line)" onclick="togglePinChat(\''+fid+'\')">'+(isPinned?'Unpin Chat':'Pin Chat')+'</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line)" onclick="setChatSecurityQ(\''+fid+'\')">Set Security Question</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line)" onclick="setChatLock(\''+fid+'\')">Set Lock - 4 Digit</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line)" onclick="removeChatLock(\''+fid+'\')">Remove Lock</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line);color:red" onclick="deleteOutsideChat(\''+fid+'\')">Delete Chat</div>'+
+'<div style="padding:12px 14px;cursor:pointer;border-top:1px solid var(--line);text-align:center" onclick="closeOutsideMenu()">Cancel</div>';
+m.style.display='block';
+}
+function closeOutsideMenu(){ let m=$('outsideMenu'); if(m) m.style.display='none'; }
+function togglePinChat(fid){
+let pinned=JSON.parse(localStorage.getItem('meetchat_pinned')||'[]');
+if(pinned.includes(fid)){ pinned=pinned.filter(x=>x!==fid); toast('Chat unpinned'); }
+else { pinned.unshift(fid); toast('Chat pinned to top'); }
+localStorage.setItem('meetchat_pinned', JSON.stringify(pinned));
+closeOutsideMenu(); renderAll();
+}
+function setChatSecurityQ(fid){
+closeOutsideMenu();
+let q=prompt('Set Security Question - Example: What is your pet name?'); if(!q) return;
+let a=prompt('Set Answer:'); if(!a) return;
+let all=JSON.parse(localStorage.getItem('meetchat_chat_q')||'{}');
+all[fid]={q:q, a:a.toLowerCase().trim()};
+localStorage.setItem('meetchat_chat_q', JSON.stringify(all));
+toast('Security Question set');
+}
+function setChatLock(fid){
+closeOutsideMenu();
+let pin=prompt('Set Lock - Enter 4 digits, Example: 1234'); if(!pin) return;
+if(pin.length!==4 || isNaN(pin)){ toast('Enter 4 digits only'); return; }
+let all=JSON.parse(localStorage.getItem('meetchat_chat_lock')||'{}');
+all[fid]=pin; localStorage.setItem('meetchat_chat_lock', JSON.stringify(all));
+toast('Lock set - Only you with this PIN can open this chat');
+}
+function removeChatLock(fid){
+closeOutsideMenu();
+let all=JSON.parse(localStorage.getItem('meetchat_chat_lock')||'{}');
+delete all[fid]; localStorage.setItem('meetchat_chat_lock', JSON.stringify(all));
+toast('Lock removed');
+}
+function deleteOutsideChat(fid){
+closeOutsideMenu();
+if(!confirm('Delete this chat?')) return;
+try{ db.ref('meetchat_chats/'+chatId(me.id,fid)).remove(); }catch(e){}
+delete chats[chatId(me.id,fid)];
+toast('Chat deleted'); renderAll();
+}
+
+// Attach long press to chat list
+setInterval(()=>{
+document.querySelectorAll('[onclick*="openChat"]').forEach(el=>{
+if(el.dataset.outPress) return; el.dataset.outPress='1';
+let m=(el.getAttribute('onclick')||'').match(/openChat\(['"]([^'"]+)['"]\)/); if(!m) return; let fid=m[1];
+el.addEventListener('touchstart', e=>startOutPress(e,fid), {passive:true});
+el.addEventListener('touchend', endOutPress);
+el.addEventListener('mousedown', e=>startOutPress(e,fid));
+el.addEventListener('mouseup', endOutPress);
+el.addEventListener('mouseleave', endOutPress);
+});
+}, 1000);
+
+// Lock check - if wrong PIN, chat will NOT open
+let _realOpenChatFinal = window.openChat;
+window.openChat = async function(fid){
+let all=JSON.parse(localStorage.getItem('meetchat_chat_lock')||'{}');
+if(all[fid]){
+let tryPin=prompt('This chat is locked - Enter 4 digit PIN to open:');
+if(tryPin!==all[fid]){ toast('Wrong PIN - Chat will not open'); return; }
+}
+await _realOpenChatFinal(fid);
+setTimeout(fixChatBox, 200);
+};
 </script>
 </body></html>
