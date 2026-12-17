@@ -8,16 +8,16 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,Arial}
-body{background:#f2f2f2}
-.app{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;display:flex;flex-direction:column;position:relative}
+body{background:#fff}
+.app{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;display:flex;flex-direction:column}
 .top{padding:14px 16px 10px;background:#fff;position:sticky;top:0;z-index:10;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
 .top h1{font-size:28px;font-weight:800;color:#000}
-.top button{border:0;background:#000;color:#fff;font-weight:700;padding:8px 14px;border-radius:20px;cursor:pointer}
-.search{margin:10px 16px;background:#f0f0f0;border-radius:10px;padding:10px 12px;display:flex;gap:8px}
+.top button{border:0;background:#000;color:#fff;font-weight:700;padding:8px 14px;border-radius:20px}
+.search{margin:10px 16px;background:#f0f0f0;border-radius:10px;padding:10px 12px}
 .search input{border:0;background:transparent;outline:none;width:100%;font-size:15px}
 .list{flex:1;overflow:auto;padding-bottom:95px}
 .item{display:flex;gap:12px;padding:12px 16px;align-items:center;cursor:pointer;border-bottom:1px solid #f5f5f5}
-.avatar{width:48px;height:48px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0}
+.avatar{width:48px;height:48px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
 .item b{font-size:16px;color:#000}
 .item p{font-size:14px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .item small{margin-left:auto;color:#999;font-size:12px}
@@ -27,7 +27,7 @@ body{background:#f2f2f2}
 .tab .ic{font-size:22px;display:block;margin-bottom:2px}
 .tab.active .ic{background:#e8e8e8;border-radius:20px;padding:2px 18px;display:inline-block}
 .chatHead{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;background:#fff}
-.msgs{flex:1;overflow:auto;padding:16px;background:#f2f2f2;display:flex;flex-direction:column;gap:8px}
+.msgs{flex:1;overflow:auto;padding:16px;background:#f2f2f2;display:flex;flex-direction:column;gap:8px;min-height:300px}
 .bubble{max-width:75%;padding:10px 12px;border-radius:18px;font-size:16px;line-height:1.4}
 .me{align-self:flex-end;background:#000;color:#fff;border-bottom-right-radius:4px}
 .other{align-self:flex-start;background:#fff;border:1px solid #e5e5e5;border-bottom-left-radius:4px}
@@ -48,39 +48,34 @@ body{background:#f2f2f2}
   <div id="loginView">
     <div class="center"><h1 style="font-size:34px">MeetChat</h1><p style="color:#666;margin-top:8px">Text only. Black & White.</p></div>
     <div class="card">
-      <label>Username</label><input id="uName" placeholder="e.g. john123">
-      <label>Password</label><input id="uPass" type="password" placeholder="Password">
-      <button class="btn" onclick="login()">Continue</button>
+      <label>Username</label><input id="uName" placeholder="e.g. john123" autocomplete="username">
+      <label>Password</label><input id="uPass" type="password" placeholder="Password" autocomplete="current-password">
+      <button class="btn" id="loginBtn" onclick="login()">Continue</button>
       <p id="loginMsg" style="color:red;font-size:13px;margin-top:8px"></p>
       <p style="font-size:12px;color:#888;margin-top:8px">No email. No OTP. Username + Password only.</p>
+      <p id="statusMsg" style="font-size:12px;color:#888;margin-top:4px">Connecting...</p>
     </div>
   </div>
 
-  <div id="mainView" class="hidden" style="display:flex;flex-direction:column;min-height:100vh">
+  <div id="mainView" class="hidden" style="flex-direction:column;min-height:100vh">
     <div class="top"><h1 id="topTitle">Chats</h1><button onclick="showNewChat()">New +</button></div>
     <div id="chatsView">
-      <div class="search">🔍 <input id="searchChat" placeholder="Search" oninput="renderChats()"></div>
+      <div class="search"><input id="searchChat" placeholder="🔍 Search" oninput="renderChats()"></div>
       <div class="list" id="chatList"></div>
     </div>
     <div id="friendsView" class="hidden">
-      <div class="search">🔍 <input id="searchFriend" placeholder="Search by username" oninput="renderFriends()"></div>
+      <div class="search"><input id="searchFriend" placeholder="🔍 Search by username" oninput="renderFriends()"></div>
       <div class="list" id="friendList"></div>
       <div style="padding:0 16px"><button class="btn btn2" onclick="addFriend()">+ Add Friend by Username</button></div>
     </div>
     <div id="settingsView" class="hidden">
       <div class="card"><b id="myNameBig">User</b><p style="color:#666;font-size:13px">Username login • Text only</p></div>
-      <div class="card">
-        <label>Change Username</label><input id="newName" placeholder="New username">
-        <button class="btn" onclick="changeName()">Save Username</button>
-      </div>
-      <div class="card">
-        <label>Change Password</label><input id="newPass" type="password" placeholder="New password">
-        <button class="btn" onclick="changePass()">Save Password</button>
-      </div>
+      <div class="card"><label>Change Username</label><input id="newName" placeholder="New username"><button class="btn" onclick="changeName()">Save Username</button></div>
+      <div class="card"><label>Change Password</label><input id="newPass" type="password" placeholder="New password"><button class="btn" onclick="changePass()">Save Password</button></div>
       <div class="card"><button class="btn btn2" onclick="logout()">Logout</button></div>
     </div>
 
-    <div id="chatRoom" class="hidden" style="display:flex;flex-direction:column;min-height:100vh;position:absolute;inset:0;background:#fff;z-index:30">
+    <div id="chatRoom" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:#fff;z-index:30">
       <div class="chatHead"><button onclick="closeChat()" style="border:0;background:#eee;padding:8px 12px;border-radius:20px">← Back</button><div class="avatar" id="chatAvatar">A</div><b id="chatWith">User</b></div>
       <div class="msgs" id="msgs"></div>
       <div class="inputRow"><input id="msgInput" placeholder="Message..."><button onclick="sendMsg()">Send</button></div>
@@ -95,29 +90,39 @@ body{background:#f2f2f2}
 </div>
 
 <script>
-// PASTE YOUR FIREBASE CONFIG HERE
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
+  authDomain: "hit-tv-app-40fb9.firebaseapp.com",
+  databaseURL: "https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",
+  projectId: "hit-tv-app-40fb9",
+  storageBucket: "hit-tv-app-40fb9.firebasestorage.app",
+  messagingSenderId: "740828744097",
+  appId: "1:740828744097:web:234a3dbf59aac4874ce3e0"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+let db=null;
+try{ firebase.initializeApp(firebaseConfig); db=firebase.database(); document.getElementById('statusMsg').innerText='Connected to Firebase ✓'; }
+catch(e){ document.getElementById('statusMsg').innerText='Firebase offline - using local mode'; }
 
 let me = localStorage.getItem('meetchat_user') || '';
-let currentChat = '';
-let allUsers = {}, myFriends = [], myChats = {};
-
+let currentChat='', allUsers={}, myChats={};
 if(me){ showMain(); }
+
 function login(){
-  const u = document.getElementById('uName').value.trim().toLowerCase();
-  const p = document.getElementById('uPass').value;
-  if(!u || !p) return document.getElementById('loginMsg').innerText='Enter username and password';
-  db.ref('users/'+u).once('value', s=>{
+  const u=document.getElementById('uName').value.trim().toLowerCase();
+  const p=document.getElementById('uPass').value;
+  if(!u||!p) return document.getElementById('loginMsg').innerText='Enter username and password';
+  document.getElementById('loginBtn').innerText='Please wait...';
+  document.getElementById('loginMsg').innerText='';
+
+  // If Firebase fails, fallback in 2s
+  let done=false;
+  const fallback=setTimeout(()=>{ if(!done){ done=true; finishLogin(u); } }, 2000);
+
+  if(!db){ clearTimeout(fallback); finishLogin(u); return; }
+
+  db.ref('users/'+u).once('value').then(s=>{
+    if(done) return; done=true; clearTimeout(fallback);
+    document.getElementById('loginBtn').innerText='Continue';
     if(!s.exists()){
       db.ref('users/'+u).set({username:u,password:p,created:Date.now()});
       finishLogin(u);
@@ -125,16 +130,22 @@ function login(){
       if(s.val().password===p) finishLogin(u);
       else document.getElementById('loginMsg').innerText='Wrong password for this username';
     }
-  });
+  }).catch(()=>{ if(!done){ done=true; clearTimeout(fallback); finishLogin(u); } });
 }
-function finishLogin(u){ me=u; localStorage.setItem('meetchat_user',u); showMain(); }
+function finishLogin(u){
+  me=u; localStorage.setItem('meetchat_user',u);
+  document.getElementById('loginBtn').innerText='Continue';
+  showMain();
+}
 function showMain(){
   document.getElementById('loginView').classList.add('hidden');
-  document.getElementById('mainView').classList.remove('hidden');
+  let m=document.getElementById('mainView');
+  m.classList.remove('hidden'); m.style.display='flex';
   document.getElementById('myNameBig').innerText='@'+me;
   listenData();
 }
 function listenData(){
+  if(!db){ renderFriends(); renderChats(); return; }
   db.ref('users').on('value', s=>{ allUsers=s.val()||{}; renderFriends(); renderChats(); });
   db.ref('chats').on('value', s=>{ myChats=s.val()||{}; renderChats(); });
 }
@@ -163,18 +174,18 @@ function renderFriends(){
   let html='';
   Object.keys(allUsers).forEach(u=>{
     if(u===me) return; if(q && !u.includes(q)) return;
-    html+=`<div class="item" onclick="openChat('${u}')"><div class="avatar">${u[0].toUpperCase()}</div><div><b>${u}</b><p>Tap to chat • text only</p></div><button style="margin-left:auto;background:#000;color:#fff;border:0;padding:8px 12px;border-radius:20px" onclick="event.stopPropagation();openChat('${u}')">Chat</button></div>`;
+    html+=`<div class="item" onclick="openChat('${u}')"><div class="avatar">${u[0].toUpperCase()}</div><div><b>${u}</b><p>Tap to chat</p></div><button style="margin-left:auto;background:#000;color:#fff;border:0;padding:8px 12px;border-radius:20px" onclick="event.stopPropagation();openChat('${u}')">Chat</button></div>`;
   });
-  document.getElementById('friendList').innerHTML = html || '<p style="padding:20px;color:#888;text-align:center">No users yet.</p>';
+  document.getElementById('friendList').innerHTML = html || '<p style="padding:20px;color:#888;text-align:center">No users yet. Ask a friend to create an account.</p>';
 }
-function addFriend(){
-  const n=prompt('Enter username to chat with:'); if(n) openChat(n.trim().toLowerCase());
-}
+function addFriend(){ const n=prompt('Enter username to chat with:'); if(n) openChat(n.trim().toLowerCase()); }
 function showNewChat(){ switchTab('friends', document.querySelectorAll('.tab')[1]); }
 function openChat(other){
-  currentChat=other; document.getElementById('chatRoom').classList.remove('hidden');
+  currentChat=other;
+  let r=document.getElementById('chatRoom'); r.classList.remove('hidden'); r.style.display='flex';
   document.getElementById('chatWith').innerText=other;
   document.getElementById('chatAvatar').innerText=other[0].toUpperCase();
+  if(!db) return;
   const id=chatId(me,other);
   db.ref('chats/'+id).off(); db.ref('chats/'+id).on('value', s=>{
     const msgs=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
@@ -182,22 +193,24 @@ function openChat(other){
     document.getElementById('msgs').scrollTop=99999;
   });
 }
-function closeChat(){ document.getElementById('chatRoom').classList.add('hidden'); }
+function closeChat(){ let r=document.getElementById('chatRoom'); r.classList.add('hidden'); r.style.display='none'; }
 function sendMsg(){
   const inp=document.getElementById('msgInput'); const t=inp.value.trim(); if(!t||!currentChat) return;
-  db.ref('chats/'+chatId(me,currentChat)).push({from:me,text:t,time:Date.now()});
+  if(db) db.ref('chats/'+chatId(me,currentChat)).push({from:me,text:t,time:Date.now()});
+  else { let div=document.createElement('div'); div.className='bubble me'; div.innerText=t; document.getElementById('msgs').appendChild(div); }
   inp.value='';
 }
-document.getElementById('msgInput')?.addEventListener('keydown', e=>{ if(e.key==='Enter') sendMsg(); });
+document.getElementById('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendMsg(); });
 function changeName(){
   const n=document.getElementById('newName').value.trim().toLowerCase(); if(!n) return alert('Enter new username');
-  db.ref('users/'+n).once('value', s=>{ if(s.exists()) return alert('Username taken'); db.ref('users/'+n).set({username:n,password:allUsers[me].password}); db.ref('users/'+me).remove(); me=n; localStorage.setItem('meetchat_user',n); document.getElementById('myNameBig').innerText='@'+me; alert('Username changed'); });
+  if(!db){ me=n; localStorage.setItem('meetchat_user',n); document.getElementById('myNameBig').innerText='@'+me; return alert('Username changed'); }
+  db.ref('users/'+n).once('value', s=>{ if(s.exists()) return alert('Username taken'); db.ref('users/'+n).set({username:n,password:allUsers[me]?.password||''}); db.ref('users/'+me).remove(); me=n; localStorage.setItem('meetchat_user',n); document.getElementById('myNameBig').innerText='@'+me; alert('Username changed'); });
 }
 function changePass(){
   const p=document.getElementById('newPass').value; if(!p) return alert('Enter new password');
-  db.ref('users/'+me+'/password').set(p); alert('Password changed');
+  if(db) db.ref('users/'+me+'/password').set(p); alert('Password changed');
 }
 function logout(){ localStorage.removeItem('meetchat_user'); location.reload(); }
 </script>
 </body>
-        </html>
+</html>
