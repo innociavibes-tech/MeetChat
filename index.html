@@ -4,226 +4,162 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MeetChat</title>
+<meta name="color-scheme" content="light dark">
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
+/* SYSTEM THEME - follows phone */
+:root{
+  --bg:#ffffff; --bg2:#f4f4f5; --card:#ffffff; --text:#000000; --muted:#6b7280; --muted2:#9ca3af;
+  --border:#ececec; --input:#f4f4f5; --inputBorder:#e5e5e5; --tabBg:#f8f8f8; --tabActiveBg:#efefef;
+  --bubbleOther:#ffffff; --bubbleOtherBorder:#e5e5e5; --bubbleMe:#111111; --bubbleMeText:#ffffff;
+  --header:#ffffff; --bottom:#ffffff; --green:#16a34a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b0f14; --bg2:#0b0f14; --card:#161c24; --text:#ffffff; --muted:#94a3b8; --muted2:#64748b;
+    --border:#1e293b; --input:#0f141a; --inputBorder:#2a3442; --tabBg:#11161d; --tabActiveBg:#1e293b;
+    --bubbleOther:#1e293b; --bubbleOtherBorder:#1e293b; --bubbleMe:#25d366; --bubbleMeText:#000000;
+    --header:#0b0f14; --bottom:#11161d; --green:#25d366;
+  }
+}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body,.app,.top,.bottom,.tab,.item,.card,.chatHead,.avatar,.bubble,button{
-  -webkit-user-select:none;
-  user-select:none;
-  touch-action:manipulation;
-}
-input,textarea{
-  -webkit-user-select:text;
-  user-select:text;
-  -webkit-touch-callout:default;
-  touch-action:auto;
-}
-body{background:#f4f4f5}
-.app{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;display:flex;flex-direction:column}
-.top{padding:16px 20px 12px;background:#fff;position:sticky;top:0;z-index:10;border-bottom:1px solid #ececec;display:flex;justify-content:space-between;align-items:center}
-.top h1{font-size:26px;font-weight:700;letter-spacing:-0.5px;color:#000}
-.top button{border:1px solid #000;background:#000;color:#fff;font-weight:600;padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer}
-.search{margin:12px 16px;background:#f4f4f5;border-radius:12px;padding:11px 12px;display:flex;gap:8px;align-items:center}
-.search input{border:0;background:transparent;outline:none;width:100%;font-size:15px;color:#000}
-.search input::placeholder{color:#9ca3af}
-.list{flex:1;overflow:auto;padding-bottom:100px}
-.item{display:flex;gap:12px;padding:14px 16px;align-items:center;cursor:pointer;border-bottom:1px solid #f3f3f3}
-.avatar{width:48px;height:48px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;letter-spacing:0.5px}
-.item b{font-size:15.5px;color:#000;font-weight:600}
-.item p{font-size:13.5px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;margin-top:2px}
-.item small{margin-left:auto;color:#9ca3af;font-size:12px;font-weight:500}
-.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid #e5e5e5;display:flex;padding:10px 0 14px;z-index:20}
-.tab{flex:1;text-align:center;font-size:11px;color:#9ca3af;cursor:pointer;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px}
-.tab.active{color:#000}
-.tab .pill{padding:4px 20px;border-radius:999px;display:flex;align-items:center;justify-content:center}
-.tab.active .pill{background:#efefef}
-.tab svg{width:22px;height:22px}
-.chatHead{padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #eee;background:#fff}
-.backBtn{border:0;background:#f4f4f5;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
-.msgs{flex:1;overflow:auto;padding:18px 16px;background:#f8f8f8;display:flex;flex-direction:column;gap:8px;min-height:300px}
-.bubble{max-width:78%;padding:11px 14px;border-radius:18px;font-size:15.5px;line-height:1.45}
-.me{align-self:flex-end;background:#111;color:#fff;border-bottom-right-radius:4px}
-.other{align-self:flex-start;background:#fff;border:1px solid #e8e8e8;border-bottom-left-radius:4px;color:#111}
-.inputRow{display:flex;gap:8px;padding:12px;background:#fff;border-top:1px solid #eee;align-items:center}
-.inputRow input{flex:1;border:1px solid #e5e5e5;background:#f8f8f8;border-radius:999px;padding:12px 16px;outline:none;font-size:15px}
-.inputRow button{background:#111;color:#fff;border:0;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
-.card{margin:12px 16px;background:#fff;border:1px solid #eee;border-radius:16px;padding:16px}
-.card label{font-size:12px;color:#6b7280;font-weight:600;letter-spacing:0.3px;text-transform:uppercase}
-.card input{width:100%;padding:13px 14px;border:1px solid #e5e5e5;border-radius:12px;margin:8px 0 12px;font-size:15px;outline:none;background:#fafafa}
-.card input:focus{border-color:#000;background:#fff}
-.btn{width:100%;background:#111;color:#fff;border:0;padding:14px;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}
-.btn2{background:#f4f4f5;color:#111}
-.hidden{display:none!important}
-.center{padding:44px 20px 10px;text-align:center}
-.logo{font-size:32px;font-weight:800;letter-spacing:-1px}
-.sub{color:#6b7280;font-size:14px;margin-top:8px}
-.small{font-size:12px;color:#9ca3af;margin-top:10px}
-.chatBtn{margin-left:auto;background:#111;color:#fff;border:0;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+html,body,.app,.top,.bottom,.tab,.item,.card,.chatHead,.avatar,.bubble,button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto}
+body{background:var(--bg);color:var(--text)}
+.app{max-width:430px;margin:0 auto;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;position:relative}
+.top{padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--header);z-index:10}
+.logo{font-size:24px;font-weight:800;letter-spacing:-0.5px;color:var(--text)}.logo span{color:var(--green)}
+.topRight{display:flex;align-items:center;gap:12px}.topRight b{font-size:14px;color:var(--text)}
+.menuBtn{font-size:22px;background:none;border:0;color:var(--text);cursor:pointer;letter-spacing:2px}
+.search{margin:6px 16px 10px;background:var(--input);border-radius:12px;padding:12px 14px;display:flex;gap:8px;align-items:center}
+.search input{border:0;background:transparent;outline:none;width:100%;font-size:15px;color:var(--text)}.search input::placeholder{color:var(--muted)}
+.sectionTitle{padding:2px 16px 10px;font-size:22px;font-weight:800;color:var(--text)}
+.statusRow{display:flex;gap:14px;padding:4px 16px 12px;overflow-x:auto}
+.statusItem{flex-shrink:0;text-align:center;width:64px;cursor:pointer}.statusItem small{font-size:12px;color:var(--muted);display:block;margin-top:4px}
+.ring{width:58px;height:58px;border-radius:50%;border:2px solid #facc15;display:flex;align-items:center;justify-content:center;position:relative;background:var(--input);margin:0 auto}.ring.grey{border-color:#94a3b8}.ring .av{width:48px;height:48px;border-radius:50%;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.plus{position:absolute;bottom:0;right:0;width:20px;height:20px;background:#2563eb;border-radius:50%;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+.list{flex:1;overflow:auto;padding-bottom:110px}.item{display:flex;gap:12px;padding:13px 16px;align-items:center;cursor:pointer;border-bottom:1px solid var(--border)}
+.avatar{width:52px;height:52px;border-radius:50%;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}
+.item b{font-size:16px;color:var(--text)}.item p{font-size:13.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.badge{background:#facc15;color:#000;font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.item small{margin-left:auto;color:var(--muted2);font-size:12px;white-space:nowrap}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bottom);border-top:1px solid var(--border);display:flex;padding:10px 0 14px;z-index:20}
+.tab{flex:1;text-align:center;font-size:11px;color:var(--muted);cursor:pointer;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.active{color:var(--text)}.tab .pill{padding:5px 20px;border-radius:999px;display:flex;align-items:center;justify-content:center}.tab.active .pill{background:var(--tabActiveBg)}.tab svg{width:22px;height:22px}
+.card{margin:10px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.card input,.card select,.card textarea{width:100%;padding:13px 14px;border:1px solid var(--inputBorder);border-radius:12px;margin:8px 0 12px;font-size:15px;outline:none;background:var(--input);color:var(--text)}
+.btn{width:100%;background:var(--green);color:#fff;border:0;padding:14px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer}.btn2{background:#e5e5e5;color:#111}
+@media (prefers-color-scheme: dark){ .btn2{background:#fff;color:#111} }
+.hidden{display:none!important}.center{padding:44px 20px 10px;text-align:center}.logoBig{font-size:36px;font-weight:800;letter-spacing:-1px;color:var(--text)}.logoBig span{color:var(--green)}.sub{color:var(--muted);font-size:14px;margin-top:8px}.small{font-size:12px;color:var(--muted2);margin-top:10px}
+.setRow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;background:var(--card)}.setRow .icon{width:38px;height:38px;border-radius:10px;background:var(--input);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:var(--text)}.setRow b{font-size:15px;font-weight:600;color:var(--text)}.setRow p{font-size:12px;color:var(--muted)}.setRow .arrow{margin-left:auto;color:var(--muted2)}.setRow.red b{color:#ef4444}
+.toggle{margin-left:auto;width:46px;height:26px;background:#94a3b8;border-radius:999px;position:relative;cursor:pointer;flex-shrink:0}.toggle.on{background:var(--green)}.toggle:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s}.toggle.on:after{left:23px}
+.chatHead{padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:var(--header);position:sticky;top:0;z-index:10}
+.bigBack{min-width:52px;height:44px;border:0;background:var(--input);color:var(--text);border-radius:12px;font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.msgs{flex:1;overflow:auto;padding:18px 16px;background:var(--bg2);display:flex;flex-direction:column;gap:8px;min-height:300px}
+.bubble{max-width:78%;padding:11px 14px;border-radius:18px;font-size:15.5px;line-height:1.45;word-break:break-word}
+.me{align-self:flex-end;background:var(--bubbleMe);color:var(--bubbleMeText);border-bottom-right-radius:4px}
+.other{align-self:flex-start;background:var(--bubbleOther);color:var(--text);border:1px solid var(--bubbleOtherBorder);border-bottom-left-radius:4px}
+.inputRow{display:flex;gap:8px;padding:10px;background:var(--bottom);border-top:1px solid var(--border);align-items:center;position:sticky;bottom:0}
+.inputRow input{flex:1;border:1px solid var(--inputBorder);background:var(--input);border-radius:999px;padding:12px 14px;outline:none;font-size:15px;color:var(--text)}
+.inputRow button{background:var(--green);color:#fff;border:0;width:44px;height:44px;border-radius:50%;font-weight:800;font-size:18px;cursor:pointer;flex-shrink:0}
+.fontSel{font-size:12px;background:var(--input);color:var(--text);border:1px solid var(--inputBorder);border-radius:999px;padding:8px 6px}
+.full{position:fixed;inset:0;max-width:430px;margin:0 auto;background:#000;z-index:50;display:flex;flex-direction:column}
+.progress{height:3px;background:#334155;margin:8px 12px;border-radius:999px;overflow:hidden}.progress div{height:100%;background:#fff;width:100%}
+.colorRow{display:flex;gap:10px;margin:10px 0}.colorDot{width:32px;height:32px;border-radius:50%;cursor:pointer;border:2px solid transparent}.colorDot.sel{border-color:var(--text)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modalBox{background:var(--card);width:100%;max-width:430px;border-radius:20px 20px 0 0;padding:20px;padding-bottom:30px;color:var(--text)}
+.profilePic{width:84px;height:84px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;overflow:hidden;margin:0 auto;color:#fff}.profilePic img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
 <div class="app">
-  <div id="loginView">
-    <div class="center"><div class="logo">MeetChat</div><p class="sub">Simple, fast and private messaging</p></div>
-    <div class="card">
-      <label>Username</label><input id="uName" placeholder="Enter username" autocomplete="username">
-      <label>Password</label><input id="uPass" type="password" placeholder="Enter password" autocomplete="current-password">
-      <button class="btn" id="loginBtn" onclick="login()">Continue</button>
-      <p id="loginMsg" style="color:#dc2626;font-size:13px;margin-top:8px"></p>
-      <p class="small">Username and password only. No email required.</p>
-      <p id="statusMsg" class="small">Connecting...</p>
-    </div>
-  </div>
+<div id="loginView">
+<div class="center"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Simple, fast and private messaging</p></div>
+<div class="card"><label>Username</label><input id="uName" placeholder="Enter username"><label>Password</label><input id="uPass" type="password" placeholder="Enter password"><button class="btn" id="loginBtn" onclick="login()">Continue</button><p id="loginMsg" style="color:#ef4444;font-size:13px;margin-top:8px"></p><p class="small">Username and password only. No email required.</p><p id="statusMsg" class="small">Connecting...</p></div>
+</div>
 
-  <div id="mainView" class="hidden" style="flex-direction:column;min-height:100vh">
-    <div class="top"><h1 id="topTitle">Chats</h1><button onclick="showNewChat()">New Chat</button></div>
-    <div id="chatsView">
-      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchChat" placeholder="Search" oninput="renderChats()"></div>
-      <div class="list" id="chatList"></div>
-    </div>
-    <div id="friendsView" class="hidden">
-      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchFriend" placeholder="Search by username" oninput="renderFriends()"></div>
-      <div class="list" id="friendList"></div>
-      <div style="padding:0 16px"><button class="btn btn2" onclick="addFriend()">Add Friend by Username</button></div>
-    </div>
-    <div id="settingsView" class="hidden">
-      <div class="card"><b id="myNameBig" style="font-size:18px">User</b><p style="color:#6b7280;font-size:13px;margin-top:4px">Username login - Text only</p></div>
-      <div class="card"><label>Change Username</label><input id="newName" placeholder="New username"><button class="btn" onclick="changeName()">Save Username</button></div>
-      <div class="card"><label>Change Password</label><input id="newPass" type="password" placeholder="New password"><button class="btn" onclick="changePass()">Save Password</button></div>
-      <div class="card"><button class="btn btn2" onclick="logout()">Log Out</button></div>
-    </div>
+<div id="mainView" class="hidden" style="flex-direction:column;min-height:100vh">
+<div class="top"><div class="logo">Meet<span>Chat</span></div><div class="topRight"><button class="menuBtn" onclick="openMenu()">...</button><b id="topUser">@Anex</b></div></div>
+<div id="chatsView">
+<div class="search"><span style="color:var(--muted)">Search</span><input id="searchChat" placeholder="Search chats..." oninput="renderChats()"></div>
+<div class="sectionTitle">Chats</div>
+<div class="statusRow" id="statusRow"></div>
+<div class="list" id="chatList"></div>
+</div>
+<div id="friendsView" class="hidden">
+<div class="search"><span style="color:var(--muted)">Search</span><input id="searchFriend" placeholder="Search by username" oninput="renderFriends()"></div>
+<div class="sectionTitle">Friends</div>
+<div class="list" id="friendList"></div>
+</div>
+<div id="groupsView" class="hidden">
+<div class="sectionTitle">Groups</div>
+<div class="card"><p style="color:var(--muted);font-size:14px">No groups yet. Create a group from Menu - Create Group Chat.</p><button class="btn" style="margin-top:12px" onclick="openMenu()">Open Menu</button></div>
+<div class="list" id="groupList"></div>
+</div>
+<div id="settingsView" class="hidden">
+<div class="card" style="display:flex;gap:14px;align-items:center"><div class="avatar" id="setAvatar" onclick="changePic()" style="width:64px;height:64px;font-size:26px">A</div><div><b id="setName" style="font-size:18px">Anex</b><p style="color:var(--muted);font-size:13px" id="setPhone">+256785458626</p><p style="color:var(--text);font-size:13px" id="setAbout">Good girl star girl</p></div><span style="margin-left:auto;color:var(--muted)">Edit</span></div>
+<div id="settingsList"></div>
+</div>
+<div class="bottom">
+<div class="tab active" onclick="switchTab('chats',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.3 7.2L4 21l1.8-5.7A8 8 0 1 1 21 12z"/></svg></span>Chats</div>
+<div class="tab" onclick="switchTab('friends',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c2.8 0 4.5 1.2 5 4"/></svg></span>Friends</div>
+<div class="tab" onclick="switchTab('settings',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span>Settings</div>
+<div class="tab" onclick="switchTab('groups',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c1-3 3-4.5 5-4.5S11 17 12 20M12 20c1-3 3-4.5 5-4.5S21 17 22 20"/></svg></span>Groups</div>
+</div>
+</div>
 
-    <div id="chatRoom" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:#fff;z-index:30">
-      <div class="chatHead"><button class="backBtn" onclick="closeChat()">Back</button><div class="avatar" id="chatAvatar">A</div><b id="chatWith" style="font-size:16px">User</b></div>
-      <div class="msgs" id="msgs"></div>
-      <div class="inputRow"><input id="msgInput" placeholder="Type a message"><button onclick="sendMsg()">Send</button></div>
-    </div>
+<div id="menuView" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:40">
+<div class="chatHead"><button class="bigBack" onclick="closeMenu()">←</button><b style="font-size:20px">Menu</b></div>
+<div style="overflow:auto;padding-bottom:20px" id="menuList"></div>
+</div>
 
-    <div class="bottom">
-      <div class="tab active" onclick="switchTab('chats',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.3 7.2L4 21l1.8-5.7A8 8 0 1 1 21 12z"/></svg></span>Chats</div>
-      <div class="tab" onclick="switchTab('friends',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c2.8 0 4.5 1.2 5 4"/></svg></span>Friends</div>
-      <div class="tab" onclick="switchTab('settings',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span>Setting</div>
-    </div>
-  </div>
+<div id="chatRoom" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:30">
+<div class="chatHead"><button class="bigBack" onclick="closeChat()">←</button><div class="avatar" id="chatAvatar" onclick="viewProfile(currentChat)">A</div><div><b id="chatWith">User</b><p id="chatLast" style="font-size:12px;color:var(--muted)">last seen 11:40 PM</p></div><button class="menuBtn" style="margin-left:auto" onclick="alert('Chat options: Mute, Block, Clear chat')">...</button></div>
+<div class="msgs" id="msgs"></div>
+<div class="inputRow">
+<select class="fontSel" id="fontSel" onchange="changeFont(this.value)"><option>Verdana</option><option>Arial</option><option>Georgia</option><option>Times</option><option>Courier</option></select>
+<input id="msgInput" placeholder="Type message..."><button onclick="sendMsg()">→</button>
+</div>
+</div>
+
+<div id="statusView" class="hidden full">
+<div class="progress"><div id="statusProg"></div></div>
+<div style="display:flex;align-items:center;gap:10px;padding:6px 12px;color:#fff"><button class="bigBack" style="background:#222;color:#fff" onclick="closeStatus()">←</button><div class="avatar" id="stAvatar">M</div><div><b id="stName">Mike</b><p id="stTime" style="font-size:12px;color:#cbd5e1">12/16/2026 9:24 PM</p></div><button class="menuBtn" style="margin-left:auto;color:#fff" onclick="statusMenu()">...</button></div>
+<div id="statusBody" style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-size:30px;font-weight:700;color:#fff">Hey love</div>
+<div style="padding:12px;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.4)"><input id="replyInput" placeholder="Reply..." style="flex:1;padding:12px;border-radius:999px;border:0;outline:none"><button class="btn" style="width:auto;padding:10px 16px" onclick="replyStatus()">Send</button></div>
+<div id="statusExtra" style="padding:0 16px 16px;color:#cbd5e1;font-size:13px;text-align:center"></div>
+</div>
+
+<div id="profileView" class="hidden full" style="background:var(--bg)">
+<div class="chatHead"><button class="bigBack" onclick="closeProfile()">←</button><b>Profile</b></div>
+<div style="padding:24px;text-align:center"><div class="profilePic" id="profPic">A</div><h2 id="profName" style="margin-top:14px;color:var(--text)">User</h2><p id="profAbout" style="color:var(--muted);margin-top:6px">Hey there! I am using MeetChat</p><button class="btn" style="margin-top:18px" onclick="openChat(currentProfile)">Message</button></div>
+</div>
+
+<div id="newStatusModal" class="hidden modal"><div class="modalBox">
+<h3>New Status</h3><textarea id="statusText" placeholder="Write" rows="3"></textarea>
+<label style="font-size:12px;color:var(--muted)">FONT STYLE</label><select id="statusFont"><option>Normal</option><option>Verdana</option><option>Georgia</option><option>Bold</option></select>
+<label style="font-size:12px;color:var(--muted)">COLOR</label><div class="colorRow" id="colorRow"></div>
+<button class="btn" onclick="postStatus()">Post Status</button><button class="btn btn2" style="margin-top:8px" onclick="closeNewStatus()">Cancel</button>
+</div></div>
 </div>
 
 <script>
-// Stop long-press selection / context menu on mobile, allow typing in inputs
-document.addEventListener('contextmenu', e => {
-  if (e.target.closest('input, textarea')) return;
-  e.preventDefault();
-});
-document.addEventListener('selectstart', e => {
-  if (e.target.closest('input, textarea')) return;
-  e.preventDefault();
-});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('input,textarea,select'))return;e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(e.target.closest('input,textarea,select'))return;e.preventDefault()});
+// Follow system theme live
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+mq.addEventListener('change', ()=>{ document.documentElement.style.colorScheme = mq.matches ? 'dark' : 'light'; });
+document.documentElement.style.colorScheme = mq.matches ? 'dark' : 'light';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
-  authDomain: "hit-tv-app-40fb9.firebaseapp.com",
-  databaseURL: "https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",
-  projectId: "hit-tv-app-40fb9",
-  storageBucket: "hit-tv-app-40fb9.firebasestorage.app",
-  messagingSenderId: "740828744097",
-  appId: "1:740828744097:web:234a3dbf59aac4874ce3e0"
-};
-let db=null;
-try{ firebase.initializeApp(firebaseConfig); db=firebase.database(); document.getElementById('statusMsg').innerText='Connected'; }
-catch(e){ document.getElementById('statusMsg').innerText='Offline mode'; }
-let me = localStorage.getItem('meetchat_user') || '';
-let currentChat='', allUsers={}, myChats={};
-if(me){ showMain(); }
-function login(){
-  const u=document.getElementById('uName').value.trim().toLowerCase();
-  const p=document.getElementById('uPass').value;
-  if(!u||!p) return document.getElementById('loginMsg').innerText='Enter username and password';
-  document.getElementById('loginBtn').innerText='Please wait...';
-  document.getElementById('loginMsg').innerText='';
-  let done=false;
-  const fallback=setTimeout(()=>{ if(!done){ done=true; finishLogin(u); } }, 2000);
-  if(!db){ clearTimeout(fallback); finishLogin(u); return; }
-  db.ref('users/'+u).once('value').then(s=>{
-    if(done) return; done=true; clearTimeout(fallback);
-    document.getElementById('loginBtn').innerText='Continue';
-    if(!s.exists()){ db.ref('users/'+u).set({username:u,password:p,created:Date.now()}); finishLogin(u); }
-    else { if(s.val().password===p) finishLogin(u); else document.getElementById('loginMsg').innerText='Incorrect password for this username'; }
-  }).catch(()=>{ if(!done){ done=true; clearTimeout(fallback); finishLogin(u); } });
-}
-function finishLogin(u){ me=u; localStorage.setItem('meetchat_user',u); document.getElementById('loginBtn').innerText='Continue'; showMain(); }
-function showMain(){
-  document.getElementById('loginView').classList.add('hidden');
-  let m=document.getElementById('mainView'); m.classList.remove('hidden'); m.style.display='flex';
-  document.getElementById('myNameBig').innerText='@'+me;
-  listenData();
-}
-function listenData(){
-  if(!db){ renderFriends(); renderChats(); return; }
-  db.ref('users').on('value', s=>{ allUsers=s.val()||{}; renderFriends(); renderChats(); });
-  db.ref('chats').on('value', s=>{ myChats=s.val()||{}; renderChats(); });
-}
-function chatId(a,b){ return [a,b].sort().join('_'); }
-function switchTab(name,el){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
-  document.getElementById('chatsView').classList.toggle('hidden',name!=='chats');
-  document.getElementById('friendsView').classList.toggle('hidden',name!=='friends');
-  document.getElementById('settingsView').classList.toggle('hidden',name!=='settings');
-  document.getElementById('topTitle').innerText = name==='chats'?'Chats':name==='friends'?'Friends':'Setting';
-}
-function renderChats(){
-  const q=(document.getElementById('searchChat').value||'').toLowerCase();
-  let html='';
-  Object.keys(myChats).forEach(id=>{
-    if(!id.includes(me)) return;
-    const other=id.replace(me,'').replace('_','');
-    if(q && !other.includes(q)) return;
-    const msgs=Object.values(myChats[id]||{}); const last=msgs[msgs.length-1];
-    html+=`<div class="item" onclick="openChat('${other}')"><div class="avatar">${other[0].toUpperCase()}</div><div><b>${other}</b><p>${last?last.text:'Start conversation'}</p></div><small>${last?new Date(last.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</small></div>`;
-  });
-  document.getElementById('chatList').innerHTML = html || '<p style="padding:24px;color:#9ca3af;text-align:center;font-size:14px">No chats yet. Go to Friends to start one.</p>';
-}
-function renderFriends(){
-  const q=(document.getElementById('searchFriend').value||'').toLowerCase();
-  let html='';
-  Object.keys(allUsers).forEach(u=>{
-    if(u===me) return; if(q && !u.includes(q)) return;
-    html+=`<div class="item" onclick="openChat('${u}')"><div class="avatar">${u[0].toUpperCase()}</div><div><b>${u}</b><p>Tap to start chat</p></div><button class="chatBtn" onclick="event.stopPropagation();openChat('${u}')">Chat</button></div>`;
-  });
-  document.getElementById('friendList').innerHTML = html || '<p style="padding:24px;color:#9ca3af;text-align:center;font-size:14px">No users found.</p>';
-}
-function addFriend(){ const n=prompt('Enter username to chat with:'); if(n) openChat(n.trim().toLowerCase()); }
-function showNewChat(){ switchTab('friends', document.querySelectorAll('.tab')[1]); }
-function openChat(other){
-  currentChat=other;
-  let r=document.getElementById('chatRoom'); r.classList.remove('hidden'); r.style.display='flex';
-  document.getElementById('chatWith').innerText=other;
-  document.getElementById('chatAvatar').innerText=other[0].toUpperCase();
-  if(!db) return;
-  const id=chatId(me,other);
-  db.ref('chats/'+id).off(); db.ref('chats/'+id).on('value', s=>{
-    const msgs=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
-    document.getElementById('msgs').innerHTML=msgs.map(m=>`<div class="bubble ${m.from===me?'me':'other'}">${m.text}</div>`).join('');
-    document.getElementById('msgs').scrollTop=99999;
-  });
-}
-function closeChat(){ let r=document.getElementById('chatRoom'); r.classList.add('hidden'); r.style.display='none'; }
-function sendMsg(){
-  const inp=document.getElementById('msgInput'); const t=inp.value.trim(); if(!t||!currentChat) return;
-  if(db) db.ref('chats/'+chatId(me,currentChat)).push({from:me,text:t,time:Date.now()});
-  else { let div=document.createElement('div'); div.className='bubble me'; div.innerText=t; document.getElementById('msgs').appendChild(div); }
-  inp.value='';
-}
-document.getElementById('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendMsg(); });
-function changeName(){
-  const n=document.getElementById('newName').value.trim().toLowerCase(); if(!n) return alert('Enter new username');
-  if(!db){ me=n; localStorage.setItem('meetchat_user',n); document.getElementById('myNameBig').innerText='@'+me; return alert('Username updated'); }
-  db.ref('users/'+n).once('value', s=>{ if(s.exists()) return alert('Username already taken'); db.ref('users/'+n).set({username:n,password:allUsers[me]?.password||''}); db.ref('users/'+me).remove(); me=n; localStorage.setItem('meetchat_user',n); document.getElementById('myNameBig').innerText='@'+me; alert('Username updated'); });
-}
-function changePass(){
-  const p=document.getElementById('newPass').value; if(!p) return alert('Enter new password');
-  if(db) db.ref('users/'+me+'/password').set(p); alert('Password updated');
-}
-function logout(){ localStorage.removeItem('meetchat_user'); location.reload(); }
-</script>
-</body>
-  </html>
+const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:234a3dbf59aac4874ce3e0"};
+let db=null; try{firebase.initializeApp(firebaseConfig);db=firebase.database();document.getElementById('statusMsg').innerText='Connected'}catch(e){document.getElementById('statusMsg').innerText='Offline mode'}
+let me=localStorage.getItem('meetchat_user')||''; let currentChat='',currentProfile='',allUsers={},myChats={},allStatus={},myGroups=[]; let selColor='#000000'; let settings={hideOnline:true,hideLastSeen:true,hideTyping:false,stealth:false,push:true,dataSaver:false,bold:false,ghost:false};
+try{settings={...settings,...JSON.parse(localStorage.getItem('meetchat_settings')||'{}')}}catch(e){}
+if(settings.bold) document.body.style.fontWeight='700';
+if(me) showMain();
+function saveSettings(){localStorage.setItem('meetchat_settings',JSON.stringify(settings));document.body.style.fontWeight=settings.bold?'700':'400'}
+function login(){const u=document.getElementById('uName').value.trim().toLowerCase();const p=document.getElementById('uPass').value;if(!u||!p)return document.getElementById('loginMsg').innerText='Enter username and password';document.getElementById('loginBtn').innerText='Please wait...';let done=false;const fb=setTimeout(()=>{if(!done){done=true;finishLogin(u)}},2000);if(!db){clearTimeout(fb);finishLogin(u);return}db.ref('users/'+u).once('value').then(s=>{if(done)return;done=true;clearTimeout(fb);document.getElementById('loginBtn').innerText='Continue';if(!s.exists()){db.ref('users/'+u).set({username:u,password:p,about:'Hey there! I am using MeetChat',created:Date.now()});finishLogin(u)}else{if(s.val().password===p)finishLogin(u);else document.getElementById('loginMsg').innerText='Incorrect password'}}).catch(()=>{if(!done){done=true;finishLogin(u)}})}
+function finishLogin(u){me=u;localStorage.setItem('meetchat_user',u);showMain()}
+function showMain(){document.getElementById('loginView').classList.add('hidden');let m=document.getElementById('mainView');m.classList.remove('hidden');m.style.display='flex';document.getElementById('topUser').innerText='@'+me;document.getElementById('setName').innerText=me;let av=document.getElementById('setAvatar');av.innerText=me[0].toUpperCase();listenData();renderSettings();renderMenu()}
+function listenData(){if(!db){allUsers={ [me]:{username:me,about:'Hey there! I am using MeetChat'},hittv:{username:'hittv',about:'Hit tv app Official meetChat account'},mike:{username:'mike',about:'Hi, I am on MeetChat'},kats:{username:'kats',about:'Hey there! I am using MeetChat'}};renderAll();return}db.ref('users').on('value',s=>{allUsers=s.val()||{};renderAll()});db.ref('chats').on('value',s=>{myChats=s.val()||{};renderChats()});db.ref('status').on('value',s=>{allStatus=s.val()||{};renderStatusRow()})}
+function renderAll(){renderChats();renderFriends();renderStatusRow();updateProf
