@@ -2,12 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MeetChat</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body,.app,.top,.bottom,.tab,.item,.card,.chatHead,.avatar,.bubble,button{
+  -webkit-user-select:none;
+  user-select:none;
+  touch-action:manipulation;
+}
+input,textarea{
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+  touch-action:auto;
+}
 body{background:#f4f4f5}
 .app{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;display:flex;flex-direction:column}
 .top{padding:16px 20px 12px;background:#fff;position:sticky;top:0;z-index:10;border-bottom:1px solid #ececec;display:flex;justify-content:space-between;align-items:center}
@@ -48,7 +59,6 @@ body{background:#f4f4f5}
 .logo{font-size:32px;font-weight:800;letter-spacing:-1px}
 .sub{color:#6b7280;font-size:14px;margin-top:8px}
 .small{font-size:12px;color:#9ca3af;margin-top:10px}
-.divider{height:1px;background:#f3f3f3;margin:8px 0}
 .chatBtn{margin-left:auto;background:#111;color:#fff;border:0;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
 </style>
 </head>
@@ -78,7 +88,7 @@ body{background:#f4f4f5}
       <div style="padding:0 16px"><button class="btn btn2" onclick="addFriend()">Add Friend by Username</button></div>
     </div>
     <div id="settingsView" class="hidden">
-      <div class="card"><b id="myNameBig" style="font-size:18px">User</b><p style="color:#6b7280;font-size:13px;margin-top:4px">Username login · Text only</p></div>
+      <div class="card"><b id="myNameBig" style="font-size:18px">User</b><p style="color:#6b7280;font-size:13px;margin-top:4px">Username login - Text only</p></div>
       <div class="card"><label>Change Username</label><input id="newName" placeholder="New username"><button class="btn" onclick="changeName()">Save Username</button></div>
       <div class="card"><label>Change Password</label><input id="newPass" type="password" placeholder="New password"><button class="btn" onclick="changePass()">Save Password</button></div>
       <div class="card"><button class="btn btn2" onclick="logout()">Log Out</button></div>
@@ -99,6 +109,16 @@ body{background:#f4f4f5}
 </div>
 
 <script>
+// Stop long-press selection / context menu on mobile, allow typing in inputs
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest('input, textarea')) return;
+  e.preventDefault();
+});
+document.addEventListener('selectstart', e => {
+  if (e.target.closest('input, textarea')) return;
+  e.preventDefault();
+});
+
 const firebaseConfig = {
   apiKey: "AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
   authDomain: "hit-tv-app-40fb9.firebaseapp.com",
@@ -206,4 +226,4 @@ function changePass(){
 function logout(){ localStorage.removeItem('meetchat_user'); location.reload(); }
 </script>
 </body>
-</html>
+  </html>
