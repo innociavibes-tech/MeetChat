@@ -451,6 +451,27 @@ if(!document.getElementById('profileView').classList.contains('hidden')){closePr
 if(!document.getElementById('chatRoom').classList.contains('hidden')){closeChat();return}
 if(curTab!=='chats'){goTab('chats');return}
 });
+  <script>
+// FIX - Sync login / create to Part 2
+function goToPart2(){
+  let cur = null;
+  try{ cur = JSON.parse(localStorage.getItem('meetchat_current')||'null'); }catch(e){}
+  if(cur){
+    me = cur;
+    window.me = cur;
+  }
+  if(typeof enterApp === 'function'){ enterApp(); }
+  else{ alert('Part 1 done. Now paste Part 2.'); }
+}
+function doLogin(){
+  let users = get('meetchat_users',[]);
+  let f = users.find(u=>u.username.toLowerCase()===$('uName').value.trim().toLowerCase() && u.password===$('uPass').value && u.secQ===$('lQ').value && u.secA===$('lA').value.trim().toLowerCase());
+  if(!f){ $('loginMsg').innerText='Wrong username, password or security answer.'; return; }
+  set('meetchat_current',{username:f.username,phone:f.phone});
+  me = {username:f.username,phone:f.phone};
+  window.me = me;
+  goToPart2();
+}
 </script>
 </body>
 </html>
