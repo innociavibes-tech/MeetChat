@@ -195,6 +195,84 @@ function renderSettings(){let html='';let rows=[['Edit Profile','Change name, pi
 function settingsAction(i){let f=[()=>{let n=prompt('New name:',me);if(n){me=n;localStorage.setItem('meetchat_user',n);document.getElementById('setName').innerText=n;document.getElementById('topUser').innerText='@'+n}let a=prompt('New about:');if(a){document.getElementById('setAbout').innerText=a;if(db)db.ref('users/'+me+'/about').set(a)}},()=>alert('Privacy: Everyone can see your profile. Block list is empty.'),()=>{let p=prompt('New password:');if(p&&db)db.ref('users/'+me+'/password').set(p);alert('Password updated')},()=>{let n=prompt('New phone number:');if(n)document.getElementById('setPhone').innerText=n},()=>{let t=prompt('Tone: Default, Chime, Bell');if(t)alert('Tone set to '+t)}];f[i]()}
 function settingsMore(i){let f=[()=>{let c=prompt('Wallpaper: white, black');if(c)document.getElementById('msgs').style.background=c==='black'?'#000':'#f4f4f5'},()=>alert('Language: English'),()=>alert('MeetChat v1.0 - Simple, fast and private'),()=>alert('Contact: support@meetchat.app'),()=>alert('Share link copied: https://meetchat.app'),()=>{if(confirm('Buy verified badge for $3?'))alert('Badge purchase - connect payment to complete')},()=>{let r=prompt('What do you want to report?');if(r)alert('Report sent to admin')}];f[i]()}
 function logout(){localStorage.removeItem('meetchat_user');location.reload()}
+// ===== SETTINGS TAB - Professional, No Popup =====
+// Hidden gallery picker
+let picInput=document.createElement('input');
+picInput.type='file'; picInput.accept='image/*'; picInput.style.display='none';
+document.body.appendChild(picInput);
+
+changePic=function(){ picInput.click(); };
+picInput.onchange=function(){
+let file=picInput.files[0]; if(!file)return;
+let img=new Image(); img.onload=function(){
+let c=document.createElement('canvas'); c.width=300; c.height=300;
+let ctx=c.getContext('2d');
+// crop center square + compress
+let s=Math.min(img.width,img.height);
+ctx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);
+let data=c.toDataURL('image/jpeg',0.7); // compressed
+if(db) db.ref('users/'+me+'/pic').set(data);
+if(!allUsers[me])allUsers[me]={}; allUsers[me].pic=data;
+updateProfile(); renderAll(); showToast('Profile picture updated');
+}; img.src=URL.createObjectURL(file);
+};
+
+function showToast(t){
+let d=document.createElement('div'); d.textContent=t;
+d.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;z-index:999;font-size:13px';
+document.body.appendChild(d); setTimeout(()=>d.remove(),2200);
+}
+
+// Professional settings page (slides in, not popup)
+function openSetPage(title,html){
+let p=document.getElementById('setPage');
+if(!p){p=document.createElement('div');p.id='setPage';p.style.cssText='position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:45;display:flex;flex-direction:column';document.body.appendChild(p);}
+p.innerHTML=`<div class="chatHead"><button class="bigBack" onclick="closeSetPage()">←</button><b style="font-size:20px">${title}</b></div><div style="overflow:auto;padding:16px">${html}</div>`;
+p.style.display='flex'; history.pushState({setPage:1},'');
+}
+function closeSetPage(){let p=document.getElementById('setPage');if(p)p.style.display='none'}
+
+// Replace old popup actions
+settingsAction=function(i){
+let u=allUsers[me]||{};
+if(i==0){ // Edit Profile
+openSetPage('Edit Profile',`
+<div style="text-align:center"><div class="profilePic" onclick="changePic()">${u.pic?'<img src="'+u.pic+'">':me[0].toUpperCase()}</div>
+<p style="color:#2563eb;margin:10px;cursor:pointer" onclick="changePic()">Change profile picture</p></div>
+<div class="card"><label>Name</label><input id="epName" value="${me}">
+<label>About / Bio</label><input id="epAbout" value="${u.about||'Hey there! I am using MeetChat'}">
+<label>Phone</label><input id="epPhone" value="${document.getElementById('setPhone').innerText}">
+<button class="btn" onclick="saveEditProfile()">Save</button></div>`);
+}
+if(i==1) openSetPage('Privacy',`<div class="card"><label>Who can see my profile</label><select id="pv1"><option>Everyone</option><option>Friends only</option><option>Nobody</option></select><button class="btn" onclick="showToast('Privacy saved');closeSetPage()">Save</button></div><div class="card"><b>Block list</b><p style="color:var(--muted);margin-top:6px">No blocked users</p></div>`);
+if(i==2) openSetPage('Security',`<div class="card"><label>New Password</label><input id="secPass" type="password" placeholder="Enter new password"><button class="btn" onclick="savePassword()">Update Password</button></div>`);
+if(i==3) openSetPage('Change Number',`<div class="card"><label>New Phone Number</label><input id="newNum" placeholder="+256..."><button class="btn" onclick="document.getElementById('setPhone').innerText=document.getElementById('newNum').value;if(db)db.ref('users/'+me+'/phone').set(document.getElementById('newNum').value);showToast('Number changed');closeSetPage()">Change</button></div>`);
+if(i==4) openSetPage('Notification Tones',`<div class="card">${['Default','Chime','Bell','Pop'].map(t=>`<div class="setRow" onclick="localStorage.setItem('mc_tone','${t}');showToast('Tone: ${t}');closeSetPage()"><b>${t}</b><span class="arrow">${localStorage.getItem('mc_tone')==t?'✓':'›'}</span></div>`).join('')}</div>`);
+};
+function saveEditProfile(){
+let a=document.getElementById('epAbout').value, ph=document.getElementById('epPhone').value;
+document.getElementById('setAbout').innerText=a; document.getElementById('setPhone').innerText=ph;
+if(db){db.ref('users/'+me+'/about').set(a);db.ref('users/'+me+'/phone').set(ph);}
+if(allUsers[me])allUsers[me].about=a;
+showToast('Profile saved'); closeSetPage(); renderAll();
+}
+function savePassword(){let p=document.getElementById('secPass').value;if(!p)return showToast('Enter password');if(db)db.ref('users/'+me+'/password').set(p);showToast('Password updated');closeSetPage()}
+
+settingsMore=function(i){
+if(i==0) openSetPage('Chat Wallpapers',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['#f4f4f5','#000000','#dcf8c6','#dbeafe'].map(c=>`<div onclick="localStorage.setItem('mc_wall','${c}');document.getElementById('msgs').style.background='${c}';showToast('Wallpaper set');closeSetPage()" style="height:120px;border-radius:14px;background:${c};border:1px solid var(--border);cursor:pointer"></div>`).join('')}</div>`);
+if(i==1) openSetPage('Languages',`<div class="card">${['English','Luganda','Swahili','French'].map(l=>`<div class="setRow" onclick="showToast('Language: ${l}');closeSetPage()"><b>${l}</b><span class="arrow">›</span></div>`).join('')}</div>`);
+if(i==2) openSetPage('App Info',`<div class="center"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Version 1.0</p><p class="sub">Simple, fast and private messaging</p></div>`);
+if(i==3) openSetPage('Contact Us',`<div class="card"><label>Message to support</label><textarea id="ctMsg" rows="4"></textarea><button class="btn" onclick="showToast('Message sent');closeSetPage()">Send</button></div>`);
+if(i==4){ if(navigator.share) navigator.share({title:'MeetChat',text:'Join me on MeetChat',url:location.href}); else {navigator.clipboard.writeText(location.href);showToast('Share link copied')} }
+if(i==5) openSetPage('Get Badge - $3',`<div class="card" style="text-align:center"><div style="font-size:40px;color:#1da1f2">✓</div><b>Verified Blue Badge</b><p style="color:var(--muted);margin:10px">Badge will appear in front of your username in Chats, Friends and Settings.</p><button class="btn" onclick="showToast('Payment coming soon')">Buy for $3</button></div>`);
+if(i==6) openSetPage('Report to Admin',`<div class="card"><label>What do you want to report?</label><textarea id="rpMsg" rows="4"></textarea><button class="btn" onclick="if(db)db.ref('reports').push({from:me,text:document.getElementById('rpMsg').value,time:Date.now()});showToast('Report sent');closeSetPage()">Send Report</button></div>`);
+};
+
+// Tap top profile card also opens Edit Profile
+document.querySelector('#settingsView .card').onclick=function(e){if(e.target.id!=='setAvatar')settingsAction(0)};
+
+// Phone back button closes settings page first
+window.addEventListener('popstate',()=>{closeSetPage()});
 </script>
 </body>
 </html>
