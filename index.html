@@ -8,7 +8,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
-/* SYSTEM THEME - follows phone */
 :root{
   --bg:#ffffff; --bg2:#f4f4f5; --card:#ffffff; --text:#000000; --muted:#6b7280; --muted2:#9ca3af;
   --border:#ececec; --input:#f4f4f5; --inputBorder:#e5e5e5; --tabBg:#f8f8f8; --tabActiveBg:#efefef;
@@ -77,7 +76,6 @@ body{background:var(--bg);color:var(--text)}
 <div class="center"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Simple, fast and private messaging</p></div>
 <div class="card"><label>Username</label><input id="uName" placeholder="Enter username"><label>Password</label><input id="uPass" type="password" placeholder="Enter password"><button class="btn" id="loginBtn" onclick="login()">Continue</button><p id="loginMsg" style="color:#ef4444;font-size:13px;margin-top:8px"></p><p class="small">Username and password only. No email required.</p><p id="statusMsg" class="small">Connecting...</p></div>
 </div>
-
 <div id="mainView" class="hidden" style="flex-direction:column;min-height:100vh">
 <div class="top"><div class="logo">Meet<span>Chat</span></div><div class="topRight"><button class="menuBtn" onclick="openMenu()">...</button><b id="topUser">@Anex</b></div></div>
 <div id="chatsView">
@@ -97,9 +95,13 @@ body{background:var(--bg);color:var(--text)}
 <div class="list" id="groupList"></div>
 </div>
 <div id="settingsView" class="hidden">
-<div class="card" style="display:flex;gap:14px;align-items:center"><div class="avatar" id="setAvatar" onclick="changePic()" style="width:64px;height:64px;font-size:26px">A</div><div><b id="setName" style="font-size:18px">Anex</b><p style="color:var(--muted);font-size:13px" id="setPhone">+256785458626</p><p style="color:var(--text);font-size:13px" id="setAbout">Good girl star girl</p></div><span style="margin-left:auto;color:var(--muted)">Edit</span></div>
-<div id="settingsList"></div>
+<div class="sectionTitle">Settings</div>
+<div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" onclick="openSetPage('edit')"><div class="avatar" id="setAvatar" onclick="event.stopPropagation();changePic()" style="width:64px;height:64px;font-size:26px">A</div><div style="flex:1"><b id="setName" style="font-size:18px">Anex</b><p style="color:var(--muted);font-size:13px" id="setPhone"></p><p style="font-size:13px" id="setAbout">Hey there! I am using MeetChat</p></div><span style="color:#2563eb;font-size:13px;font-weight:600">Edit</span></div>
+<div id="settingsList" style="padding-bottom:110px"></div>
+<input type="file" id="picInput" accept="image/*" style="display:none">
 </div>
+<div id="setPage" class="hidden" style="position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:45;flex-direction:column"><div class="chatHead"><button class="bigBack" onclick="closeSetPage()">←</button><b id="setPageTitle" style="font-size:20px">Settings</b></div><div id="setPageBody" style="overflow:auto;padding:16px;padding-bottom:40px"></div></div>
+<div id="toast" style="position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;z-index:999;font-size:13px;display:none"></div>
 <div class="bottom">
 <div class="tab active" onclick="switchTab('chats',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.3 7.2L4 21l1.8-5.7A8 8 0 1 1 21 12z"/></svg></span>Chats</div>
 <div class="tab" onclick="switchTab('friends',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c2.8 0 4.5 1.2 5 4"/></svg></span>Friends</div>
@@ -107,12 +109,10 @@ body{background:var(--bg);color:var(--text)}
 <div class="tab" onclick="switchTab('groups',this)"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c1-3 3-4.5 5-4.5S11 17 12 20M12 20c1-3 3-4.5 5-4.5S21 17 22 20"/></svg></span>Groups</div>
 </div>
 </div>
-
 <div id="menuView" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:40">
 <div class="chatHead"><button class="bigBack" onclick="closeMenu()">←</button><b style="font-size:20px">Menu</b></div>
 <div style="overflow:auto;padding-bottom:20px" id="menuList"></div>
 </div>
-
 <div id="chatRoom" class="hidden" style="flex-direction:column;min-height:100vh;position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:30">
 <div class="chatHead"><button class="bigBack" onclick="closeChat()">←</button><div class="avatar" id="chatAvatar" onclick="viewProfile(currentChat)">A</div><div><b id="chatWith">User</b><p id="chatLast" style="font-size:12px;color:var(--muted)">last seen 11:40 PM</p></div><button class="menuBtn" style="margin-left:auto" onclick="alert('Chat options: Mute, Block, Clear chat')">...</button></div>
 <div class="msgs" id="msgs"></div>
@@ -121,7 +121,6 @@ body{background:var(--bg);color:var(--text)}
 <input id="msgInput" placeholder="Type message..."><button onclick="sendMsg()">→</button>
 </div>
 </div>
-
 <div id="statusView" class="hidden full">
 <div class="progress"><div id="statusProg"></div></div>
 <div style="display:flex;align-items:center;gap:10px;padding:6px 12px;color:#fff"><button class="bigBack" style="background:#222;color:#fff" onclick="closeStatus()">←</button><div class="avatar" id="stAvatar">M</div><div><b id="stName">Mike</b><p id="stTime" style="font-size:12px;color:#cbd5e1">12/16/2026 9:24 PM</p></div><button class="menuBtn" style="margin-left:auto;color:#fff" onclick="statusMenu()">...</button></div>
@@ -129,12 +128,10 @@ body{background:var(--bg);color:var(--text)}
 <div style="padding:12px;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.4)"><input id="replyInput" placeholder="Reply..." style="flex:1;padding:12px;border-radius:999px;border:0;outline:none"><button class="btn" style="width:auto;padding:10px 16px" onclick="replyStatus()">Send</button></div>
 <div id="statusExtra" style="padding:0 16px 16px;color:#cbd5e1;font-size:13px;text-align:center"></div>
 </div>
-
 <div id="profileView" class="hidden full" style="background:var(--bg)">
 <div class="chatHead"><button class="bigBack" onclick="closeProfile()">←</button><b>Profile</b></div>
 <div style="padding:24px;text-align:center"><div class="profilePic" id="profPic">A</div><h2 id="profName" style="margin-top:14px;color:var(--text)">User</h2><p id="profAbout" style="color:var(--muted);margin-top:6px">Hey there! I am using MeetChat</p><button class="btn" style="margin-top:18px" onclick="openChat(currentProfile)">Message</button></div>
 </div>
-
 <div id="newStatusModal" class="hidden modal"><div class="modalBox">
 <h3>New Status</h3><textarea id="statusText" placeholder="Write" rows="3"></textarea>
 <label style="font-size:12px;color:var(--muted)">FONT STYLE</label><select id="statusFont"><option>Normal</option><option>Verdana</option><option>Georgia</option><option>Bold</option></select>
@@ -142,15 +139,12 @@ body{background:var(--bg);color:var(--text)}
 <button class="btn" onclick="postStatus()">Post Status</button><button class="btn btn2" style="margin-top:8px" onclick="closeNewStatus()">Cancel</button>
 </div></div>
 </div>
-
 <script>
 document.addEventListener('contextmenu',e=>{if(e.target.closest('input,textarea,select'))return;e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(e.target.closest('input,textarea,select'))return;e.preventDefault()});
-// Follow system theme live
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
 mq.addEventListener('change', ()=>{ document.documentElement.style.colorScheme = mq.matches ? 'dark' : 'light'; });
 document.documentElement.style.colorScheme = mq.matches ? 'dark' : 'light';
-
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:234a3dbf59aac4874ce3e0"};
 let db=null; try{firebase.initializeApp(firebaseConfig);db=firebase.database();document.getElementById('statusMsg').innerText='Connected'}catch(e){document.getElementById('statusMsg').innerText='Offline mode'}
 let me=localStorage.getItem('meetchat_user')||''; let currentChat='',currentProfile='',allUsers={},myChats={},allStatus={},myGroups=[]; let selColor='#000000'; let settings={hideOnline:true,hideLastSeen:true,hideTyping:false,stealth:false,push:true,dataSaver:false,bold:false,ghost:false};
@@ -162,8 +156,8 @@ function login(){const u=document.getElementById('uName').value.trim().toLowerCa
 function finishLogin(u){me=u;localStorage.setItem('meetchat_user',u);showMain()}
 function showMain(){document.getElementById('loginView').classList.add('hidden');let m=document.getElementById('mainView');m.classList.remove('hidden');m.style.display='flex';document.getElementById('topUser').innerText='@'+me;document.getElementById('setName').innerText=me;let av=document.getElementById('setAvatar');av.innerText=me[0].toUpperCase();listenData();renderSettings();renderMenu()}
 function listenData(){if(!db){allUsers={ [me]:{username:me,about:'Hey there! I am using MeetChat'},hittv:{username:'hittv',about:'Hit tv app Official meetChat account'},mike:{username:'mike',about:'Hi, I am on MeetChat'},kats:{username:'kats',about:'Hey there! I am using MeetChat'}};renderAll();return}db.ref('users').on('value',s=>{allUsers=s.val()||{};renderAll()});db.ref('chats').on('value',s=>{myChats=s.val()||{};renderChats()});db.ref('status').on('value',s=>{allStatus=s.val()||{};renderStatusRow()})}
-function renderAll(){renderChats();renderFriends();renderStatusRow();updateProfile()}
-function updateProfile(){let u=allUsers[me];if(!u)return;document.getElementById('setAbout').innerText=u.about||'Hey there! I am using MeetChat';if(u.pic)document.getElementById('setAvatar').innerHTML='<img src="'+u.pic+'">'}
+  function renderAll(){renderChats();renderFriends();renderStatusRow();updateProfile()}
+function updateProfile(){let u=allUsers[me];if(!u)return;document.getElementById('setAbout').innerText=u.about||'Hey there! I am using MeetChat';document.getElementById('setPhone').innerText=u.phone||'';if(u.pic)document.getElementById('setAvatar').innerHTML='<img src="'+u.pic+'">'}
 function chatId(a,b){return[a,b].sort().join('_')}
 function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');['chats','friends','settings','groups'].forEach(n=>document.getElementById(n+'View').classList.toggle('hidden',n!==name))}
 function renderChats(){const q=(document.getElementById('searchChat').value||'').toLowerCase();let html='';let demo=[{n:'kats',msg:'Hey, are you free today?',pinned:true},{n:'hittv',msg:'Hit tv app Official meetChat account',pinned:false},{n:'mike',msg:'Hi, I am on MeetChat',pinned:false}];demo.forEach(d=>{if(q&&!d.n.includes(q))return;html+=`<div class="item" onclick="openChat('${d.n}')"><div class="avatar">${d.n[0].toUpperCase()}</div><div><b>${d.n}${d.pinned?'<span class="badge">PINNED</span>':''}</b><p>${d.msg}</p></div><small>11:40 PM</small></div>`});Object.keys(myChats).forEach(id=>{if(!id.includes(me))return;let other=id.replace(me,'').replace('_','');if(demo.find(x=>x.n===other))return;if(q&&!other.includes(q))return;let msgs=Object.values(myChats[id]||{});let last=msgs[msgs.length-1];html+=`<div class="item" onclick="openChat('${other}')"><div class="avatar">${other[0].toUpperCase()}</div><div><b>${other}</b><p>${last?last.text:'Start conversation'}</p></div><small>${last?new Date(last.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</small></div>`});document.getElementById('chatList').innerHTML=html||'<p style="padding:20px;color:var(--muted);text-align:center">No chats yet</p>'}
@@ -185,95 +179,19 @@ document.getElementById('msgInput').addEventListener('focus',()=>{setTimeout(()=
 function changeFont(v){document.getElementById('msgs').style.fontFamily=v}
 function viewProfile(u){currentProfile=u;let p=document.getElementById('profileView');p.classList.remove('hidden');document.getElementById('profName').innerText=u;document.getElementById('profPic').innerText=u[0].toUpperCase();if(allUsers[u]?.pic)document.getElementById('profPic').innerHTML='<img src="'+allUsers[u].pic+'">';document.getElementById('profAbout').innerText=allUsers[u]?.about||'Hey there! I am using MeetChat'}
 function closeProfile(){document.getElementById('profileView').classList.add('hidden')}
-function changePic(){let url=prompt('Paste profile picture link:');if(!url)return;if(db)db.ref('users/'+me+'/pic').set(url);else allUsers[me].pic=url;updateProfile();renderFriends()}
+function showToast(t){let d=document.getElementById('toast');d.textContent=t;d.style.display='block';setTimeout(()=>d.style.display='none',2200)}
+function changePic(){document.getElementById('picInput').click()}
+document.getElementById('picInput').onchange=function(){let file=this.files[0];if(!file)return;let img=new Image();img.onload=function(){let c=document.createElement('canvas');c.width=300;c.height=300;let s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);let data=c.toDataURL('image/jpeg',0.7);if(db)db.ref('users/'+me+'/pic').set(data);if(!allUsers[me])allUsers[me]={};allUsers[me].pic=data;updateProfile();renderAll();showToast('Profile picture updated');let ep=document.getElementById('epPic');if(ep)ep.innerHTML='<img src="'+data+'">'};img.src=URL.createObjectURL(file);this.value=''};
 function openMenu(){let m=document.getElementById('menuView');m.classList.remove('hidden');m.style.display='flex'}
 function closeMenu(){let m=document.getElementById('menuView');m.classList.add('hidden');m.style.display='none'}
 function renderMenu(){let html=`<div class="setRow" onclick="menuAction(0)"><div class="icon">C</div><div><b>Create Group Chat</b><p>up to 80000 users</p></div><span class="arrow">›</span></div><div class="setRow" onclick="menuAction(1)"><div class="icon">S</div><div><b>Switch Account</b><p>2 accounts on same phone</p></div><span class="arrow">›</span></div><div class="setRow" onclick="menuAction(2)"><div class="icon">E</div><div><b>Events</b></div><span class="arrow">›</span></div>`;let toggles=[['Data Saver','dataSaver'],['Accessibility - Bold Letters','bold'],['Ghost Mode','ghost']];toggles.forEach(t=>{html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`});html+=`<div class="setRow" onclick="alert('Ghost Mode settings: Hide online, hide last seen, hide typing')"><div class="icon">G</div><div><b>Ghost Mode</b><p>Hide all activity</p></div><span class="arrow">›</span></div>`;document.getElementById('menuList').innerHTML=html}
 function menuAction(i){let f=[()=>{let n=prompt('Group name:');if(n){myGroups.push(n);alert('Group '+n+' created');closeMenu();document.getElementById('groupList').innerHTML=myGroups.map(g=>`<div class="item"><div class="avatar">${g[0].toUpperCase()}</div><div><b>${g}</b><p>Group - tap to chat</p></div></div>`).join('')}},()=>{let n=prompt('Enter second username:');if(n){alert('Switched to '+n);me=n;localStorage.setItem('meetchat_user',n);location.reload()}},()=>alert('Events: No events yet')];f[i]()}
 function toggleSetting(k,el){settings[k]=!settings[k];el.classList.toggle('on',settings[k]);saveSettings();if(k==='bold')document.body.style.fontWeight=settings.bold?'700':'400'}
-function renderSettings(){let html='';let rows=[['Edit Profile','Change name, picture, about'],['Privacy','Who can see me, block list'],['Security','Password, login security'],['Change Number','Change phone number'],['Notification Tones','Choose tone']];rows.forEach((r,i)=>{html+=`<div class="setRow" onclick="settingsAction(${i})"><div class="icon">${r[0][0]}</div><div><b>${r[0]}</b><p>${r[1]}</p></div><span class="arrow">›</span></div>`});let tog=[['Hide Online','hideOnline'],['Hide Last Seen','hideLastSeen'],['Hide Typing Indicator','hideTyping'],['Stealth Mode, Hide Message Ticks','stealth'],['Push Notifications','push']];tog.forEach(t=>{html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`});let more=[['Chat Wallpapers','Choose chat background'],['Languages','Choose app language'],['App Info','Version, about app'],['Contact Us','Contact support'],['Share App','Share MeetChat link'],['Get Badge - $3','Buy verified badge'],['Report to Admin','Report problem / user']];more.forEach((m,i)=>{html+=`<div class="setRow" onclick="settingsMore(${i})"><div class="icon">${m[0][0]}</div><div><b>${m[0]}</b><p>${m[1]}</p></div><span class="arrow">›</span></div>`});html+=`<div class="setRow red" onclick="logout()"><div class="icon">L</div><div><b>Log Out</b></div></div>`;document.getElementById('settingsList').innerHTML=html}
-function settingsAction(i){let f=[()=>{let n=prompt('New name:',me);if(n){me=n;localStorage.setItem('meetchat_user',n);document.getElementById('setName').innerText=n;document.getElementById('topUser').innerText='@'+n}let a=prompt('New about:');if(a){document.getElementById('setAbout').innerText=a;if(db)db.ref('users/'+me+'/about').set(a)}},()=>alert('Privacy: Everyone can see your profile. Block list is empty.'),()=>{let p=prompt('New password:');if(p&&db)db.ref('users/'+me+'/password').set(p);alert('Password updated')},()=>{let n=prompt('New phone number:');if(n)document.getElementById('setPhone').innerText=n},()=>{let t=prompt('Tone: Default, Chime, Bell');if(t)alert('Tone set to '+t)}];f[i]()}
-function settingsMore(i){let f=[()=>{let c=prompt('Wallpaper: white, black');if(c)document.getElementById('msgs').style.background=c==='black'?'#000':'#f4f4f5'},()=>alert('Language: English'),()=>alert('MeetChat v1.0 - Simple, fast and private'),()=>alert('Contact: support@meetchat.app'),()=>alert('Share link copied: https://meetchat.app'),()=>{if(confirm('Buy verified badge for $3?'))alert('Badge purchase - connect payment to complete')},()=>{let r=prompt('What do you want to report?');if(r)alert('Report sent to admin')}];f[i]()}
+function renderSettings(){let rows=[['edit','E','Edit Profile','Name, picture, about'],['privacy','P','Privacy','Who can see me, block list'],['security','S','Security','Password, login security'],['number','C','Change Number','Change phone number'],['tone','N','Notification Tones','Choose tone']];let tog=[['Hide Online','hideOnline'],['Hide Last Seen','hideLastSeen'],['Hide Typing Indicator','hideTyping'],['Stealth Mode, Hide Message Ticks','stealth'],['Push Notifications','push']];let more=[['wall','C','Chat Wallpapers','Choose chat background'],['lang','L','Languages','Choose app language'],['info','A','App Info','Version, about app'],['contact','C','Contact Us','Contact support'],['share','S','Share App','Share MeetChat link'],['badge','G','Get Badge - $3','Buy verified badge'],['report','R','Report to Admin','Report problem / user']];let html='';rows.forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);tog.forEach(t=>html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`);more.forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);html+=`<div class="setRow red" onclick="logout()"><div class="icon">L</div><div><b>Log Out</b></div></div>`;document.getElementById('settingsList').innerHTML=html}
+function closeSetPage(){let p=document.getElementById('setPage');p.classList.add('hidden');p.style.display='none'}
+function openSetPage(page){if(page=='share'){if(navigator.share)navigator.share({title:'MeetChat',text:'Join me on MeetChat',url:location.href});else{navigator.clipboard.writeText(location.href);showToast('Share link copied')}return}let u=allUsers[me]||{},title='',html='';if(page=='edit'){title='Edit Profile';html=`<div style="text-align:center"><div class="profilePic" id="epPic" onclick="changePic()">${u.pic?'<img src="'+u.pic+'">':me[0].toUpperCase()}</div><p style="color:#2563eb;margin:12px;cursor:pointer;font-weight:600" onclick="changePic()">Change profile picture</p></div><div class="card"><label>Name</label><input id="epName" value="${me}" readonly><label>About / Bio</label><input id="epAbout" value="${u.about||''}" placeholder="Hey there! I am using MeetChat"><label>Phone</label><input id="epPhone" value="${u.phone||''}" placeholder="+256..."><button class="btn" onclick="saveProfile()">Save</button></div>`}if(page=='privacy'){title='Privacy';html=`<div class="card"><label>Who can see my profile</label><select id="pvSel"><option>Everyone</option><option>Friends only</option><option>Nobody</option></select><button class="btn" onclick="showToast('Privacy saved');closeSetPage()">Save</button></div><div class="card"><b>Block list</b><p style="color:var(--muted);margin-top:6px">No blocked users</p></div>`}if(page=='security'){title='Security';html=`<div class="card"><label>New Password</label><input id="secPass" type="password" placeholder="Enter new password"><button class="btn" onclick="let p=document.getElementById('secPass').value;if(!p)return showToast('Enter password');if(db)db.ref('users/'+me+'/password').set(p);showToast('Password updated');closeSetPage()">Update Password</button></div>`}if(page=='number'){title='Change Number';html=`<div class="card"><label>New Phone Number</label><input id="newNum" value="${u.phone||''}" placeholder="+256..."><button class="btn" onclick="let n=document.getElementById('newNum').value;document.getElementById('setPhone').innerText=n;if(db)db.ref('users/'+me+'/phone').set(n);showToast('Number changed');closeSetPage()">Change</button></div>`}if(page=='tone'){title='Notification Tones';html=`<div class="card">${['Default','Chime','Bell','Pop'].map(t=>`<div class="setRow" onclick="localStorage.setItem('mc_tone','${t}');showToast('Tone: ${t}');closeSetPage()"><b>${t}</b><span class="arrow">${localStorage.getItem('mc_tone')==t?'✓':'›'}</span></div>`).join('')}</div>`}if(page=='wall'){title='Chat Wallpapers';html=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['#f4f4f5','#000000','#dcf8c6','#dbeafe','#fce7f3','#fef3c7'].map(c=>`<div onclick="localStorage.setItem('mc_wall','${c}');document.getElementById('msgs').style.background='${c}';showToast('Wallpaper set');closeSetPage()" style="height:130px;border-radius:14px;background:${c};border:1px solid var(--border);cursor:pointer"></div>`).join('')}</div>`}if(page=='lang'){title='Languages';html=`<div class="card">${['English','Luganda','Swahili','French'].map(l=>`<div class="setRow" onclick="localStorage.setItem('mc_lang','${l}');showToast('Language: ${l}');closeSetPage()"><b>${l}</b><span class="arrow">${localStorage.getItem('mc_lang')==l?'✓':'›'}</span></div>`).join('')}</div>`}if(page=='info'){title='App Info';html=`<div class="center"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Version 1.0</p><p class="sub">Simple, fast and private messaging</p></div>`}if(page=='contact'){title='Contact Us';html=`<div class="card"><label>Message to support</label><textarea id="ctMsg" rows="4"></textarea><button class="btn" onclick="if(db)db.ref('support').push({from:me,text:document.getElementById('ctMsg').value,time:Date.now()});showToast('Message sent');closeSetPage()">Send</button></div>`}if(page=='badge'){title='Get Badge';html=`<div class="card" style="text-align:center"><div style="width:56px;height:56px;margin:0 auto;background:#1da1f2;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px">✓</div><b style="display:block;margin-top:12px">Verified Blue Badge</b><p style="color:var(--muted);margin:10px">Badge appears in front of your username.</p><button class="btn" onclick="showToast('Payment coming soon')">Buy for $3</button></div>`}if(page=='report'){title='Report to Admin';html=`<div class="card"><label>What do you want to report?</label><textarea id="rpMsg" rows="4"></textarea><button class="btn" onclick="if(db)db.ref('reports').push({from:me,text:document.getElementById('rpMsg').value,time:Date.now()});showToast('Report sent');closeSetPage()">Send Report</button></div>`}document.getElementById('setPageTitle').innerText=title;document.getElementById('setPageBody').innerHTML=html;let p=document.getElementById('setPage');p.classList.remove('hidden');p.style.display='flex'}
+function saveProfile(){let a=document.getElementById('epAbout').value,ph=document.getElementById('epPhone').value;document.getElementById('setAbout').innerText=a;document.getElementById('setPhone').innerText=ph;if(db){db.ref('users/'+me+'/about').set(a);db.ref('users/'+me+'/phone').set(ph)}if(allUsers[me]){allUsers[me].about=a;allUsers[me].phone=ph}showToast('Profile saved');closeSetPage();renderAll()}
 function logout(){localStorage.removeItem('meetchat_user');location.reload()}
-// ===== SETTINGS TAB - Professional, No Popup =====
-// Hidden gallery picker
-let picInput=document.createElement('input');
-picInput.type='file'; picInput.accept='image/*'; picInput.style.display='none';
-document.body.appendChild(picInput);
-
-changePic=function(){ picInput.click(); };
-picInput.onchange=function(){
-let file=picInput.files[0]; if(!file)return;
-let img=new Image(); img.onload=function(){
-let c=document.createElement('canvas'); c.width=300; c.height=300;
-let ctx=c.getContext('2d');
-// crop center square + compress
-let s=Math.min(img.width,img.height);
-ctx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);
-let data=c.toDataURL('image/jpeg',0.7); // compressed
-if(db) db.ref('users/'+me+'/pic').set(data);
-if(!allUsers[me])allUsers[me]={}; allUsers[me].pic=data;
-updateProfile(); renderAll(); showToast('Profile picture updated');
-}; img.src=URL.createObjectURL(file);
-};
-
-function showToast(t){
-let d=document.createElement('div'); d.textContent=t;
-d.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;z-index:999;font-size:13px';
-document.body.appendChild(d); setTimeout(()=>d.remove(),2200);
-}
-
-// Professional settings page (slides in, not popup)
-function openSetPage(title,html){
-let p=document.getElementById('setPage');
-if(!p){p=document.createElement('div');p.id='setPage';p.style.cssText='position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:45;display:flex;flex-direction:column';document.body.appendChild(p);}
-p.innerHTML=`<div class="chatHead"><button class="bigBack" onclick="closeSetPage()">←</button><b style="font-size:20px">${title}</b></div><div style="overflow:auto;padding:16px">${html}</div>`;
-p.style.display='flex'; history.pushState({setPage:1},'');
-}
-function closeSetPage(){let p=document.getElementById('setPage');if(p)p.style.display='none'}
-
-// Replace old popup actions
-settingsAction=function(i){
-let u=allUsers[me]||{};
-if(i==0){ // Edit Profile
-openSetPage('Edit Profile',`
-<div style="text-align:center"><div class="profilePic" onclick="changePic()">${u.pic?'<img src="'+u.pic+'">':me[0].toUpperCase()}</div>
-<p style="color:#2563eb;margin:10px;cursor:pointer" onclick="changePic()">Change profile picture</p></div>
-<div class="card"><label>Name</label><input id="epName" value="${me}">
-<label>About / Bio</label><input id="epAbout" value="${u.about||'Hey there! I am using MeetChat'}">
-<label>Phone</label><input id="epPhone" value="${document.getElementById('setPhone').innerText}">
-<button class="btn" onclick="saveEditProfile()">Save</button></div>`);
-}
-if(i==1) openSetPage('Privacy',`<div class="card"><label>Who can see my profile</label><select id="pv1"><option>Everyone</option><option>Friends only</option><option>Nobody</option></select><button class="btn" onclick="showToast('Privacy saved');closeSetPage()">Save</button></div><div class="card"><b>Block list</b><p style="color:var(--muted);margin-top:6px">No blocked users</p></div>`);
-if(i==2) openSetPage('Security',`<div class="card"><label>New Password</label><input id="secPass" type="password" placeholder="Enter new password"><button class="btn" onclick="savePassword()">Update Password</button></div>`);
-if(i==3) openSetPage('Change Number',`<div class="card"><label>New Phone Number</label><input id="newNum" placeholder="+256..."><button class="btn" onclick="document.getElementById('setPhone').innerText=document.getElementById('newNum').value;if(db)db.ref('users/'+me+'/phone').set(document.getElementById('newNum').value);showToast('Number changed');closeSetPage()">Change</button></div>`);
-if(i==4) openSetPage('Notification Tones',`<div class="card">${['Default','Chime','Bell','Pop'].map(t=>`<div class="setRow" onclick="localStorage.setItem('mc_tone','${t}');showToast('Tone: ${t}');closeSetPage()"><b>${t}</b><span class="arrow">${localStorage.getItem('mc_tone')==t?'✓':'›'}</span></div>`).join('')}</div>`);
-};
-function saveEditProfile(){
-let a=document.getElementById('epAbout').value, ph=document.getElementById('epPhone').value;
-document.getElementById('setAbout').innerText=a; document.getElementById('setPhone').innerText=ph;
-if(db){db.ref('users/'+me+'/about').set(a);db.ref('users/'+me+'/phone').set(ph);}
-if(allUsers[me])allUsers[me].about=a;
-showToast('Profile saved'); closeSetPage(); renderAll();
-}
-function savePassword(){let p=document.getElementById('secPass').value;if(!p)return showToast('Enter password');if(db)db.ref('users/'+me+'/password').set(p);showToast('Password updated');closeSetPage()}
-
-settingsMore=function(i){
-if(i==0) openSetPage('Chat Wallpapers',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['#f4f4f5','#000000','#dcf8c6','#dbeafe'].map(c=>`<div onclick="localStorage.setItem('mc_wall','${c}');document.getElementById('msgs').style.background='${c}';showToast('Wallpaper set');closeSetPage()" style="height:120px;border-radius:14px;background:${c};border:1px solid var(--border);cursor:pointer"></div>`).join('')}</div>`);
-if(i==1) openSetPage('Languages',`<div class="card">${['English','Luganda','Swahili','French'].map(l=>`<div class="setRow" onclick="showToast('Language: ${l}');closeSetPage()"><b>${l}</b><span class="arrow">›</span></div>`).join('')}</div>`);
-if(i==2) openSetPage('App Info',`<div class="center"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Version 1.0</p><p class="sub">Simple, fast and private messaging</p></div>`);
-if(i==3) openSetPage('Contact Us',`<div class="card"><label>Message to support</label><textarea id="ctMsg" rows="4"></textarea><button class="btn" onclick="showToast('Message sent');closeSetPage()">Send</button></div>`);
-if(i==4){ if(navigator.share) navigator.share({title:'MeetChat',text:'Join me on MeetChat',url:location.href}); else {navigator.clipboard.writeText(location.href);showToast('Share link copied')} }
-if(i==5) openSetPage('Get Badge - $3',`<div class="card" style="text-align:center"><div style="font-size:40px;color:#1da1f2">✓</div><b>Verified Blue Badge</b><p style="color:var(--muted);margin:10px">Badge will appear in front of your username in Chats, Friends and Settings.</p><button class="btn" onclick="showToast('Payment coming soon')">Buy for $3</button></div>`);
-if(i==6) openSetPage('Report to Admin',`<div class="card"><label>What do you want to report?</label><textarea id="rpMsg" rows="4"></textarea><button class="btn" onclick="if(db)db.ref('reports').push({from:me,text:document.getElementById('rpMsg').value,time:Date.now()});showToast('Report sent');closeSetPage()">Send Report</button></div>`);
-};
-
-// Tap top profile card also opens Edit Profile
-document.querySelector('#settingsView .card').onclick=function(e){if(e.target.id!=='setAvatar')settingsAction(0)};
-
-// Phone back button closes settings page first
-window.addEventListener('popstate',()=>{closeSetPage()});
 </script>
 </body>
 </html>
-                     
