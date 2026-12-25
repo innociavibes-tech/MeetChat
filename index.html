@@ -26,8 +26,8 @@ body{background:var(--bg);color:var(--text)}
 .search input{border:0;background:transparent;outline:none;width:100%;font-size:16px;color:var(--text)}
 .sectionTitle{padding:2px 16px 10px;font-size:22px;font-weight:800}
 .statusRow{display:flex;gap:14px;padding:4px 16px 12px;overflow-x:auto}
-.statusItem{flex-shrink:0;text-align:center;width:64px;cursor:pointer}.statusItem small{font-size:12px;color:var(--muted);display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ring{width:58px;height:58px;border-radius:50%;border:2px solid #facc15;display:flex;align-items:center;justify-content:center;position:relative;background:var(--input);margin:0 auto}.ring.grey{border-color:#94a3b8}.ring .av{width:48px;height:48px;border-radius:50%;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;overflow:hidden}.ring .av img{width:100%;height:100%;object-fit:cover}.plus{position:absolute;bottom:0;right:0;width:20px;height:20px;background:#2563eb;border-radius:50%;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;color:#fff}
+.statusItem{flex-shrink:0;text-align:center;width:76px;cursor:pointer}.statusItem small{font-size:12px;color:var(--muted);display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring{width:68px;height:68px;border-radius:50%;border:3px solid #facc15;display:flex;align-items:center;justify-content:center;position:relative;background:var(--input);margin:0 auto;flex-shrink:0}.ring.grey{border-color:#94a3b8}.ring .av{width:58px;height:58px;border-radius:50%;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;overflow:hidden}.ring .av img{width:100%;height:100%;object-fit:cover}.plus{position:absolute;bottom:0;right:0;width:22px;height:22px;background:#2563eb;border-radius:50%;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
 .list{flex:1;overflow:auto;padding-bottom:110px}
 .item{display:flex;gap:10px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--border);width:100%}
 .avatar{width:50px;height:50px;border-radius:50%;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}
@@ -71,6 +71,7 @@ body{background:var(--bg);color:var(--text)}
 .modalBox textarea,.modalBox select{width:100%;padding:13px;border:1px solid var(--inputBorder);border-radius:12px;margin:8px 0;background:var(--input);color:var(--text);font-size:16px}
 .profilePic{width:84px;height:84px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;overflow:hidden;margin:0 auto;color:#fff}.profilePic img{width:100%;height:100%;object-fit:cover}
 .check{margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0}.check.on{background:#0a84ff;border-color:#0a84ff}
+.sheetBtn{width:100%;text-align:left;background:var(--card);color:var(--text);border:0;border-bottom:1px solid var(--border);padding:16px;font-size:16px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -152,6 +153,12 @@ body{background:var(--bg);color:var(--text)}
 <div id="statusBody" style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-size:30px;font-weight:700;color:#fff"></div>
 <div style="padding:12px;display:flex;gap:8px;background:rgba(0,0,0,.4)"><input id="replyInput" placeholder="Reply..." style="flex:1;padding:12px;border-radius:999px;border:0;outline:none;font-size:16px"><button class="btn" style="width:auto;padding:10px 16px" onclick="replyStatus()">Send</button></div>
 </div>
+<div id="statusMenuModal" class="hidden modal" style="z-index:70"><div class="modalBox" style="padding:10px 0 20px">
+<button class="sheetBtn" id="smReshare" onclick="reshareStatus()">Reshare</button>
+<button class="sheetBtn" id="smNotify" onclick="toggleStatusNotify()">Get notifications</button>
+<button class="sheetBtn" id="smDelete" style="color:#ef4444" onclick="deleteMyStatus()">Delete status</button>
+<button class="sheetBtn" onclick="closeStatusMenu()">Cancel</button>
+</div></div>
 <div id="profileView" class="hidden full" style="background:var(--bg)">
 <div class="chatHead"><button class="bigBack" onclick="closeProfile()">←</button><b>Profile</b></div>
 <div style="padding:24px;text-align:center"><div class="profilePic" id="profPic">A</div><h2 id="profName" style="margin-top:14px">User</h2><p id="profAbout" style="color:var(--muted);margin-top:6px">Hey there! I am using MeetChat</p><button class="btn" id="profBtn" style="margin-top:18px" onclick="profileAction()">Add Chat</button></div>
@@ -175,13 +182,14 @@ const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomai
 let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.database();document.getElementById('statusMsg').innerText='Connected'}catch(e){document.getElementById('statusMsg').innerText='Offline mode'}
 let me=localStorage.getItem('meetchat_user')||'',currentChat='',currentProfile='',selColor='#000',usersLoaded=false,listening=false;
 let allUsers={},myChats={},allStatus={},myRequests={},sentRequests={},myFriends={};
-try{allUsers=JSON.parse(localStorage.getItem('mc_cache_users')||'{}');myFriends=JSON.parse(localStorage.getItem('mc_cache_friends_'+me)||'{}');myChats=JSON.parse(localStorage.getItem('mc_cache_chats')||'{}');sentRequests=JSON.parse(localStorage.getItem('mc_cache_sent_'+me)||'{}');myRequests=JSON.parse(localStorage.getItem('mc_cache_req_'+me)||'{}');if(Object.keys(allUsers).length)usersLoaded=true;let mp=localStorage.getItem('mc_my_pic_'+me);if(mp){if(!allUsers[me])allUsers[me]={};allUsers[me].pic=mp}}catch(e){}
-function cacheAll(){try{let light={};Object.keys(allUsers).forEach(u=>{let x=allUsers[u]||{};light[u]={username:u,name:x.name||u,about:x.about||'',phone:x.phone||'',created:x.created||0}});localStorage.setItem('mc_cache_users',JSON.stringify(light));localStorage.setItem('mc_cache_friends_'+me,JSON.stringify(myFriends));localStorage.setItem('mc_cache_chats',JSON.stringify(myChats));localStorage.setItem('mc_cache_sent_'+me,JSON.stringify(sentRequests));localStorage.setItem('mc_cache_req_'+me,JSON.stringify(myRequests))}catch(e){}}
+try{allUsers=JSON.parse(localStorage.getItem('mc_cache_users')||'{}');myFriends=JSON.parse(localStorage.getItem('mc_cache_friends_'+me)||'{}');myChats=JSON.parse(localStorage.getItem('mc_cache_chats')||'{}');sentRequests=JSON.parse(localStorage.getItem('mc_cache_sent_'+me)||'{}');myRequests=JSON.parse(localStorage.getItem('mc_cache_req_'+me)||'{}');allStatus=JSON.parse(localStorage.getItem('mc_cache_status')||'{}');if(Object.keys(allUsers).length)usersLoaded=true;let mp=localStorage.getItem('mc_my_pic_'+me);if(mp){if(!allUsers[me])allUsers[me]={};allUsers[me].pic=mp}}catch(e){}
+function cacheAll(){try{let light={};Object.keys(allUsers).forEach(u=>{let x=allUsers[u]||{};light[u]={username:u,name:x.name||u,about:x.about||'',phone:x.phone||'',created:x.created||0}});localStorage.setItem('mc_cache_users',JSON.stringify(light));localStorage.setItem('mc_cache_friends_'+me,JSON.stringify(myFriends));localStorage.setItem('mc_cache_chats',JSON.stringify(myChats));localStorage.setItem('mc_cache_sent_'+me,JSON.stringify(sentRequests));localStorage.setItem('mc_cache_req_'+me,JSON.stringify(myRequests));localStorage.setItem('mc_cache_status',JSON.stringify(allStatus))}catch(e){}}
 let settings={hideOnline:true,hideLastSeen:true,hideTyping:false,stealth:false,push:true,dataSaver:false,bold:false,ghost:false};
 try{settings={...settings,...JSON.parse(localStorage.getItem('meetchat_settings')||'{}')}}catch(e){}
 if(settings.bold)document.body.style.fontWeight='700';
 function $(id){return document.getElementById(id)}
 if(db)db.ref('users').on('value',s=>{usersLoaded=true;let fresh=s.val()||{};Object.keys(fresh).forEach(u=>{if(allUsers[u]&&allUsers[u].pic&&!fresh[u].pic)fresh[u].pic=allUsers[u].pic});allUsers=fresh;cacheAll();if(me)renderAll()});
+if(db)db.ref('status').on('value',s=>{allStatus=s.val()||{};cacheAll();if(me){renderStatusRow();renderChats()}});
 if(me)showMain();
 function saveSettings(){localStorage.setItem('meetchat_settings',JSON.stringify(settings));document.body.style.fontWeight=settings.bold?'700':'400'}
 function missing(id,msg){let el=$(id);el.classList.add('err');el.focus();$('loginMsg').innerText=msg;return false}
@@ -205,6 +213,8 @@ function login(){
 let u=$('uName').value.trim().toLowerCase(),p=$('uPass').value;
 if(!u)return missing('uName','Fill username');
 if(!p)return missing('uPass','Fill password');
+let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}')}catch(e){}
+if(saved[u]===p){finishLogin(u,p);if(db)db.ref('users/'+u).once('value').then(s=>{if(s.exists()){allUsers[u]=s.val();cacheAll();renderAll()}});return}
 if(!db)return $('loginMsg').innerText='Connection error, check internet';
 $('loginBtn').innerText='Please wait...';
 db.ref('users/'+u).once('value').then(s=>{$('loginBtn').innerText='Login';
@@ -215,28 +225,37 @@ function loginSecurity(){
 let u=$('sName').value.trim().toLowerCase(),a=$('sAnswer').value.trim().toLowerCase();
 if(!u)return missing('sName','Fill username');
 if(!a)return missing('sAnswer','Fill security answer');
+let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_q')||'{}')}catch(e){}
+if(saved[u]&&saved[u].answer===a){finishLogin(u,saved[u].pass);return}
 if(!db)return $('loginMsg').innerText='Connection error, check internet';
 $('secBtn').innerText='Please wait...';
 db.ref('users/'+u).once('value').then(s=>{$('secBtn').innerText='Login';
 if(!s.exists())return missing('sName','Username not found');
 $('sQuestion').value=s.val().question||'';
 if((s.val().answer||'')===a){allUsers[u]=s.val();cacheAll();finishLogin(u,s.val().password)}else missing('sAnswer','Incorrect security answer')}).catch(()=>{$('secBtn').innerText='Login';$('loginMsg').innerText='Connection error, try again'})}
-function finishLogin(u,p){me=u;localStorage.setItem('meetchat_user',u);if(p)localStorage.setItem('meetchat_pass',p);try{myFriends=JSON.parse(localStorage.getItem('mc_cache_friends_'+me)||'{}');sentRequests=JSON.parse(localStorage.getItem('mc_cache_sent_'+me)||'{}');myRequests=JSON.parse(localStorage.getItem('mc_cache_req_'+me)||'{}')}catch(e){}showMain()}
+function finishLogin(u,p){me=u;localStorage.setItem('meetchat_user',u);if(p)localStorage.setItem('meetchat_pass',p);
+try{let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');if(p)s[u]=p;localStorage.setItem('mc_saved_pass',JSON.stringify(s));
+let q=JSON.parse(localStorage.getItem('mc_saved_q')||'{}');if(allUsers[u]&&allUsers[u].answer)q[u]={answer:allUsers[u].answer,pass:p};localStorage.setItem('mc_saved_q',JSON.stringify(q))}catch(e){}
+try{myFriends=JSON.parse(localStorage.getItem('mc_cache_friends_'+me)||'{}');sentRequests=JSON.parse(localStorage.getItem('mc_cache_sent_'+me)||'{}');myRequests=JSON.parse(localStorage.getItem('mc_cache_req_'+me)||'{}')}catch(e){}showMain()}
 function showMain(){$('loginView').classList.add('hidden');let m=$('mainView');m.classList.remove('hidden');m.style.display='flex';$('topUser').innerText='@'+me;$('setName').innerText=allUsers[me]?.name||me;$('setAvatar').innerHTML=picOf(me);renderAll();renderSettings();renderMenu();listenData()}
 function listenData(){if(!db||listening)return;listening=true;
 db.ref('chats').on('value',s=>{myChats=s.val()||{};cacheAll();renderChats();if(currentChat)drawMsgs(currentChat)});
-db.ref('status').on('value',s=>{allStatus=s.val()||{};renderStatusRow()});
 db.ref('requests/'+me).on('value',s=>{myRequests=s.val()||{};cacheAll();renderBell();renderNotifs();renderFriends()});
 db.ref('sent/'+me).on('value',s=>{sentRequests=s.val()||{};cacheAll();renderFriends()});
 db.ref('friends/'+me).on('value',s=>{myFriends=s.val()||{};cacheAll();renderAll()})}
 function renderAll(){renderChats();renderFriends();renderStatusRow();updateProfile();renderBell()}
 function updateProfile(){let u=allUsers[me];if(!u)return;$('topUser').innerText='@'+me;$('setName').innerText=u.name||me;$('setAbout').innerText=u.about||'Hey there! I am using MeetChat';$('setPhone').innerText=u.phone||'';$('setAvatar').innerHTML=picOf(me)}
 function chatId(a,b){return[a,b].sort().join('_')}
-function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');['chats','friends','settings'].forEach(n=>$(n+'View').classList.toggle('hidden',n!==name));if(name==='friends')renderFriends();if(name==='chats')renderChats()}
+function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');['chats','friends','settings'].forEach(n=>$(n+'View').classList.toggle('hidden',n!==name));if(name==='friends')renderFriends();if(name==='chats'){renderStatusRow();renderChats()}}
 function picOf(u){return allUsers[u]?.pic?'<img src="'+allUsers[u].pic+'" loading="lazy">':(u?u[0].toUpperCase():'M')}
 function nameOf(u){return allUsers[u]?.name||u}
-function renderChats(){let el=$('chatList');if(!el)return;const q=($('searchChat').value||'').toLowerCase();let html='';Object.keys(myFriends).forEach(other=>{if(q&&!other.includes(q)&&!nameOf(other).toLowerCase().includes(q))return;let msgs=Object.values(myChats[chatId(me,other)]||{}).sort((a,b)=>a.time-b.time);let last=msgs[msgs.length-1];html+=`<div class="item" onclick="openChat('${other}')"><div class="avatar">${picOf(other)}</div><div><b>${nameOf(other)}</b><p>${last?last.text:(allUsers[other]?.about||'Start conversation')}</p></div><small>${last?new Date(last.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small></div>`});el.innerHTML=html||'<p style="padding:30px 20px;color:var(--muted);text-align:center">No chats yet<br><span style="font-size:13px">Go to Friends and Add Chat</span></p>'}
-function renderFriends(){let el=$('friendList');if(!el)return;const q=($('searchFriend').value||'').toLowerCase();let html='';Object.keys(allUsers).filter(u=>u!==me).sort((a,b)=>(allUsers[b].created||0)-(allUsers[a].created||0)).forEach(u=>{if(q&&!u.toLowerCase().includes(q)&&!nameOf(u).toLowerCase().includes(q))return;let user=allUsers[u]||{},btn='';if(myFriends[u])btn=`<button class="addBtn done" onclick="event.stopPropagation();openChat('${u}')">Chat</button>`;else if(sentRequests[u])btn=`<button class="addBtn req" onclick="event.stopPropagation()">Requested</button>`;else if(myRequests[u])btn=`<button class="addBtn" onclick="event.stopPropagation();openNotifs()">Respond</button>`;else btn=`<button class="addBtn" onclick="event.stopPropagation();sendRequest('${u}',this)">Add Chat</button>`;html+=`<div class="item" onclick="viewProfile('${u}')"><div class="avatar">${picOf(u)}</div><div><b>${nameOf(u)}</b><p>@${u} - ${user.about||'Hey there! I am using MeetChat'}</p></div>${btn}</div>`});el.innerHTML=html||(usersLoaded?'<p style="padding:30px 20px;color:var(--muted);text-align:center">No other users yet</p>':'<p style="padding:30px;color:var(--muted);text-align:center">Loading users...</p>')}
+function seenStatus(){try{return JSON.parse(localStorage.getItem('mc_seen_status')||'{}')}catch(e){return{}}}
+function statusArr(u){return Object.values(allStatus[u]||{}).filter(s=>Date.now()-s.time<24*3600*1000).sort((a,b)=>a.time-b.time)}
+function hasStatus(u){return statusArr(u).length>0}
+function latestStatus(u){let a=statusArr(u);return a.length?a[a.length-1].time:0}
+function statusRing(u,size){let unseen=latestStatus(u)>(seenStatus()[u]||0);return `<div class="ring ${unseen?'':'grey'}" style="width:${size}px;height:${size}px" onclick="event.stopPropagation();openStatus('${u}',0)"><div class="av" style="width:${size-10}px;height:${size-10}px">${picOf(u)}</div></div>`}
+function renderChats(){let el=$('chatList');if(!el)return;const q=($('searchChat').value||'').toLowerCase();let html='';Object.keys(myFriends).forEach(other=>{if(q&&!other.includes(q)&&!nameOf(other).toLowerCase().includes(q))return;let msgs=Object.values(myChats[chatId(me,other)]||{}).sort((a,b)=>a.time-b.time);let last=msgs[msgs.length-1];html+=`<div class="item" onclick="openChat('${other}')">${hasStatus(other)?statusRing(other,56):`<div class="avatar">${picOf(other)}</div>`}<div><b>${nameOf(other)}</b><p>${last?last.text:(allUsers[other]?.about||'Start conversation')}</p></div><small>${last?new Date(last.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small></div>`});el.innerHTML=html||'<p style="padding:30px 20px;color:var(--muted);text-align:center">No chats yet<br><span style="font-size:13px">Go to Friends and Add Chat</span></p>'}
+function renderFriends(){let el=$('friendList');if(!el)return;const q=($('searchFriend').value||'').toLowerCase();let html='';Object.keys(allUsers).filter(u=>u!==me).sort((a,b)=>(allUsers[b].created||0)-(allUsers[a].created||0)).forEach(u=>{if(q&&!u.toLowerCase().includes(q)&&!nameOf(u).toLowerCase().includes(q))return;let user=allUsers[u]||{},btn='';if(myFriends[u])btn=`<button class="addBtn done" onclick="event.stopPropagation();openChat('${u}')">Chat</button>`;else if(sentRequests[u])btn=`<button class="addBtn req" onclick="event.stopPropagation()">Requested</button>`;else if(myRequests[u])btn=`<button class="addBtn" onclick="event.stopPropagation();openNotifs()">Respond</button>`;else btn=`<button class="addBtn" onclick="event.stopPropagation();sendRequest('${u}',this)">Add Chat</button>`;html+=`<div class="item" onclick="viewProfile('${u}')">${hasStatus(u)?statusRing(u,56):`<div class="avatar">${picOf(u)}</div>`}<div><b>${nameOf(u)}</b><p>@${u} - ${user.about||'Hey there! I am using MeetChat'}</p></div>${btn}</div>`});el.innerHTML=html||(usersLoaded?'<p style="padding:30px 20px;color:var(--muted);text-align:center">No other users yet</p>':'<p style="padding:30px;color:var(--muted);text-align:center">Loading users...</p>')}
 function sendRequest(u,btn){if(btn){btn.innerText='Requested';btn.className='addBtn req'}sentRequests[u]=true;cacheAll();if(db){db.ref('requests/'+u+'/'+me).set({from:me,time:Date.now()});db.ref('sent/'+me+'/'+u).set({to:u,time:Date.now()})}showToast('Request sent to '+u)}
 function renderBell(){let n=Object.keys(myRequests).length,b=$('bellBadge');if(!b)return;b.innerText=n;b.style.display=n?'flex':'none'}
 function openNotifs(){renderNotifs();let v=$('notifView');v.classList.remove('hidden');v.style.display='flex'}
@@ -244,18 +263,52 @@ function closeNotifs(){let v=$('notifView');v.classList.add('hidden');v.style.di
 function renderNotifs(){let el=$('notifList');if(!el)return;let html='';Object.keys(myRequests).forEach(u=>{html+=`<div class="item"><div class="avatar" onclick="viewProfile('${u}')">${picOf(u)}</div><div><b>${nameOf(u)}</b><p>@${u} wants to chat with you</p></div><button class="accBtn" onclick="acceptReq('${u}')">Accept</button><button class="rejBtn" onclick="rejectReq('${u}')">Reject</button></div>`});el.innerHTML=html||'<p style="padding:30px 20px;color:var(--muted);text-align:center">No requests yet</p>'}
 function acceptReq(u){myFriends[u]=true;delete myRequests[u];cacheAll();if(db){db.ref('friends/'+me+'/'+u).set(true);db.ref('friends/'+u+'/'+me).set(true);db.ref('requests/'+me+'/'+u).remove();db.ref('sent/'+u+'/'+me).remove()}renderAll();renderNotifs();showToast(u+' added to your chats');closeNotifs()}
 function rejectReq(u){delete myRequests[u];cacheAll();if(db)db.ref('requests/'+me+'/'+u).remove();renderBell();renderNotifs();renderFriends()}
-function renderStatusRow(){let el=$('statusRow');if(!el)return;let html=`<div class="statusItem" onclick="openNewStatus()"><div class="ring"><div class="av">${picOf(me)}</div><div class="plus">+</div></div><small>My Status</small></div>`;Object.keys(allStatus).forEach(u=>{let arr=Object.values(allStatus[u]||{}).filter(s=>Date.now()-s.time<24*3600*1000);if(!arr.length||u===me)return;html+=`<div class="statusItem" onclick="openStatus('${u}',0)"><div class="ring grey"><div class="av">${picOf(u)}</div></div><small>${nameOf(u)}</small></div>`});el.innerHTML=html}
+function renderStatusRow(){let el=$('statusRow');if(!el)return;let seen=seenStatus();
+let html=`<div class="statusItem"><div class="ring ${hasStatus(me)?'':'grey'}" onclick="hasStatus(me)?openStatus(me,0):openNewStatus()"><div class="av">${picOf(me)}</div><div class="plus" onclick="event.stopPropagation();openNewStatus()">+</div></div><small>My Status</small></div>`;
+Object.keys(allStatus).filter(u=>u!==me&&hasStatus(u)).sort((a,b)=>((latestStatus(b)>(seen[b]||0))-(latestStatus(a)>(seen[a]||0)))||latestStatus(b)-latestStatus(a)).forEach(u=>{let unseen=latestStatus(u)>(seen[u]||0);
+html+=`<div class="statusItem" onclick="openStatus('${u}',0)"><div class="ring ${unseen?'':'grey'}"><div class="av">${picOf(u)}</div></div><small>${nameOf(u)}</small></div>`});
+el.innerHTML=html}
 function openNewStatus(){$('newStatusModal').classList.remove('hidden');let colors=['#000000','#2563eb','#dc2626','#16a34a','#7c3aed'];$('colorRow').innerHTML=colors.map(c=>`<div class="colorDot ${c===selColor?'sel':''}" style="background:${c}" onclick="selColor='${c}';document.querySelectorAll('.colorDot').forEach(d=>d.classList.remove('sel'));this.classList.add('sel')"></div>`).join('')}
 function closeNewStatus(){$('newStatusModal').classList.add('hidden')}
-function postStatus(){let t=$('statusText').value.trim();if(!t)return alert('Write something');if(db)db.ref('status/'+me).push({text:t,font:$('statusFont').value,color:selColor,time:Date.now()});$('statusText').value='';closeNewStatus();showToast('Status posted')}
-let curStatusUser='';
-function openStatus(user,idx){curStatusUser=user;let arr=Object.values(allStatus[user]||{}).filter(s=>Date.now()-s.time<24*3600*1000);if(!arr.length)return;let s=arr[idx]||arr[0];$('statusView').classList.remove('hidden');$('stAvatar').innerHTML=picOf(user);$('stName').innerText=nameOf(user);$('stTime').innerText=new Date(s.time).toLocaleString();let b=$('statusBody');b.innerText=s.text;b.style.background=s.color;b.style.fontFamily=s.font==='Bold'?'Arial':s.font;b.style.fontWeight=s.font==='Bold'?'800':'700'}
-function closeStatus(){$('statusView').classList.add('hidden')}
-function statusMenu(){if(curStatusUser===me){if(confirm('Delete this status?')){if(db)db.ref('status/'+me).once('value',snap=>{let k=Object.keys(snap.val()||{})[0];if(k)db.ref('status/'+me+'/'+k).remove()});closeStatus()}}else if(confirm('Repost this status?')){if(db)db.ref('status/'+me).push({text:$('statusBody').innerText,font:'Normal',color:'#000',time:Date.now()});showToast('Reposted')}}
-function replyStatus(){let t=$('replyInput').value.trim();if(!t)return;if(db&&curStatusUser!==me)db.ref('chats/'+chatId(me,curStatusUser)).push({from:me,text:'Reply to status: '+t,time:Date.now()});$('replyInput').value='';showToast('Reply sent');closeStatus()}
+function postStatus(){let t=$('statusText').value.trim();if(!t){$('statusText').classList.add('err');return}
+let s={text:t,font:$('statusFont').value,color:selColor,time:Date.now()};
+if(!allStatus[me])allStatus[me]={};allStatus[me]['tmp'+s.time]=s;cacheAll();renderStatusRow();
+if(db)db.ref('status/'+me).push(s);
+$('statusText').value='';closeNewStatus();showToast('Status posted');openStatus(me,statusArr(me).length-1)}
+let curStatusUser='',curStatusIdx=0,curStatusData=null;
+function openStatus(user,idx){curStatusUser=user;curStatusIdx=idx||0;let arr=statusArr(user);if(!arr.length)return;let s=arr[curStatusIdx]||arr[0];curStatusData=s;
+if(user!==me){try{let seen=seenStatus();seen[user]=Date.now();localStorage.setItem('mc_seen_status',JSON.stringify(seen))}catch(e){}}
+$('statusView').classList.remove('hidden');$('stAvatar').innerHTML=picOf(user);$('stName').innerText=user===me?'My Status':nameOf(user);$('stTime').innerText=new Date(s.time).toLocaleString();
+let b=$('statusBody');b.innerText=s.text;b.style.background=s.color;b.style.fontFamily=s.font==='Bold'?'Arial':s.font;b.style.fontWeight=s.font==='Bold'?'800':'700';
+b.onclick=function(){let a=statusArr(curStatusUser);if(curStatusIdx<a.length-1)openStatus(curStatusUser,curStatusIdx+1);else closeStatus()}}
+function closeStatus(){$('statusView').classList.add('hidden');closeStatusMenu();renderStatusRow();renderChats();renderFriends()}
+function statusMenu(){let mine=curStatusUser===me;
+$('smReshare').style.display=mine?'none':'block';
+$('smNotify').style.display=mine?'none':'block';
+$('smDelete').style.display=mine?'block':'none';
+let notify={};try{notify=JSON.parse(localStorage.getItem('mc_status_notify')||'{}')}catch(e){}
+$('smNotify').innerText=notify[curStatusUser]?'Turn off notifications':'Get notifications';
+$('statusMenuModal').classList.remove('hidden')}
+function closeStatusMenu(){$('statusMenuModal').classList.add('hidden')}
+function reshareStatus(){closeStatusMenu();if(!curStatusData)return;
+let s={text:curStatusData.text,font:curStatusData.font||'Normal',color:curStatusData.color||'#000',time:Date.now()};
+if(!allStatus[me])allStatus[me]={};allStatus[me]['tmp'+s.time]=s;cacheAll();renderStatusRow();
+if(db)db.ref('status/'+me).push(s);showToast('Status reshared')}
+function toggleStatusNotify(){closeStatusMenu();let notify={};try{notify=JSON.parse(localStorage.getItem('mc_status_notify')||'{}')}catch(e){}
+notify[curStatusUser]=!notify[curStatusUser];localStorage.setItem('mc_status_notify',JSON.stringify(notify));
+showToast(notify[curStatusUser]?'Notifications on for '+nameOf(curStatusUser):'Notifications off for '+nameOf(curStatusUser))}
+function deleteMyStatus(){closeStatusMenu();if(!confirm('Delete this status?'))return;
+if(db)db.ref('status/'+me).once('value',snap=>{let keys=Object.keys(snap.val()||{});let k=keys[curStatusIdx]||keys[0];if(k)db.ref('status/'+me+'/'+k).remove()});
+let keys=Object.keys(allStatus[me]||{});if(keys[curStatusIdx])delete allStatus[me][keys[curStatusIdx]];
+cacheAll();showToast('Status deleted');closeStatus()}
+function replyStatus(){let t=$('replyInput').value.trim();if(!t)return;
+if(curStatusUser===me){showToast('This is your status');return}
+let m={from:me,text:'Reply to status: '+t,time:Date.now()};let id=chatId(me,curStatusUser);
+if(!myChats[id])myChats[id]={};myChats[id]['tmp'+m.time]=m;cacheAll();
+if(db)db.ref('chats/'+id).push(m);$('replyInput').value='';showToast('Reply sent');closeStatus()}
 function drawMsgs(other){let msgs=Object.values(myChats[chatId(me,other)]||{}).sort((a,b)=>a.time-b.time);$('msgs').innerHTML=msgs.length?msgs.map(m=>`<div class="bubble ${m.from===me?'me':'other'}" style="font-family:${m.font||'Verdana'}">${m.text}</div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:20px">Say hi</div>';$('msgs').scrollTop=99999}
 function openChat(other){currentChat=other;closeProfile();closeNotifs();let r=$('chatRoom');r.classList.remove('hidden');r.style.display='flex';$('chatWith').innerText=nameOf(other);$('chatAvatar').innerHTML=picOf(other);drawMsgs(other)}
-function closeChat(){let r=$('chatRoom');r.classList.add('hidden');r.style.display='none';currentChat=''}
+function closeChat(){let r=$('chatRoom');r.classList.add('hidden');r.style.display='none';currentChat='';renderChats()}
 function sendMsg(){let inp=$('msgInput'),t=inp.value.trim();if(!t||!currentChat)return;let m={from:me,text:t,font:$('fontSel').value,time:Date.now()};let id=chatId(me,currentChat);if(!myChats[id])myChats[id]={};myChats[id]['tmp'+m.time]=m;drawMsgs(currentChat);cacheAll();renderChats();if(db)db.ref('chats/'+id).push(m);inp.value=''}
 document.getElementById('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
 function changeFont(v){$('msgs').style.fontFamily=v}
@@ -293,12 +346,14 @@ function switchTo(a){if(a!==me){localStorage.setItem('meetchat_user',a);location
 function addAccount(){let u=$('swName').value.trim().toLowerCase(),p=$('swPass').value;
 if(!u){$('swName').classList.add('err');return $('swMsg').innerText='Fill username'}
 if(!p){$('swPass').classList.add('err');return $('swMsg').innerText='Fill password'}
+let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}')}catch(e){}
+if(saved[u]===p){let a=[];try{a=JSON.parse(localStorage.getItem('mc_accounts')||'[]')}catch(e){}[me,u].forEach(x=>{if(!a.includes(x))a.push(x)});localStorage.setItem('mc_accounts',JSON.stringify(a));localStorage.setItem('meetchat_user',u);localStorage.setItem('meetchat_pass',p);location.reload();return}
 if(!db)return $('swMsg').innerText='Connection error';
 db.ref('users/'+u).once('value').then(s=>{if(!s.exists())return $('swMsg').innerText='Username not found, create account first';if(s.val().password!==p)return $('swMsg').innerText='Incorrect password';let a=[];try{a=JSON.parse(localStorage.getItem('mc_accounts')||'[]')}catch(e){}[me,u].forEach(x=>{if(!a.includes(x))a.push(x)});localStorage.setItem('mc_accounts',JSON.stringify(a));localStorage.setItem('meetchat_user',u);localStorage.setItem('meetchat_pass',p);location.reload()})}
 function createEvent(){let n=$('evName').value.trim();if(!n){$('evName').classList.add('err');return $('evMsg').innerText='Fill event name'}let evs=[];try{evs=JSON.parse(localStorage.getItem('mc_events')||'[]')}catch(e){}let e={name:n,date:$('evDate').value,desc:$('evDesc').value,by:me,time:Date.now()};evs.unshift(e);localStorage.setItem('mc_events',JSON.stringify(evs));if(db)db.ref('events').push(e);openMenuPage('events')}
 function deleteEvent(i){let evs=JSON.parse(localStorage.getItem('mc_events')||'[]');evs.splice(i,1);localStorage.setItem('mc_events',JSON.stringify(evs));openMenuPage('events')}
 function toggleSetting(k,el){settings[k]=!settings[k];el.classList.toggle('on',settings[k]);if(k==='ghost'&&settings.ghost){settings.hideOnline=settings.hideLastSeen=settings.hideTyping=true}saveSettings()}
-function renderSettings(){let html='';[['edit','E','Edit Profile','Name, username, picture, about'],['privacy','P','Privacy','Who can see me, block list'],['security','S','Security','Password, login security'],['number','C','Change Number','Change phone number'],['tone','N','Notification Tones','Choose tone']].forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);[['Hide Online','hideOnline'],['Hide Last Seen','hideLastSeen'],['Hide Typing Indicator','hideTyping'],['Stealth Mode, Hide Message Ticks','stealth'],['Push Notifications','push']].forEach(t=>html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`);[['wall','C','Chat Wallpapers','Choose chat background'],['lang','L','Languages','Choose app language'],['info','A','App Info','Version, about app'],['contact','C','Contact Us','Contact support'],['share','S','Share App','Share MeetChat link'],['badge','G','Get Badge - $3','Buy verified badge'],['report','R','Report to Admin','Report problem / user']].forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);html+=`<div class="setRow red" onclick="logout()"><div class="icon">L</div><div><b>Log Out</b></div></div>`;$('settingsList').innerHTML=html}
+  function renderSettings(){let html='';[['edit','E','Edit Profile','Name, username, picture, about'],['privacy','P','Privacy','Who can see me, block list'],['security','S','Security','Password, login security'],['number','C','Change Number','Change phone number'],['tone','N','Notification Tones','Choose tone']].forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);[['Hide Online','hideOnline'],['Hide Last Seen','hideLastSeen'],['Hide Typing Indicator','hideTyping'],['Stealth Mode, Hide Message Ticks','stealth'],['Push Notifications','push']].forEach(t=>html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`);[['wall','C','Chat Wallpapers','Choose chat background'],['lang','L','Languages','Choose app language'],['info','A','App Info','Version, about app'],['contact','C','Contact Us','Contact support'],['share','S','Share App','Share MeetChat link'],['badge','G','Get Badge - $3','Buy verified badge'],['report','R','Report to Admin','Report problem / user']].forEach(r=>html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);html+=`<div class="setRow red" onclick="logout()"><div class="icon">L</div><div><b>Log Out</b></div></div>`;$('settingsList').innerHTML=html}
 function closeSetPage(){let p=$('setPage');p.classList.add('hidden');p.style.display='none'}
 function codes(sel){return ['+256 Uganda','+254 Kenya','+255 Tanzania','+250 Rwanda','+257 Burundi','+243 Congo','+211 South Sudan','+234 Nigeria','+233 Ghana','+27 South Africa','+251 Ethiopia','+44 UK','+1 USA','+91 India'].map(c=>{let v=c.split(' ')[0];return `<option value="${v}" ${v===sel?'selected':''}>${c}</option>`}).join('')}
 function splitPhone(ph){ph=ph||'';let m=ph.match(/^(\+\d{1,3})(\d{9})$/);return m?[m[1],m[2]]:['+256','']}
@@ -330,10 +385,13 @@ checkPhone('epCode','epPhone','epMsg',full=>{
 let oldU=me,oldPhone=allUsers[me]?.phone||'';
 let data={...(allUsers[oldU]||{}),username:newU,name:name,about:about,phone:full};
 if(newU!==oldU){allUsers[newU]=data;delete allUsers[oldU];
+if(allStatus[oldU]){allStatus[newU]=allStatus[oldU];delete allStatus[oldU]}
 Object.keys(myFriends).forEach(f=>{let oid=chatId(oldU,f),nid=chatId(newU,f);if(myChats[oid]){myChats[nid]=myChats[oid];delete myChats[oid]}});
 me=newU;localStorage.setItem('meetchat_user',me);
 let pic=localStorage.getItem('mc_my_pic_'+oldU);if(pic){localStorage.setItem('mc_my_pic_'+newU,pic);localStorage.removeItem('mc_my_pic_'+oldU)}
-try{let a=JSON.parse(localStorage.getItem('mc_accounts')||'[]').map(x=>x===oldU?newU:x);localStorage.setItem('mc_accounts',JSON.stringify(a))}catch(e){}
+try{let a=JSON.parse(localStorage.getItem('mc_accounts')||'[]').map(x=>x===oldU?newU:x);localStorage.setItem('mc_accounts',JSON.stringify(a));
+let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');if(s[oldU]){s[newU]=s[oldU];delete s[oldU]}localStorage.setItem('mc_saved_pass',JSON.stringify(s));
+let q=JSON.parse(localStorage.getItem('mc_saved_q')||'{}');if(q[oldU]){q[newU]=q[oldU];delete q[oldU]}localStorage.setItem('mc_saved_q',JSON.stringify(q))}catch(e){}
 }else allUsers[me]=data;
 cacheAll();updateProfile();renderAll();showToast('Profile saved');closeSetPage();
 if(db){if(newU===oldU){db.ref('users/'+me).update({name:name,about:about,phone:full});db.ref('phones/'+full.replace('+','')).set(me);if(oldPhone&&oldPhone!==full)db.ref('phones/'+oldPhone.replace('+','')).remove()}
@@ -353,7 +411,10 @@ Promise.all(jobs).then(()=>location.reload()).catch(()=>location.reload())}
 function saveNumber(){checkPhone('newCode','newNum','numMsg',full=>{let old=allUsers[me]?.phone||'';
 if(!allUsers[me])allUsers[me]={};allUsers[me].phone=full;cacheAll();updateProfile();
 if(db){db.ref('users/'+me+'/phone').set(full);db.ref('phones/'+full.replace('+','')).set(me);if(old&&old!==full)db.ref('phones/'+old.replace('+','')).remove()}showToast('Number changed');closeSetPage()})}
-function savePassword(){let p=$('secPass').value;if(!p){$('secPass').classList.add('err');$('secPass').focus();$('secMsg').innerText='Fill new password';return}if(db)db.ref('users/'+me+'/password').set(p);localStorage.setItem('meetchat_pass',p);showToast('Password updated');closeSetPage()}
+function savePassword(){let p=$('secPass').value;if(!p){$('secPass').classList.add('err');$('secPass').focus();$('secMsg').innerText='Fill new password';return}
+if(db)db.ref('users/'+me+'/password').set(p);localStorage.setItem('meetchat_pass',p);
+try{let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');s[me]=p;localStorage.setItem('mc_saved_pass',JSON.stringify(s))}catch(e){}
+showToast('Password updated');closeSetPage()}
 function logout(){localStorage.removeItem('meetchat_user');localStorage.removeItem('meetchat_pass');location.reload()}
 </script>
 </body>
