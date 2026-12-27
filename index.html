@@ -261,7 +261,7 @@ function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.class
 function picOf(u){return allUsers[u]?.pic?'<img src="'+allUsers[u].pic+'" loading="lazy">':(u?u[0].toUpperCase():'M')}
 function nameOf(u){return allUsers[u]?.name||u}
 function seenStatus(){try{return JSON.parse(localStorage.getItem('mc_seen_status')||'{}')}catch(e){return{}}}
-function statusArr(u){return Object.values(allStatus[u]||{}).filter(s=>Date.now()-s.time<24*3600*1000).sort((a,b)=>a.time-b.time)}
+function statusArr(u){if(u!==me&&!myFriends[u])return[];return Object.values(allStatus[u]||{}).filter(s=>Date.now()-s.time<24*3600*1000&&!(s.hideFrom&&s.hideFrom.includes(me))).sort((a,b)=>a.time-b.time)}
 function hasStatus(u){return statusArr(u).length>0}
 function latestStatus(u){let a=statusArr(u);return a.length?a[a.length-1].time:0}
 function statusRing(u,size){let unseen=latestStatus(u)>(seenStatus()[u]||0);return `<div class="ring ${unseen?'':'grey'}" style="width:${size}px;height:${size}px" onclick="event.stopPropagation();openStatus('${u}',0)"><div class="av" style="width:${size-10}px;height:${size-10}px">${picOf(u)}</div></div>`}
@@ -279,7 +279,16 @@ let html=`<div class="statusItem"><div class="ring ${hasStatus(me)?'':'grey'}" o
 Object.keys(allStatus).filter(u=>u!==me&&hasStatus(u)).sort((a,b)=>((latestStatus(b)>(seen[b]||0))-(latestStatus(a)>(seen[a]||0)))||latestStatus(b)-latestStatus(a)).forEach(u=>{let unseen=latestStatus(u)>(seen[u]||0);
 html+=`<div class="statusItem" onclick="openStatus('${u}',0)"><div class="ring ${unseen?'':'grey'}"><div class="av">${picOf(u)}</div></div><small>${nameOf(u)}</small></div>`});
 el.innerHTML=html}
-function openNewStatus(){$('newStatusModal').classList.remove('hidden');let colors=['#000000','#2563eb','#dc2626','#16a34a','#7c3aed'];$('colorRow').innerHTML=colors.map(c=>`<div class="colorDot ${c===selColor?'sel':''}" style="background:${c}" onclick="selColor='${c}';document.querySelectorAll('.colorDot').forEach(d=>d.classList.remove('sel'));this.classList.add('sel')"></div>`).join('')}
+function openNewStatus(){$('newStatusModal').classList.remove('hidden');$('statusAudience').value='friends';$('hideList').style.display='none';
+let friends=Object.keys(myFriends);
+$('hideList').innerHTML=friends.length?friends.map(u=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);font-size:15px;color:var(--text)"><input type="checkbox" class="hideCheck" value="${u}" style="width:20px;height:20px;margin:0"> Hide from ${nameOf(u)} <span style="color:var(--muted);font-size:13px">@${u}</span></label>`).join(''):'<p style="color:var(--muted);padding:10px">No friends yet</p>';
+let colors=['#000000','#2563eb','#dc2626','#16a34a','#7c3aed'];$('colorRow').innerHTML=colors.map(c=>`<div class="colorDot ${c===selColor?'sel':''}" style="background:${c}" onclick="selColor='${c}';document.querySelectorAll('.colorDot').forEach(d=>d.classList.remove('sel'));this.classList.add('sel')"></div>`).join('')}
+function postStatus(){let t=$('statusText').value.trim();if(!t){$('statusText').classList.add('err');return}
+let hideFrom=$('statusAudience').value==='hide'?[...document.querySelectorAll('.hideCheck:checked')].map(x=>x.value):[];
+let s={text:t,font:$('statusFont').value,color:selColor,time:Date.now(),hideFrom:hideFrom};
+if(!allStatus[me])allStatus[me]={};allStatus[me]['tmp'+s.time]=s;cacheAll();renderStatusRow();
+if(db)db.ref('status/'+me).push(s);
+$('statusText').value='';closeNewStatus();showToast(hideFrom.length?'Status posted, hidden from '+hideFrom.length+' friend(s)':'Status posted to all friends');openStatus(me,statusArr(me).length-1)}
 function closeNewStatus(){$('newStatusModal').classList.add('hidden')}
 function postStatus(){let t=$('statusText').value.trim();if(!t){$('statusText').classList.add('err');return}
 let s={text:t,font:$('statusFont').value,color:selColor,time:Date.now()};
