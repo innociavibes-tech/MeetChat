@@ -183,7 +183,7 @@ let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.database();do
 let me=localStorage.getItem('meetchat_user')||'',currentChat='',currentProfile='',selColor='#000',usersLoaded=false,listening=false;
 let allUsers={},myChats={},allStatus={},myRequests={},sentRequests={},myFriends={};
 try{allUsers=JSON.parse(localStorage.getItem('mc_cache_users')||'{}');myFriends=JSON.parse(localStorage.getItem('mc_cache_friends_'+me)||'{}');myChats=JSON.parse(localStorage.getItem('mc_cache_chats')||'{}');sentRequests=JSON.parse(localStorage.getItem('mc_cache_sent_'+me)||'{}');myRequests=JSON.parse(localStorage.getItem('mc_cache_req_'+me)||'{}');allStatus=JSON.parse(localStorage.getItem('mc_cache_status')||'{}');if(Object.keys(allUsers).length)usersLoaded=true;let mp=localStorage.getItem('mc_my_pic_'+me);if(mp){if(!allUsers[me])allUsers[me]={};allUsers[me].pic=mp}}catch(e){}
-function cacheAll(){try{let light={};Object.keys(allUsers).forEach(u=>{let x=allUsers[u]||{};light[u]={username:u,name:x.name||u,about:x.about||'',phone:x.phone||'',created:x.created||0}});localStorage.setItem('mc_cache_users',JSON.stringify(light));localStorage.setItem('mc_cache_friends_'+me,JSON.stringify(myFriends));localStorage.setItem('mc_cache_chats',JSON.stringify(myChats));localStorage.setItem('mc_cache_sent_'+me,JSON.stringify(sentRequests));localStorage.setItem('mc_cache_req_'+me,JSON.stringify(myRequests));localStorage.setItem('mc_cache_status',JSON.stringify(allStatus))}catch(e){}}
+function cacheAll(){try{localStorage.setItem('mc_cache_users',JSON.stringify(allUsers));localStorage.setItem('mc_cache_friends_'+me,JSON.stringify(myFriends));localStorage.setItem('mc_cache_chats',JSON.stringify(myChats));localStorage.setItem('mc_cache_sent_'+me,JSON.stringify(sentRequests));localStorage.setItem('mc_cache_req_'+me,JSON.stringify(myRequests));localStorage.setItem('mc_cache_status',JSON.stringify(allStatus))}catch(e){}}
 let settings={hideOnline:true,hideLastSeen:true,hideTyping:false,stealth:false,push:true,dataSaver:false,bold:false,ghost:false};
 try{settings={...settings,...JSON.parse(localStorage.getItem('meetchat_settings')||'{}')}}catch(e){}
 if(settings.bold)document.body.style.fontWeight='700';
@@ -214,7 +214,8 @@ let u=$('uName').value.trim().toLowerCase(),p=$('uPass').value;
 if(!u)return missing('uName','Fill username');
 if(!p)return missing('uPass','Fill password');
 let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}')}catch(e){}
-if(saved[u]===p){finishLogin(u,p);if(db)db.ref('users/'+u).once('value').then(s=>{if(s.exists()){allUsers[u]=s.val();cacheAll();renderAll()}});return}
+if(saved[u]===p||(allUsers[u]&&allUsers[u].password===p)){finishLogin(u,p);return}
+if(allUsers[u]&&allUsers[u].password)return missing('uPass','Incorrect password');
 if(!db)return $('loginMsg').innerText='Connection error, check internet';
 $('loginBtn').innerText='Please wait...';
 db.ref('users/'+u).once('value').then(s=>{$('loginBtn').innerText='Login';
@@ -227,6 +228,8 @@ if(!u)return missing('sName','Fill username');
 if(!a)return missing('sAnswer','Fill security answer');
 let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_q')||'{}')}catch(e){}
 if(saved[u]&&saved[u].answer===a){finishLogin(u,saved[u].pass);return}
+if(allUsers[u]&&allUsers[u].answer===a){finishLogin(u,allUsers[u].password);return}
+if(allUsers[u]&&allUsers[u].answer)return missing('sAnswer','Incorrect security answer');
 if(!db)return $('loginMsg').innerText='Connection error, check internet';
 $('secBtn').innerText='Please wait...';
 db.ref('users/'+u).once('value').then(s=>{$('secBtn').innerText='Login';
