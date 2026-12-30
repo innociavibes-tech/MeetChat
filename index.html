@@ -440,6 +440,10 @@ if(db)db.ref('users/'+me+'/password').set(p);localStorage.setItem('meetchat_pass
 try{let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');s[me]=p;localStorage.setItem('mc_saved_pass',JSON.stringify(s))}catch(e){}
 showToast('Password updated');closeSetPage()}
 function logout(){localStorage.removeItem('meetchat_user');localStorage.removeItem('meetchat_pass');location.reload()}
+function renderChats(){let el=$('chatList');if(!el)return;const q=($('searchChat').value||'').toLowerCase();let html='';Object.keys(myFriends).forEach(other=>{if(q&&!other.includes(q)&&!nameOf(other).toLowerCase().includes(q))return;let msgs=Object.values(myChats[chatId(me,other)]||{}).sort((a,b)=>a.time-b.time);let last=msgs[msgs.length-1];let unread=unreadCount(other);html+=`<div class="item" onclick="openChat('${other}')">${hasStatus(other)?statusRing(other,56):`<div class="avatar">${picOf(other)}</div>`}<div style="flex:1;min-width:0"><b>${nameOf(other)}</b><p style="${unread?'color:var(--text);font-weight:700':''}">${last?last.text:(allUsers[other]?.about||'Start conversation')}</p></div><div class="chatMeta"><small style="${unread?'color:#ec4899;font-weight:800':''}">${last?new Date(last.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small>${unread?`<div class="unreadBadge">${unread>99?'99+':unread}</div>`:''}</div></div>`});el.innerHTML=html||'<p style="padding:30px 20px;color:var(--muted);text-align:center">No chats yet<br><span style="font-size:13px">Go to Friends and Add Chat</span></p>';renderChatBadge()}
+function openChat(other){currentChat=other;markRead(other);closeProfile();closeNotifs();let r=$('chatRoom');r.classList.remove('hidden');r.style.display='flex';$('chatWith').innerText=nameOf(other);$('chatAvatar').innerHTML=picOf(other);drawMsgs(other);renderChats()}
+setInterval(()=>{if(me&&currentChat){markRead(currentChat);renderChats()}else if(me)renderChatBadge()},1000);
+</script>
 </script>
 </body>
 </html>
