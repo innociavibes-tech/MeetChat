@@ -257,6 +257,10 @@ db.ref('friends/'+me).on('value',s=>{myFriends=s.val()||{};cacheAll();renderAll(
 function renderAll(){renderChats();renderFriends();renderStatusRow();updateProfile();renderBell()}
 function updateProfile(){let u=allUsers[me];if(!u)return;$('topUser').innerText='@'+me;$('setName').innerText=u.name||me;$('setAbout').innerText=u.about||'Hey there! I am using MeetChat';$('setPhone').innerText=u.phone||'';$('setAvatar').innerHTML=picOf(me)}
 function chatId(a,b){return[a,b].sort().join('_')}
+  function lastReadMap(){try{return JSON.parse(localStorage.getItem('mc_last_read_'+me)||'{}')}catch(e){return{}}}
+function markRead(other){let m=lastReadMap();m[chatId(me,other)]=Date.now();localStorage.setItem('mc_last_read_'+me,JSON.stringify(m));renderChatBadge()}
+function unreadCount(other){let seen=lastReadMap()[chatId(me,other)]||0;return Object.values(myChats[chatId(me,other)]||{}).filter(m=>m.from===other&&m.time>seen).length}
+function renderChatBadge(){let total=Object.keys(myFriends).reduce((n,u)=>n+unreadCount(u),0);let b=$('chatBadge');if(!b)return;b.innerText=total>99?'99+':total;b.style.display=total?'flex':'none'}
 function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');['chats','friends','settings'].forEach(n=>$(n+'View').classList.toggle('hidden',n!==name));if(name==='friends')renderFriends();if(name==='chats'){renderStatusRow();renderChats()}}
 function picOf(u){return allUsers[u]?.pic?'<img src="'+allUsers[u].pic+'" loading="lazy">':(u?u[0].toUpperCase():'M')}
 function nameOf(u){return allUsers[u]?.name||u}
