@@ -497,4 +497,501 @@ function viewProfile(u){
   ${u!==me?`<button class="sheetBtn" onclick="closeSheet();openChat('${u}')">Message</button>
   <button class="sheetBtn red" onclick="closeSheet();toggleBlock('${u}')">${blocked[u]?'Unblock':'Block'}</button>`:''}`);
     }
-  
+  function renderFriends(){
+  let q=($('friendSearch')?.value||'').trim().toLowerCase();
+  let reqs=Object.keys(myRequests);
+  $('requestList').innerHTML=reqs.length?'<b style="display:block;padding:16px 16px 4px">Friend Requests</b>'+reqs.map(u=>`
+    <div class="item"><div class="avatar">${picOf(u)}</div>
+    <div class="grow"><b>${esc(nameOf(u))}</b><p>@${u}</p></div>
+    <button class="addBtn" onclick="acceptReq('${u}')">Accept</button>
+    <button class="addBtn req" onclick="declineReq('${u}')">Decline</button></div>`).join(''):'';
+  let users=Object.keys(allUsers).filter(u=>u!==me&&!blocked[u]);
+  if(q)users=users.filter(u=>u.includes(q)||nameOf(u).toLowerCase().includes(q)||(allUsers[u].phone||'').includes(q));
+  else users=users.filter(u=>myFriends[u]);
+  users.sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+  $('friendList').innerHTML=(q?'<b style="display:block;padding:16px 16px 4px">Search Results</b>':'<b style="display:block;padding:16px 16px 4px">My Friends</b>')+
+  (users.length?users.map(u=>{
+    let btn='';
+    if(myFriends[u])btn=`<button class="addBtn" onclick="openChat('${u}')">Chat</button>`;
+    else if(sentRequests[u])btn=`<button class="addBtn req" onclick="cancelReq('${u}')">Requested</button>`;
+    else if(myRequests[u])btn=`<button class="addBtn" onclick="acceptReq('${u}')">Accept</button>`;
+    else btn=`<button class="addBtn" onclick="sendReq('${u}')">Add</button>`;
+    return `<div class="item"><div class="avatar" onclick="viewProfile('${u}')">${picOf(u)}</div>
+    <div class="grow" onclick="viewProfile('${u}')"><b>${esc(nameOf(u))}</b><p>@${u} - ${esc(allUsers[u].about||'')}</p></div>${btn}</div>`;
+  }).join(''):`<p style="text-align:center;color:var(--muted);padding:28px 20px">${q?'No user found. Check username or phone number.':'No friends yet. Search username or phone number above.'}</p>`);
+}
+function sendReq(u){if(db){db.ref('requests/'+u+'/'+me).set({from:me,time:Date.now()});db.ref('sent/'+me+'/'+u).set({to:u,time:Date.now()});showToast('Request sent to '+nameOf(u))}}
+function cancelReq(u){if(db){db.ref('requests/'+u+'/'+me).remove();db.ref('sent/'+me+'/'+u).remove()}}
+function declineReq(u){if(db){db.ref('requests/'+me+'/'+u).remove();db.ref('sent/'+u+'/'+me).remove()}}
+function acceptReq(u){
+  if(!db)return;
+  db.ref('friends/'+me+'/'+u).set(true);db.ref('friends/'+u+'/'+me).set(true);
+  declineReq(u);showToast(nameOf(u)+' is now your friend');
+}
+
+/* STATUS: friends only, hide from some friends */
+function myStatusList(){return Object.keys(allStatus[me]||{}).map(id=>({id,...allStatus[me][id]})).sort((a,b)=>a.time-b.time)}
+function statusOf(u){
+  return Object.keys(allStatus[u]||{}).map(id=>({id,...allStatus[u][id]}))
+  .filter(s=>Date.now()-s.time<86400000&&!(s.hiddenFrom&&s.hiddenFrom[me]))
+  .sort((a,b)=>a.time-b.time);
+}
+function seenStatus(u,id){return !!localStorage.getItem('mc_seen_status_'+me+'_'+u+'_'+id)}
+function renderStatus(){
+  let friends=Object.keys(myFriends).filter(u=>!blocked[u]&&statusOf(u).length);
+  friends.sort((a,b)=>{
+    let ua=statusOf(a).some(s=>!seenStatus(a,s.id))?1:0,ub=statusOf(b).some(s=>!seenStatus(b,s.id))?1:0;
+    if(ua!==ub)return ub-ua;
+    return statusOf(b).slice(-1)[0].time-statusOf(a).slice(-1)[0].time;
+  });
+  let mine=myStatusList().filter(s=>Date.now()-s.time<86400000);
+  $('statusRow').innerHTML=`
+    <div class="statusItem" onclick="${mine.length?`viewStatus('${me}')`:'postStatusSheet()'}">
+      <div class="statusRing ${mine.length?'':'seen'}"><div class="avatar">${picOf(me)}</div><span class="plusBadge" onclick="event.stopPropagation();postStatusSheet()">+</span></div>
+      <small>My Status</small></div>`+
+    friends.map(u=>{let allSeen=statusOf(u).every(s=>seenStatus(u,s.id));
+      return `<div class="statusItem" onclick="viewStatus('${u}')">
+      <div class="statusRing ${allSeen?'seen':''}"><div class="avatar">${picOf(u)}</div></div>
+      <small>${esc(nameOf(u))}</small></div>`}).join('');
+  $('statusList').innerHTML='<b style="display:block;padding:6px 16px">Recent updates</b>'+
+    (friends.length?friends.map(u=>{let s=statusOf(u).slice(-1)[0];
+      return `<div class="item" onclick="viewStatus('${u}')">
+      <div class="statusRing ${statusOf(u).every(x=>seenStatus(u,x.id))?'seen':''}" style="width:54px;height:54px"><div class="avatar">${picOf(u)}</div></div>
+      <div class="grow"><b>${esc(nameOf(u))}</b><p>${fmtTime(s.time)}</p></div></div>`}).join('')
+    :'<p style="text-align:center;color:var(--muted);padding:24px">No status from friends yet</p>');
+}
+let hideSel=[];
+function postStatusSheet(){
+  hideSel=[];
+  let friends=Object.keys(myFriends);
+  openSheet(`<h3>Post Status</h3><div style="padding:6px 14px">
+    <label>Status text</label>
+    <textarea id="statusText" rows="3" placeholder="Type your status"></textarea>
+    <b style="display:block;margin:4px 0 6px">Hide from</b>
+    <div style="max-height:180px;overflow-y:auto">${friends.length?friends.map(u=>`
+      <div class="item" style="padding:9px 4px" onclick="toggleHide('${u}',this)">
+      <div class="avatar" style="width:40px;height:40px;font-size:16px">${picOf(u)}</div>
+      <div class="grow"><b>${esc(nameOf(u))}</b></div><div class="check">✓</div></div>`).join('')
+      :'<p style="color:var(--muted);font-size:13px">No friends yet</p>'}</div>
+    <p id="statusMsg" style="color:#ef4444;font-size:13px;font-weight:600;margin:8px 0"></p>
+    <button class="btn" onclick="postStatus()">Post Status</button></div>`);
+  setTimeout(()=>$('statusText')?.focus(),150);
+}
+function toggleHide(u,el){
+  let i=hideSel.indexOf(u);i>-1?hideSel.splice(i,1):hideSel.push(u);
+  el.querySelector('.check').classList.toggle('on',hideSel.includes(u));
+}
+function postStatus(){
+  let t=$('statusText').value.trim();
+  if(!t)return bad('statusText','statusMsg','Type status first');
+  let hiddenFrom={};hideSel.forEach(u=>hiddenFrom[u]=true);
+  if(db)db.ref('status/'+me).push({text:t,time:Date.now(),hiddenFrom:hiddenFrom});
+  closeSheet();showToast('Status posted');
+}
+let svUser='',svList=[],svIndex=0,svTimer=null;
+function viewStatus(u){
+  svUser=u;svList=u===me?myStatusList().filter(s=>Date.now()-s.time<86400000):statusOf(u);svIndex=0;
+  if(!svList.length)return postStatusSheet();
+  let v=$('statusViewer');v.classList.remove('hidden');v.style.display='flex';showStatusItem();
+}
+function showStatusItem(){
+  clearTimeout(svTimer);
+  let s=svList[svIndex];if(!s)return closeStatus();
+  $('svAvatar').innerHTML=picOf(svUser);
+  $('svName').innerText=svUser===me?'My Status':nameOf(svUser);
+  $('svTime').innerText=fmtTime(s.time)+' - '+(svIndex+1)+'/'+svList.length;
+  $('statusBody').innerText=s.text;
+  let p=$('statusProg');p.style.transition='none';p.style.width='0';
+  requestAnimationFrame(()=>{p.style.transition='width 5s linear';p.style.width='100%'});
+  if(svUser!==me){
+    localStorage.setItem('mc_seen_status_'+me+'_'+svUser+'_'+s.id,'1');
+    if(db)db.ref('statusViews/'+svUser+'/'+s.id+'/'+me).set(Date.now());
+  }
+  updateEye();renderStatus();
+  svTimer=setTimeout(nextStatus,5000);
+}
+function updateEye(){
+  let e=$('svEye');if(!e)return;
+  if(svUser!==me||!svList[svIndex]){e.innerText='';return}
+  let viewers=(statusViews[svList[svIndex].id])||{};
+  e.innerHTML=`👁 ${Object.keys(viewers).length} views`;
+  e.onclick=()=>{
+    clearTimeout(svTimer);
+    let list=Object.keys(viewers).sort((a,b)=>viewers[b]-viewers[a]);
+    openSheet('<h3>Viewed by</h3>'+(list.length?list.map(u=>`
+      <div class="item"><div class="avatar">${picOf(u)}</div>
+      <div class="grow"><b>${esc(nameOf(u))}</b><p>${fmtTime(viewers[u])}</p></div></div>`).join('')
+      :'<p style="padding:14px;color:var(--muted)">No views yet</p>'));
+  };
+}
+function nextStatus(){svIndex++;svIndex>=svList.length?closeStatus():showStatusItem()}
+function closeStatus(){clearTimeout(svTimer);let v=$('statusViewer');v.classList.add('hidden');v.style.display='none';svUser='';renderStatus()}
+function openChat(u){
+  if(!u)return;currentChat=u;cancelReply();editId=null;onceMode=false;$('onceBtn').classList.remove('on');
+  $('msgInput').value='';autoGrow();
+  let v=$('chatView');v.classList.remove('hidden');v.style.display='flex';
+  updateChatHeader();updateDisappearBtn();renderMsgs();markSeen(u);
+  setTimeout(()=>{let m=$('msgs');m.scrollTop=m.scrollHeight},60);
+}
+function closeChat(){stopTyping();currentChat='';let v=$('chatView');v.classList.add('hidden');v.style.display='none';renderChats()}
+function updateChatHeader(){
+  if(!currentChat)return;
+  $('chatAvatar').innerHTML=picOf(currentChat); /* no online dot inside chat */
+  $('chatName').innerText=nameOf(currentChat);
+  let typing=typingMap[chatId(me,currentChat)]?.[currentChat];
+  let p=$('chatPresence');
+  if(typing){p.innerText='typing...';p.style.color='var(--green)';p.style.fontWeight='700'}
+  else{p.innerText=lastSeenText(currentChat);p.style.color=isOnline(currentChat)?'var(--green)':'var(--muted)';p.style.fontWeight=isOnline(currentChat)?'700':'400'}
+}
+function disappearSecs(u){return (window._disappear||{})[chatId(me,u)]||0}
+function updateDisappearBtn(){
+  let s=disappearSecs(currentChat),b=$('disappearBtn');
+  b.classList.toggle('on',!!s);b.innerText=s?'◷':'◷';b.title=s?'Disappearing messages on':'Disappearing messages off';
+}
+function openDisappear(){
+  let cur=disappearSecs(currentChat);
+  let opts=[[0,'Off'],[3600,'1 hour'],[86400,'24 hours'],[604800,'7 days'],[7776000,'90 days']];
+  openSheet('<h3>Disappearing messages</h3><p style="padding:0 14px 8px;color:var(--muted);font-size:13px">New messages in this chat will disappear after the time you choose. This applies to both of you.</p>'+
+  opts.map(o=>`<button class="sheetBtn" onclick="setDisappear(${o[0]})">${o[1]}${cur===o[0]?'<span style="color:var(--blue);font-weight:900">✓</span>':''}</button>`).join(''));
+}
+function setDisappear(secs){
+  closeSheet();if(!db||!currentChat)return;
+  let id=chatId(me,currentChat);
+  if(secs)db.ref('disappear/'+id).set(secs);else db.ref('disappear/'+id).remove();
+  if(!window._disappear)window._disappear={};
+  if(secs)window._disappear[id]=secs;else delete window._disappear[id];
+  updateDisappearBtn();
+  showToast(secs?'Disappearing messages on':'Disappearing messages off');
+}
+function cleanDisappearing(){
+  if(!db)return;let now=Date.now(),updates={};
+  Object.keys(myChats).forEach(id=>{
+    Object.keys(myChats[id]||{}).forEach(mid=>{
+      let m=myChats[id][mid];
+      if(m.expiresAt&&now>m.expiresAt)updates[id+'/'+mid]=null;
+    });
+  });
+  if(Object.keys(updates).length)db.ref('chats').update(updates);
+}
+setInterval(cleanDisappearing,30000);
+function markSeen(u){
+  if(!db||settings.stealth)return;let id=chatId(me,u),updates={};
+  msgsOf(u).forEach(m=>{if(m.from===u&&!m.seen)updates[id+'/'+m.id+'/seen']=true});
+  if(Object.keys(updates).length)db.ref('chats').update(updates);
+}
+function msgStatus(m){
+  if(m.from!==me||settings.stealth)return'';
+  if(m.seen)return' - <span class="seen">seen</span>';
+  if(isOnline(currentChat))return' - delivered';
+  return' - sent';
+}
+function renderMsgs(){
+  if(!currentChat)return;
+  let ms=msgsOf(currentChat).filter(m=>!m.deletedFor||!m.deletedFor[me]);
+  $('msgs').innerHTML=ms.length?ms.map(m=>{
+    let mine=m.from===me,body='';
+    if(m.unsent)body='<div class="txt" style="color:var(--muted);font-style:italic">Message unsent</div>';
+    else if(m.viewOnce){
+      let views=(m.views&&m.views[me])||0;
+      if(mine)body=`<div class="txt" style="color:var(--muted)">View once text</div><small style="color:var(--muted)">Viewed ${((m.views&&Object.values(m.views)[0])||0)}/2 times</small>`;
+      else if(views>=2)body='<div class="txt" style="color:var(--muted);font-style:italic">View once text expired</div>';
+      else body=`<div class="viewOnceBtn" onclick="openViewOnce('${m.id}')">View once text - tap to view (${2-views} left)</div>`;
+    }
+    else body=`<div class="txt">${esc(m.text)}</div>`;
+    let quote=m.replyTo&&!m.unsent?`<div class="quote"><b>${esc(m.replyTo.from===me?'You':nameOf(m.replyTo.from))}</b>${esc(m.replyTo.viewOnce?'View once text':m.replyTo.text)}</div>`:'';
+    let react=m.reaction&&!m.unsent?`<span class="reaction">${m.reaction}</span>`:'';
+    return `<div class="msgRow ${mine?'me':''}"><div class="bubble" style="${react?'margin-bottom:12px':''}"
+      oncontextmenu="event.preventDefault();msgSheet('${m.id}')"
+      ontouchstart="pressStart(event,()=>msgSheet('${m.id}'))" ontouchend="pressEnd()" ontouchmove="pressEnd()">
+      ${quote}${body}<div class="meta">${fmtTime(m.time)}${m.edited&&!m.unsent?' - edited':''}${m.expiresAt&&!m.unsent?' - disappearing':''}${msgStatus(m)}</div>${react}</div></div>`;
+  }).join(''):'<p style="text-align:center;color:var(--muted);padding:30px">No messages yet. Say hello.</p>';
+  let box=$('msgs');box.scrollTop=box.scrollHeight;
+}
+function openViewOnce(id){
+  let m=msgsOf(currentChat).find(x=>x.id===id);if(!m)return;
+  let views=(m.views&&m.views[me])||0;
+  if(views>=2)return showToast('This text has expired');
+  if(db)db.ref('chats/'+chatId(me,currentChat)+'/'+id+'/views/'+me).set(views+1);
+  openSheet(`<h3>View once text</h3><div style="padding:8px 14px 14px">
+    <p style="font-size:17px;line-height:1.5;word-break:break-word">${esc(m.text)}</p>
+    <p style="color:var(--muted);font-size:13px;margin:14px 0">${views+1>=2?'This was your last view. It is now gone.':'You have '+(1-views)+' view left after this.'}</p>
+    <button class="btn" onclick="closeSheet()">Close</button></div>`);
+}
+function toggleOnce(){
+  onceMode=!onceMode;$('onceBtn').classList.toggle('on',onceMode);
+  showToast(onceMode?'View once on: receiver can view 2 times':'View once off');
+  $('msgInput').focus();
+}
+function autoGrow(){let i=$('msgInput');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,110)+'px'}
+let typingTimer=null;
+$('msgInput').addEventListener('input',()=>{
+  autoGrow();fitKeyboard();
+  if(!db||!currentChat||settings.hideTyping||settings.ghost)return;
+  db.ref('typing/'+chatId(me,currentChat)+'/'+me).set(true);
+  clearTimeout(typingTimer);typingTimer=setTimeout(stopTyping,1800);
+});
+$('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
+function stopTyping(){clearTimeout(typingTimer);if(db&&me&&currentChat)db.ref('typing/'+chatId(me,currentChat)+'/'+me).remove()}
+function sendMsg(){
+  let text=$('msgInput').value.trim();if(!text||!currentChat)return;
+  if(blocked[currentChat])return showToast('You blocked '+nameOf(currentChat)+'. Unblock first.');
+  let id=chatId(me,currentChat);
+  if(editId){
+    if(db)db.ref('chats/'+id+'/'+editId).update({text:text,edited:true});
+    editId=null;$('msgInput').value='';autoGrow();return;
+  }
+  let secs=disappearSecs(currentChat);
+  let m={from:me,text:text,time:Date.now(),seen:false};
+  if(replyTo)m.replyTo=replyTo;
+  if(onceMode)m.viewOnce=true;
+  if(secs)m.expiresAt=Date.now()+secs*1000;
+  if(db)db.ref('chats/'+id).push(m);
+  $('msgInput').value='';autoGrow();cancelReply();
+  onceMode=false;$('onceBtn').classList.remove('on');
+  stopTyping();$('msgInput').focus();
+  setTimeout(()=>{let b=$('msgs');b.scrollTop=b.scrollHeight},80);
+}
+function cancelReply(){replyTo=null;$('replyBar').style.display='none'}
+function startReply(m){
+  replyTo={from:m.from,text:m.viewOnce?'View once text':(m.text||''),viewOnce:!!m.viewOnce};
+  $('replyQuote').innerHTML=`<b>${esc(m.from===me?'You':nameOf(m.from))}</b>${esc(replyTo.text)}`;
+  $('replyBar').style.display='flex';closeSheet();$('msgInput').focus();
+}
+function openChatMenu(){
+  let u=currentChat,m=chatMeta[u]||{};
+  openSheet(`<h3>${esc(nameOf(u))}</h3>
+  <button class="sheetBtn" onclick="closeSheet();viewProfile('${u}')">View profile</button>
+  <button class="sheetBtn" onclick="closeSheet();openDisappear()">Disappearing messages</button>
+  <button class="sheetBtn" onclick="metaToggle('${u}','muted')">${m.muted?'Unmute':'Mute'}</button>
+  <button class="sheetBtn" onclick="clearChat('${u}')">Clear chat</button>
+  <button class="sheetBtn red" onclick="closeSheet();toggleBlock('${u}')">${blocked[u]?'Unblock':'Block'}</button>`);
+  }
+  function msgSheet(id){
+  let m=msgsOf(currentChat).find(x=>x.id===id);if(!m||m.unsent)return;
+  let mine=m.from===me;
+  openSheet(`
+  <div class="reactRow">${['❤️','😂','😮','😢','👍','🙏'].map(r=>`<button onclick="reactMsg('${id}','${r}')">${r}</button>`).join('')}</div>
+  <button class="sheetBtn" onclick="startReplyById('${id}')">Reply</button>
+  ${!m.viewOnce?`<button class="sheetBtn" onclick="copyMsg('${id}')">Copy</button>`:''}
+  ${mine&&!m.viewOnce?`<button class="sheetBtn" onclick="editMsg('${id}')">Edit</button>`:''}
+  <button class="sheetBtn" onclick="deleteForMe('${id}')">Delete for me</button>
+  ${mine?`<button class="sheetBtn red" onclick="unsendMsg('${id}')">Unsend</button>`:''}`);
+}
+function startReplyById(id){let m=msgsOf(currentChat).find(x=>x.id===id);if(m)startReply(m)}
+function reactMsg(id,r){
+  closeSheet();if(!db)return;
+  let m=msgsOf(currentChat).find(x=>x.id===id);
+  db.ref('chats/'+chatId(me,currentChat)+'/'+id+'/reaction').set(m&&m.reaction===r?null:r);
+}
+function copyMsg(id){
+  let m=msgsOf(currentChat).find(x=>x.id===id);closeSheet();
+  if(m&&navigator.clipboard)navigator.clipboard.writeText(m.text||'');
+  showToast('Copied');
+}
+function editMsg(id){
+  let m=msgsOf(currentChat).find(x=>x.id===id);closeSheet();if(!m)return;
+  editId=id;$('msgInput').value=m.text||'';autoGrow();$('msgInput').focus();
+  showToast('Edit message, then tap send');
+}
+function deleteForMe(id){
+  closeSheet();if(db)db.ref('chats/'+chatId(me,currentChat)+'/'+id+'/deletedFor/'+me).set(true);
+}
+function unsendMsg(id){
+  closeSheet();if(!db)return;
+  /* text is removed from Firebase completely, nobody can see it again */
+  db.ref('chats/'+chatId(me,currentChat)+'/'+id).update({
+    text:null,unsent:true,viewOnce:null,views:null,reaction:null,replyTo:null,edited:null
+  });
+  showToast('Message unsent');
+}
+
+/* MENU */
+function openMenu(){renderMenu();let m=$('menuView');m.classList.remove('hidden');m.style.display='flex'}
+function closeMenu(){let m=$('menuView');m.classList.add('hidden');m.style.display='none'}
+function renderMenu(){
+  let html=`<div class="setRow" onclick="openMenuPage('group')"><div class="icon">C</div><div><b>Create Group Chat</b><p>up to 80000 users</p></div><span class="arrow">›</span></div>
+  <div class="setRow" onclick="openMenuPage('switch')"><div class="icon">S</div><div><b>Switch Account</b><p>2 accounts on same phone</p></div><span class="arrow">›</span></div>
+  <div class="setRow" onclick="openMenuPage('events')"><div class="icon">E</div><div><b>Events</b></div><span class="arrow">›</span></div>`;
+  [['Data Saver','dataSaver'],['Accessibility - Bold Letters','bold']].forEach(t=>{
+    html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`;
+  });
+  html+=`<div class="setRow" onclick="openMenuPage('ghost')"><div class="icon">G</div><div><b>Ghost Mode</b><p>Hide all activity</p></div><div class="toggle ${settings.ghost?'on':''}" onclick="event.stopPropagation();toggleSetting('ghost',this)"></div><span class="arrow">›</span></div>`;
+  $('menuList').innerHTML=html;
+}
+let selMembers=[];
+function closeMenuPage(){let p=$('menuPage');p.classList.add('hidden');p.style.display='none';renderMenu()}
+function openMenuPage(page){
+  let title='',html='';selMembers=[];
+  if(page=='group'){title='Create Group Chat';let users=Object.keys(myFriends);
+    html=`<div style="text-align:center;padding:10px"><div class="profilePic">G</div></div>
+    <div class="card" style="margin:10px 0"><label>Group Name</label><input id="grpName" placeholder="Enter group name">
+    <label>Group Description</label><input id="grpDesc" placeholder="What is this group about?"></div>
+    <b style="display:block;margin:16px 4px 8px">Add Members <span id="grpCount" style="color:var(--muted)">0 selected</span></b>
+    <div class="card" style="margin:0;padding:0;overflow:hidden">${users.length?users.map(u=>`
+      <div class="item" onclick="toggleMember('${u}',this)"><div class="avatar">${picOf(u)}</div>
+      <div class="grow"><b>${esc(nameOf(u))}</b><p>@${u}</p></div><div class="check">✓</div></div>`).join('')
+      :'<p style="padding:20px;color:var(--muted);text-align:center">No friends yet. Add friends first</p>'}</div>
+    <p id="grpMsg" style="color:#ef4444;font-size:13px;margin:10px 4px"></p>
+    <button class="btn" onclick="createGroup()">Create Group</button>`}
+  if(page=='switch'){title='Switch Account';let accs=[];
+    try{accs=JSON.parse(localStorage.getItem('mc_accounts')||'[]')}catch(e){}
+    if(!accs.includes(me))accs.unshift(me);
+    html=`<div class="card" style="margin:0;padding:0;overflow:hidden">${accs.map(a=>`
+      <div class="item" onclick="switchTo('${a}')"><div class="avatar">${picOf(a)}</div>
+      <div class="grow"><b>${esc(nameOf(a))}</b><p>@${a}${a===me?' - Current account':''}</p></div>
+      ${a===me?'<div class="check on">✓</div>':''}</div>`).join('')}</div>
+    <div class="card" style="margin:16px 0"><label>Login Another Account - Username</label><input id="swName" placeholder="Enter username">
+    <label>Password</label><input id="swPass" type="password" placeholder="Enter password">
+    <p id="swMsg" style="color:#ef4444;font-size:13px;font-weight:600"></p>
+    <button class="btn" onclick="addAccount()">Login and Switch</button></div>`}
+  if(page=='events'){title='Events';let evs=[];
+    try{evs=JSON.parse(localStorage.getItem('mc_events')||'[]')}catch(e){}
+    html=`<div class="card" style="margin:0 0 16px"><label>Event Name</label><input id="evName" placeholder="Enter event name">
+    <label>Date</label><input id="evDate" type="date"><label>Description</label><textarea id="evDesc" rows="3"></textarea>
+    <p id="evMsg" style="color:#ef4444;font-size:13px"></p><button class="btn" onclick="createEvent()">Create Event</button></div>
+    ${evs.length?evs.map((e,i)=>`<div class="card" style="margin:0 0 10px"><b>${esc(e.name)}</b>
+      <p style="color:var(--muted);font-size:13px">${e.date||''}</p><p>${esc(e.desc||'')}</p>
+      <button class="btn btn2" style="margin-top:12px" onclick="deleteEvent(${i})">Delete Event</button></div>`).join('')
+      :'<div class="card" style="margin:0;text-align:center;color:var(--muted)">No events yet</div>'}`}
+  if(page=='ghost'){title='Ghost Mode';
+    html=`<div class="card" style="margin:0;padding:0;overflow:hidden">${[['Ghost Mode','Hide all activity','ghost'],['Hide Online','Nobody sees you online','hideOnline'],['Hide Last Seen','Nobody sees last seen','hideLastSeen'],['Hide Typing','Nobody sees typing...','hideTyping']].map(r=>`
+      <div class="setRow"><div class="icon">G</div><div><b>${r[0]}</b><p>${r[1]}</p></div>
+      <div class="toggle ${settings[r[2]]?'on':''}" onclick="toggleSetting('${r[2]}',this)"></div></div>`).join('')}</div>`}
+  $('menuPageTitle').innerText=title;$('menuPageBody').innerHTML=html;
+  let p=$('menuPage');p.classList.remove('hidden');p.style.display='flex';
+}
+function toggleMember(u,el){let i=selMembers.indexOf(u);i>-1?selMembers.splice(i,1):selMembers.push(u);el.querySelector('.check').classList.toggle('on',selMembers.includes(u));$('grpCount').innerText=selMembers.length+' selected'}
+function createGroup(){
+  let n=$('grpName').value.trim();
+  if(!n)return bad('grpName','grpMsg','Fill group name');
+  if(!selMembers.length)return $('grpMsg').innerText='Select at least 1 member';
+  if(db)db.ref('groups').push({name:n,desc:$('grpDesc').value,members:[me,...selMembers],admin:me,created:Date.now()});
+  showToast('Group '+n+' created');closeMenuPage();closeMenu();
+}
+function switchTo(a){if(a!==me){setPresence(false);localStorage.setItem('meetchat_user',a);location.reload()}}
+function addAccount(){
+  let u=$('swName').value.trim().toLowerCase(),p=$('swPass').value;
+  if(!u)return bad('swName','swMsg','Fill username');
+  if(!p)return bad('swPass','swMsg','Fill password');
+  let saved={};try{saved=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}')}catch(e){}
+  if(saved[u]===p){saveLogin(u,p);location.reload();return}
+  if(!db)return $('swMsg').innerText='Connection error';
+  db.ref('users/'+u).once('value').then(s=>{
+    if(!s.exists())return bad('swName','swMsg','Username not found, create account first');
+    if(s.val().password!==p)return bad('swPass','swMsg','Incorrect password');
+    saveLogin(u,p,s.val().answer);location.reload();
+  });
+}
+function createEvent(){
+  let n=$('evName').value.trim();if(!n)return bad('evName','evMsg','Fill event name');
+  let evs=[];try{evs=JSON.parse(localStorage.getItem('mc_events')||'[]')}catch(e){}
+  let e={name:n,date:$('evDate').value,desc:$('evDesc').value,by:me,time:Date.now()};
+  evs.unshift(e);localStorage.setItem('mc_events',JSON.stringify(evs));
+  if(db)db.ref('events').push(e);openMenuPage('events');
+}
+function deleteEvent(i){let evs=JSON.parse(localStorage.getItem('mc_events')||'[]');evs.splice(i,1);localStorage.setItem('mc_events',JSON.stringify(evs));openMenuPage('events')}
+function toggleSetting(k,el){
+  settings[k]=!settings[k];if(el)el.classList.toggle('on',settings[k]);
+  if(k==='ghost'){settings.hideOnline=settings.hideLastSeen=settings.hideTyping=settings.ghost}
+  saveSettings();setPresence(true);renderSettings();renderMenu();
+  if($('menuPage').style.display==='flex')openMenuPage('ghost');
+    }
+  function renderSettings(){
+  let html='';
+  [['edit','E','Edit Profile','Name, username, picture, about'],['privacy','P','Privacy','Who can see me, block list'],['security','S','Security','Password, login security'],['number','C','Change Number','Change phone number'],['tone','N','Notification Tones','Choose tone']].forEach(r=>
+    html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);
+  [['Hide Online','hideOnline'],['Hide Last Seen','hideLastSeen'],['Hide Typing Indicator','hideTyping'],['Stealth Mode, Hide Message Status','stealth'],['Push Notifications','push']].forEach(t=>
+    html+=`<div class="setRow"><div class="icon">${t[0][0]}</div><div><b>${t[0]}</b></div><div class="toggle ${settings[t[1]]?'on':''}" onclick="toggleSetting('${t[1]}',this)"></div></div>`);
+  [['wall','C','Chat Wallpapers','Choose chat background'],['lang','L','Languages','Choose app language'],['info','A','App Info','Version, about app'],['contact','C','Contact Us','Contact support'],['share','S','Share App','Share MeetChat link'],['badge','G','Get Badge - $3','Buy verified badge'],['report','R','Report to Admin','Report problem / user']].forEach(r=>
+    html+=`<div class="setRow" onclick="openSetPage('${r[0]}')"><div class="icon">${r[1]}</div><div><b>${r[2]}</b><p>${r[3]}</p></div><span class="arrow">›</span></div>`);
+  html+=`<div class="setRow red" onclick="logout()"><div class="icon">L</div><div><b>Log Out</b></div></div>`;
+  $('settingsList').innerHTML=html;
+}
+function closeSetPage(){let p=$('setPage');p.classList.add('hidden');p.style.display='none'}
+function changePic(){$('picInput').click()}
+$('picInput').addEventListener('change',e=>{
+  let f=e.target.files[0];if(!f)return;
+  let img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{
+    let c=document.createElement('canvas'),s=Math.min(img.width,img.height);
+    c.width=c.height=256;c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);
+    let data=c.toDataURL('image/jpeg',.75);
+    localStorage.setItem('mc_my_pic_'+me,data);
+    if(allUsers[me])allUsers[me].pic=data;
+    if(db)db.ref('users/'+me+'/pic').set(data);
+    cacheAll();updateProfile();renderAll();
+    let ep=$('epPic');if(ep)ep.innerHTML=`<img src="${data}">`;
+    showToast('Profile picture updated');
+  };
+  img.src=url;
+});
+function openSetPage(page){
+  if(page=='share'){
+    if(navigator.share)navigator.share({title:'MeetChat',text:'Join me on MeetChat',url:location.href});
+    else{navigator.clipboard.writeText(location.href);showToast('Share link copied')}
+    return;
+  }
+  let u=allUsers[me]||{},title='',html='',sp=splitPhone(u.phone);
+  if(page=='edit'){title='Edit Profile';
+    html=`<div style="text-align:center"><div class="profilePic" id="epPic" onclick="changePic()">${picOf(me)}</div>
+    <p style="color:#2563eb;margin:12px;cursor:pointer;font-weight:600" onclick="changePic()">Change profile picture</p></div>
+    <div class="card" style="margin:0"><label>Name</label><input id="epName" value="${esc(u.name||me)}" placeholder="Enter your name">
+    <label>Username</label><input id="epUser" value="${me}" placeholder="Enter username">
+    <label>About / Bio</label><input id="epAbout" value="${esc(u.about||'')}" placeholder="Hey there! I am using MeetChat">
+    <label>Phone Number</label><div class="phoneRow"><select id="epCode">${codes(sp[0])}</select>
+    <input id="epPhone" type="tel" inputmode="numeric" maxlength="9" value="${sp[1]}" placeholder="9 numbers" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)"></div>
+    <p id="epMsg" style="color:#ef4444;font-size:13px;font-weight:600;margin-bottom:10px"></p>
+    <button class="btn" onclick="saveProfile()">Save</button></div>`}
+  if(page=='privacy'){title='Privacy';let bl=Object.keys(blocked);
+    html=`<div class="card" style="margin:0 0 12px"><label>Status</label>
+    <p style="color:var(--muted);font-size:14px;margin:8px 0">Only your friends can see your status. When posting, you can hide it from some friends.</p></div>
+    <div class="card" style="margin:0;padding:0;overflow:hidden"><b style="display:block;padding:16px 16px 6px">Block list</b>
+    ${bl.length?bl.map(b=>`<div class="item"><div class="avatar">${picOf(b)}</div>
+      <div class="grow"><b>${esc(nameOf(b))}</b><p>@${b}</p></div>
+      <button class="addBtn req" onclick="toggleBlock('${b}');setTimeout(()=>openSetPage('privacy'),400)">Unblock</button></div>`).join('')
+      :'<p style="color:var(--muted);padding:6px 16px 16px">No blocked users</p>'}</div>`}
+  if(page=='security'){title='Security';
+    html=`<div class="card" style="margin:0"><label>New Password</label><input id="secPass" type="password" placeholder="Enter new password">
+    <p id="secMsg" style="color:#ef4444;font-size:13px;font-weight:600;margin-bottom:10px"></p>
+    <button class="btn" onclick="savePassword()">Update Password</button></div>`}
+  if(page=='number'){title='Change Number';
+    html=`<div class="card" style="margin:0"><label>New Phone Number</label>
+    <div class="phoneRow"><select id="newCode">${codes(sp[0])}</select>
+    <input id="newNum" type="tel" inputmode="numeric" maxlength="9" value="${sp[1]}" placeholder="9 numbers" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)"></div>
+    <p id="numMsg" style="color:#ef4444;font-size:13px;font-weight:600;margin-bottom:10px"></p>
+    <button class="btn" onclick="saveNumber()">Change</button></div>`}
+  if(page=='tone'){title='Notification Tones';
+    html=`<div class="card" style="margin:0;padding:0;overflow:hidden">${['Default','Chime','Bell','Pop'].map(t=>`<div class="setRow" onclick="localStorage.setItem('mc_tone','${t}');showToast('Tone: ${t}');closeSetPage()"><b>${t}</b></div>`).join('')}</div>`}
+  if(page=='wall'){title='Chat Wallpapers';
+    html=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['#f4f4f5','#000000','#dcf8c6','#dbeafe','#fce7f3','#fef3c7'].map(c=>`<div onclick="localStorage.setItem('mc_wall','${c}');$('msgs').style.background='${c}';showToast('Wallpaper set');closeSetPage()" style="height:130px;border-radius:14px;background:${c};border:1px solid var(--border)"></div>`).join('')}</div>`}
+  if(page=='lang'){title='Languages';
+    html=`<div class="card" style="margin:0;padding:0;overflow:hidden">${['English','Luganda','Swahili','French'].map(l=>`<div class="setRow" onclick="localStorage.setItem('mc_lang','${l}');showToast('Language: ${l}');closeSetPage()"><b>${l}</b></div>`).join('')}</div>`}
+  if(page=='info'){title='App Info';
+    html=`<div class="center" style="height:auto"><div class="logoBig">Meet<span>Chat</span></div><p class="sub">Version 1.1</p><p class="sub">Simple, fast and private messaging</p></div>`}
+  if(page=='contact'){title='Contact Us';
+    html=`<div class="card" style="margin:0"><label>Message</label><textarea id="ctMsg" rows="4" placeholder="Write message"></textarea>
+    <button class="btn" onclick="sendSupport('ctMsg','support','Message sent')">Send</button></div>`}
+  if(page=='badge'){title='Get Badge';
+    html=`<div class="card" style="margin:0;text-align:center"><b>Verified Blue Badge</b>
+    <p style="color:var(--muted);margin:10px">Badge in front of your username.</p>
+    <button class="btn" onclick="showToast('Payment coming soon')">Buy for $3</button></div>`}
+  if(page=='report'){title='Report to Admin';
+    html=`<div class="card" style="margin:0"><label>Report</label><textarea id="rpMsg" rows="4" placeholder="Write report"></textarea>
+    <button class="btn" onclick="sendSupport('rpMsg','reports','Report sent')">Send Report</button></div>`}
+  $('setPageTitle').innerText=title;$('setPageBody').innerHTML=html;
+  let p=$('setPage');p.classList.remove('hidden');p.style.display='flex';
+}
+function sendSupport(id,node,msg){
+  let v=$(id).value.trim();if(!v){$(id).classList.add('err');$(id).focus();return}
+  if(db)db.ref(node).push({from:me,text:v,time:Date.now()});
+  showToast(msg);closeSetPage();
+}
+function checkPhone(codeId,phoneId,msgId,cb){
+  let code=$(codeId).value,phone=$(phoneId).value.trim();
+  if(!code)return bad(codeId,msgId,'Select country code');
+  if(!phone)return bad(phoneId,msgId,'Fill phone number, 9 numbers');
+  if(phone.length!==9)return bad(phoneId,msgId,'Phone number must be 9 numbers');
+  let full=code+phone;
+  if(Object.keys(allUsers).some(u=>u!==me&&allUsers[u].phone===full))return bad(phoneId,msgId,'Phone number already used');
+  cb(full);
+      }
