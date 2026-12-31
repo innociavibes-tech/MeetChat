@@ -995,3 +995,116 @@ function checkPhone(codeId,phoneId,msgId,cb){
   if(Object.keys(allUsers).some(u=>u!==me&&allUsers[u].phone===full))return bad(phoneId,msgId,'Phone number already used');
   cb(full);
       }
+function saveProfile(){
+  let name=$('epName').value.trim(),
+  newU=$('epUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,''),
+  about=$('epAbout').value.trim();
+  if(!name)return bad('epName','epMsg','Fill name');
+  if(!newU)return bad('epUser','epMsg','Fill username');
+  if(newU!==me&&allUsers[newU])return bad('epUser','epMsg','Username already taken');
+  checkPhone('epCode','epPhone','epMsg',full=>{
+    let oldU=me,oldPhone=allUsers[me]?.phone||'';
+    let data={...(allUsers[oldU]||{}),username:newU,name:name,about:about,phone:full};
+    if(newU!==oldU){
+      allUsers[newU]=data;delete allUsers[oldU];
+      if(allStatus[oldU]){allStatus[newU]=allStatus[oldU];delete allStatus[oldU]}
+      Object.keys(myFriends).forEach(f=>{
+        let oid=chatId(oldU,f),nid=chatId(newU,f);
+        if(myChats[oid]){myChats[nid]=myChats[oid];delete myChats[oid]}
+      });
+      me=newU;localStorage.setItem('meetchat_user',me);
+      let pic=localStorage.getItem('mc_my_pic_'+oldU);
+      if(pic){localStorage.setItem('mc_my_pic_'+newU,pic);localStorage.removeItem('mc_my_pic_'+oldU)}
+      try{
+        let a=JSON.parse(localStorage.getItem('mc_accounts')||'[]').map(x=>x===oldU?newU:x);
+        localStorage.setItem('mc_accounts',JSON.stringify(a));
+        let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');
+        if(s[oldU]){s[newU]=s[oldU];delete s[oldU]}localStorage.setItem('mc_saved_pass',JSON.stringify(s));
+        let q=JSON.parse(localStorage.getItem('mc_saved_q')||'{}');
+        if(q[oldU]){q[newU]=q[oldU];delete q[oldU]}localStorage.setItem('mc_saved_q',JSON.stringify(q));
+      }catch(e){}
+    }else allUsers[me]=data;
+    cacheAll();updateProfile();renderAll();showToast('Profile saved');closeSetPage();
+    if(db){
+      if(newU===oldU){
+        db.ref('users/'+me).update({name:name,about:about,phone:full});
+        db.ref('phones/'+full.replace('+','')).set(me);
+        if(oldPhone&&oldPhone!==full)db.ref('phones/'+oldPhone.replace('+','')).remove();
+      }else migrateUser(oldU,newU,data,oldPhone);
+    }
+  });
+}
+function migrateUser(oldU,newU,data,oldPhone){
+  let jobs=[];
+  jobs.push(db.ref('users/'+oldU).once('value').then(s=>{
+    let full={...(s.val()||{}),...data};
+    return db.ref('users/'+newU).set(full).then(()=>db.ref('users/'+oldU).remove());
+  }));
+  db.ref('phones/'+data.phone.replace('+','')).set(newU);
+  if(oldPhone&&oldPhone!==data.phone)db.ref('phones/'+oldPhone.replace('+','')).remove();
+  ['friends','requests','sent','status','blocked','statusViews','presence'].forEach(node=>{
+    jobs.push(db.ref(node+'/'+oldU).once('value').then(s=>{
+      if(!s.exists())return;
+      return db.ref(node+'/'+newU).set(s.val()).then(()=>db.ref(node+'/'+oldU).remove());
+    }));
+  });
+  Object.keys(myFriends).forEach(f=>{
+    db.ref('friends/'+f+'/'+newU).set(true);db.ref('friends/'+f+'/'+oldU).remove();
+    let oid=chatId(oldU,f),nid=chatId(newU,f);
+    jobs.push(db.ref('chats/'+oid).once('value').then(s=>{
+      if(!s.exists())return;let msgs=s.val();
+      Object.values(msgs).forEach(m=>{
+        if(m.from===oldU)m.from=newU;
+        if(m.replyTo&&m.replyTo.from===oldU)m.replyTo.from=newU;
+        if(m.views&&m.views[oldU]){m.views[newU]=m.views[oldU];delete m.views[oldU]}
+      });
+      return db.ref('chats/'+nid).set(msgs).then(()=>db.ref('chats/'+oid).remove());
+    }));
+    jobs.push(db.ref('disappear/'+oid).once('value').then(s=>{
+      if(!s.exists())return;
+      return db.ref('disappear/'+nid).set(s.val()).then(()=>db.ref('disappear/'+oid).remove());
+    }));
+  });
+  Object.keys(sentRequests).forEach(f=>{
+    db.ref('requests/'+f+'/'+newU).set({from:newU,time:Date.now()});
+    db.ref('requests/'+f+'/'+oldU).remove();
+  });
+  Object.keys(myRequests).forEach(f=>{
+    db.ref('sent/'+f+'/'+newU).set({to:newU,time:Date.now()});
+    db.ref('sent/'+f+'/'+oldU).remove();
+  });
+  Promise.all(jobs).then(()=>location.reload()).catch(()=>location.reload());
+}
+function saveNumber(){
+  checkPhone('newCode','newNum','numMsg',full=>{
+    let old=allUsers[me]?.phone||'';
+    if(!allUsers[me])allUsers[me]={};
+    allUsers[me].phone=full;cacheAll();updateProfile();
+    if(db){
+      db.ref('users/'+me+'/phone').set(full);
+      db.ref('phones/'+full.replace('+','')).set(me);
+      if(old&&old!==full)db.ref('phones/'+old.replace('+','')).remove();
+    }
+    showToast('Number changed');closeSetPage();
+  });
+}
+function savePassword(){
+  let p=$('secPass').value;
+  if(!p)return bad('secPass','secMsg','Fill new password');
+  if(db)db.ref('users/'+me+'/password').set(p);
+  localStorage.setItem('meetchat_pass',p);
+  try{let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');s[me]=p;localStorage.setItem('mc_saved_pass',JSON.stringify(s))}catch(e){}
+  showToast('Password updated');closeSetPage();
+}
+function logout(){
+  setPresence(false);stopTyping();
+  localStorage.removeItem('meetchat_user');localStorage.removeItem('meetchat_pass');
+  location.reload();
+}
+/* START */
+saveSettings();
+if(me&&localStorage.getItem('meetchat_pass'))startApp();
+fitKeyboard();
+</script>
+</body>
+</html>
