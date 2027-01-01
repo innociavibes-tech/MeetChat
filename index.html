@@ -670,7 +670,7 @@ function visible(el){return el&&el.getBoundingClientRect().width>0}
 function curId(){try{return G('chatId')(G('me'),G('currentChat'))}catch(e){return null}}
 function senderOf(m){return m&&(m.from||m.sender||m.uid||m.senderId||m.author)}
 function findInput(){
- let a=[...document.querySelectorAll('textarea,input[type="text"]')].filter(visible);
+ let a=[...document.querySelectorAll('textarea,input,#msgInput,#messageInput,#chatInput,[contenteditable="true"]')].filter(visible);
  return a.sort((x,y)=>y.getBoundingClientRect().bottom-x.getBoundingClientRect().bottom)[0];
 }
 function disruptSecs(){let id=curId();return id?+(localStorage.getItem('disruptSecs_'+id)||0):0}
