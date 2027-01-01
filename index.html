@@ -94,153 +94,6 @@ body{background:var(--bg);color:var(--text)}
 .eyeBtn{background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:6px}
 </style>
 </head>
-<!-- FEATURES 4 AND 5 START -->
-<style>
-#onceBtn{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid #ccc;background:#fff;font-weight:700}
-#onceBtn.on{background:#25d366;color:#fff;border-color:#25d366}
-#disruptBtn{position:fixed;top:12px;right:56px;z-index:99998;border:1px solid #ccc;background:#fff;border-radius:16px;padding:7px 12px;font-weight:700;display:none}
-#disruptBtn.on{background:#e53935;color:#fff;border-color:#e53935}
-.onceBubble{background:#e7ffdb!important;border:1px solid #25d366!important;border-radius:12px!important;font-weight:700;cursor:pointer}
-#onceViewBox,#disruptMenu{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px}
-.onceCard{background:#fff;border-radius:16px;padding:22px;width:360px;max-width:92%;text-align:center}
-.onceCard button{display:block;width:100%;margin:8px 0;background:#25d366;color:#fff;border:0;border-radius:20px;padding:12px;font-weight:700}
-#onceViewText{font-size:19px;word-break:break-word;margin:18px 0;white-space:pre-wrap}
-</style>
-<script>
-(function(){
-let onceMode=false,pending=null,seen={};
-const PLACEHOLDER='Once View - Tap to open';
-const $=id=>document.getElementById(id);
-function visible(el){return el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0}
-function curId(){try{return chatId(me,currentChat)}catch(e){return null}}
-function senderOf(m){return m&&(m.from||m.sender||m.uid||m.senderId||m.author)}
-function findInput(){
- let a=[...document.querySelectorAll('#msgInput,#messageInput,#chatInput,textarea,input[type="text"]')].filter(visible);
- return a.sort((x,y)=>y.getBoundingClientRect().bottom-x.getBoundingClientRect().bottom)[0];
-}
-function disruptSecs(){let id=curId();return id?+(localStorage.getItem('disruptSecs_'+id)||0):0}
-function capture(){
- let input=findInput();if(!input)return;
- let text=(input.value||'').trim();if(!text)return;
- if(onceMode||disruptSecs())pending={text,once:onceMode,secs:disruptSecs(),time:Date.now(),tried:false};
- if(onceMode){onceMode=false;if($('onceBtn'))$('onceBtn').classList.remove('on')}
-}
-document.addEventListener('click',e=>{
- let input=findInput();if(!input)return;
- let r=input.getBoundingClientRect();
- let nearSend=e.clientY>r.top-30&&e.clientY<r.bottom+30&&e.clientX>r.right-20;
- let btn=e.target.closest&&e.target.closest('button');
- if(nearSend||(btn&&/send|➤|➜|↑/i.test(btn.textContent)))capture();
-},true);
-document.addEventListener('keydown',e=>{
- let input=findInput();
- if(input&&e.target===input&&e.key==='Enter')capture();
-},true);
-function textField(m,text){
- return ['text','msg','message','body','content'].find(f=>m[f]===text);
-}
-function applyPending(){
- if(!pending)return;
- if(Date.now()-pending.time>10000){
-   if(!pending.tried&&window.showToast)showToast('Feature failed to attach to message');
-   pending=null;return;
- }
- let id=curId();if(!id||!window.myChats||!myChats[id])return;
- let found=null;
- Object.entries(myChats[id]).forEach(([key,m])=>{
-   if(!m||m.once||m.disrupt)return;
-   let f=textField(m,pending.text);
-   if(f)found=[key,m,f];
- });
- if(!found)return;
- let [key,m,field]=found,upd={};
- if(pending.once){upd[field]=PLACEHOLDER;upd.once=true;upd.onceText=pending.text;upd.views=0}
- else if(pending.secs){upd.disrupt=true;upd.disruptSecs=pending.secs}
- Object.assign(m,upd);
- if(window.db&&!String(key).startsWith('tmp'))db.ref('chats/'+id+'/'+key).update(upd);
- pending=null;
- if(window.drawMsgs)drawMsgs(currentChat);
-}
-function openOnce(key,m){
- let id=curId();if(!id)return;
- let mine=senderOf(m)===me,views=m.views||0;
- if(!mine&&views>=2){removeMsg(id,key);return}
- let box=document.createElement('div');box.id='onceViewBox';
- box.innerHTML='<div class="onceCard"><b>Once View</b><div id="onceViewText"></div><div>'+(mine?'':('View '+(views+1)+' of 2'))+'</div><button>Close</button></div>';
- box.querySelector('#onceViewText').textContent=m.onceText||'';
- document.body.appendChild(box);
- if(!mine){views++;m.views=views;if(window.db)db.ref('chats/'+id+'/'+key+'/views').set(views)}
- box.querySelector('button').onclick=()=>{
-   box.remove();
-   if(!mine&&views>=2)removeMsg(id,key);
- };
-}
-function removeMsg(id,key){
- if(window.db)db.ref('chats/'+id+'/'+key).remove();
- if(window.myChats&&myChats[id])delete myChats[id][key];
- if(window.drawMsgs)drawMsgs(currentChat);
- if(window.renderChats)renderChats();
-}
-function hookOnce(){
- let id=curId();if(!id||!window.myChats||!myChats[id])return;
- let bubbles=[...document.querySelectorAll('div,span,p')].filter(el=>visible(el)&&el.textContent.includes(PLACEHOLDER)&&![...el.children].some(c=>c.textContent&&c.textContent.includes(PLACEHOLDER)));
- bubbles.forEach((el,i)=>{
-   el.classList.add('onceBubble');
-   if(el.dataset.onceHooked)return;
-   el.dataset.onceHooked='1';
-   el.addEventListener('click',()=>{
-     let list=Object.entries(myChats[id]).filter(([k,m])=>m&&m.once);
-     let item=list[i]||list[list.length-1];
-     if(item)openOnce(item[0],item[1]);
-   });
- });
-}
-function autoDisrupt(){
- let id=curId();if(!id||!window.myChats||!myChats[id])return;
- Object.entries(myChats[id]).forEach(([key,m])=>{
-   if(!m||!m.disrupt||senderOf(m)===me)return;
-   if(!seen[key])seen[key]=Date.now();
-   if(Date.now()-seen[key]>=(m.disruptSecs||10)*1000){delete seen[key];removeMsg(id,key)}
- });
-}
-function openDisruptMenu(){
- let box=document.createElement('div');box.id='disruptMenu';
- box.innerHTML='<div class="onceCard"><b>Disrupt Messages</b><p>Messages disappear after:</p>'+
- [5,10,30,60].map(s=>'<button data-s="'+s+'">'+(s===60?'1 minute':s+' seconds')+'</button>').join('')+
- '<button data-s="0" style="background:#777">Turn OFF</button></div>';
- document.body.appendChild(box);
- box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-   let id=curId(),s=+b.dataset.s;
-   if(id)localStorage.setItem('disruptSecs_'+id,s);
-   box.remove();updateDisruptBtn();
-   if(window.showToast)showToast(s?('Disrupt ON: '+s+' seconds'):'Disrupt OFF');
- });
-}
-function updateDisruptBtn(){
- let b=$('disruptBtn');if(!b)return;
- let show=!!(window.currentChat&&findInput());
- b.style.display=show?'block':'none';
- b.classList.toggle('on',disruptSecs()>0);
- b.textContent=disruptSecs()>0?('Disrupt '+disruptSecs()+'s'):'Disrupt';
-}
-function addButtons(){
- let input=findInput();
- if(input&&!$('onceBtn')){
-   let b=document.createElement('button');b.id='onceBtn';b.type='button';b.textContent='1x';
-   b.onclick=()=>{onceMode=!onceMode;b.classList.toggle('on',onceMode);input.focus()};
-   input.parentNode.insertBefore(b,input);
- }
- if(!$('disruptBtn')){
-   let b=document.createElement('button');b.id='disruptBtn';b.type='button';b.textContent='Disrupt';
-   b.onclick=openDisruptMenu;
-   document.body.appendChild(b);
- }
- updateDisruptBtn();
-}
-setInterval(()=>{addButtons();applyPending();hookOnce();autoDisrupt()},500);
-})();
-</script>
-<!-- FEATURES 4 AND 5 END -->
 <body>
 <div class="app">
 <div id="loginView">
@@ -789,5 +642,167 @@ try{let s=JSON.parse(localStorage.getItem('mc_saved_pass')||'{}');s[me]=p;localS
 showToast('Password updated');closeSetPage()}
 function logout(){setPresence(false);stopTyping();localStorage.removeItem('meetchat_user');localStorage.removeItem('meetchat_pass');location.reload()}
 </script>
+ <!-- FEATURES 4 AND 5 START -->
+<style>
+#onceBtn{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid #ccc;background:#fff;font-weight:700}
+#onceBtn.on{background:#25d366;color:#fff;border-color:#25d366}
+#disruptBtn{position:fixed;top:14px;right:58px;z-index:99998;border:1px solid #555;background:#222;color:#fff;border-radius:16px;padding:7px 12px;font-weight:700;display:none}
+#disruptBtn.on{background:#e53935;border-color:#e53935}
+.onceBubble{background:#1f2c34!important;color:#fff!important;border:1px solid #25d366!important;border-radius:12px!important;padding:14px 18px!important;font-weight:700;cursor:pointer;min-width:190px;text-align:center}
+#disruptMenu{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px}
+.onceCard{background:#fff;color:#111;border-radius:16px;padding:22px;width:360px;max-width:92%;text-align:center}
+.onceCard button{display:block;width:100%;margin:8px 0;background:#25d366;color:#fff;border:0;border-radius:20px;padding:12px;font-weight:700}
+#onceViewer{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:100000;display:flex;flex-direction:column}
+#onceTop{display:flex;align-items:center;gap:16px;padding:16px;background:#1f2c34}
+#onceBack{background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer;padding:0 4px}
+#onceTitle{font-size:18px;font-weight:700}
+#onceBody{flex:1;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center}
+#onceViewText{font-size:24px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+#onceBottom{padding:18px;text-align:center;color:#aebac1}
+</style>
+<script>
+(function(){
+let onceMode=false,pending=null,seen={};
+const PLACEHOLDER='1x  Once View - Tap to open';
+const $=id=>document.getElementById(id);
+function G(n){try{return eval(n)}catch(e){return undefined}}
+function visible(el){return el&&el.getBoundingClientRect().width>0}
+function curId(){try{return G('chatId')(G('me'),G('currentChat'))}catch(e){return null}}
+function senderOf(m){return m&&(m.from||m.sender||m.uid||m.senderId||m.author)}
+function findInput(){
+ let a=[...document.querySelectorAll('textarea,input[type="text"]')].filter(visible);
+ return a.sort((x,y)=>y.getBoundingClientRect().bottom-x.getBoundingClientRect().bottom)[0];
+}
+function disruptSecs(){let id=curId();return id?+(localStorage.getItem('disruptSecs_'+id)||0):0}
+function capture(){
+ let input=findInput();if(!input)return;
+ let text=(input.value||'').trim();if(!text)return;
+ if(onceMode||disruptSecs())pending={text:text,once:onceMode,secs:disruptSecs(),time:Date.now()};
+ if(onceMode){onceMode=false;if($('onceBtn'))$('onceBtn').classList.remove('on')}
+}
+document.addEventListener('click',function(e){
+ let input=findInput();if(!input)return;
+ let r=input.getBoundingClientRect();
+ if(e.clientY>r.top-30&&e.clientY<r.bottom+30&&e.clientX>r.right-20)capture();
+},true);
+document.addEventListener('keydown',function(e){
+ let input=findInput();
+ if(input&&e.target===input&&e.key==='Enter')capture();
+},true);
+function redraw(){
+ let d=G('drawMsgs');if(d)d(G('currentChat'));
+ let r=G('renderChats');if(r)r();
+}
+function removeMsg(id,key){
+ let db=G('db'),chats=G('myChats');
+ if(db)db.ref('chats/'+id+'/'+key).remove();
+ if(chats&&chats[id])delete chats[id][key];
+ redraw();
+}
+function applyPending(){
+ if(!pending)return;
+ if(Date.now()-pending.time>10000){pending=null;return}
+ let id=curId(),chats=G('myChats');
+ if(!id||!chats||!chats[id])return;
+ let found=null;
+ Object.entries(chats[id]).forEach(function(pair){
+   let key=pair[0],m=pair[1];
+   if(!m||m.once||m.disrupt)return;
+   let f=['text','msg','message','body','content'].find(function(x){return m[x]===pending.text});
+   if(f)found=[key,m,f];
+ });
+ if(!found)return;
+ let key=found[0],m=found[1],field=found[2],upd={};
+ if(pending.once){upd[field]=PLACEHOLDER;upd.once=true;upd.onceText=pending.text;upd.views=0}
+ else if(pending.secs){upd.disrupt=true;upd.disruptSecs=pending.secs}
+ Object.assign(m,upd);
+ let db=G('db');
+ if(db&&!String(key).startsWith('tmp'))db.ref('chats/'+id+'/'+key).update(upd);
+ pending=null;redraw();
+}
+function openOnce(key,m){
+ let id=curId();if(!id)return;
+ let mine=senderOf(m)===G('me'),views=m.views||0;
+ if(!mine&&views>=2){removeMsg(id,key);return}
+ if(!mine){
+   views++;m.views=views;
+   let db=G('db');if(db)db.ref('chats/'+id+'/'+key+'/views').set(views);
+ }
+ let box=document.createElement('div');box.id='onceViewer';
+ box.innerHTML='<div id="onceTop"><button id="onceBack">&#8592;</button><div id="onceTitle">Once View</div></div>'+
+ '<div id="onceBody"><div id="onceViewText"></div></div>'+
+ '<div id="onceBottom">'+(mine?'You sent a Once View message':('View '+views+' of 2'))+'</div>';
+ box.querySelector('#onceViewText').textContent=mine?'Once View message sent':(m.onceText||'');
+ document.body.appendChild(box);
+ box.querySelector('#onceBack').onclick=function(){
+   box.remove();
+   if(!mine&&views>=2)removeMsg(id,key);
+ };
+}
+function hookOnce(){
+ let id=curId(),chats=G('myChats');
+ if(!id||!chats||!chats[id])return;
+ let bubbles=[...document.querySelectorAll('div,span,p')].filter(function(el){
+   return visible(el)&&el.textContent.includes(PLACEHOLDER)&&![...el.children].some(function(c){return c.textContent&&c.textContent.includes(PLACEHOLDER)});
+ });
+ bubbles.forEach(function(el,i){
+   el.classList.add('onceBubble');
+   if(el.dataset.onceHooked)return;
+   el.dataset.onceHooked='1';
+   el.addEventListener('click',function(){
+     let list=Object.entries(chats[id]).filter(function(p){return p[1]&&p[1].once});
+     let item=list[i]||list[list.length-1];
+     if(item)openOnce(item[0],item[1]);
+   });
+ });
+}
+function autoDisrupt(){
+ let id=curId(),chats=G('myChats');
+ if(!id||!chats||!chats[id])return;
+ Object.entries(chats[id]).forEach(function(pair){
+   let key=pair[0],m=pair[1];
+   if(!m||!m.disrupt||senderOf(m)===G('me'))return;
+   if(!seen[key])seen[key]=Date.now();
+   if(Date.now()-seen[key]>=(m.disruptSecs||10)*1000){delete seen[key];removeMsg(id,key)}
+ });
+}
+function updateDisruptBtn(){
+ let b=$('disruptBtn');if(!b)return;
+ b.style.display=(G('currentChat')&&findInput())?'block':'none';
+ b.classList.toggle('on',disruptSecs()>0);
+ b.textContent=disruptSecs()>0?('Disrupt '+disruptSecs()+'s'):'Disrupt';
+}
+function openDisruptMenu(){
+ let box=document.createElement('div');box.id='disruptMenu';
+ box.innerHTML='<div class="onceCard"><b>Disrupt Messages</b><p>Messages disappear after:</p>'+
+ [5,10,30,60].map(function(s){return '<button data-s="'+s+'">'+(s===60?'1 minute':s+' seconds')+'</button>'}).join('')+
+ '<button data-s="0" style="background:#777">Turn OFF</button></div>';
+ document.body.appendChild(box);
+ box.querySelectorAll('button').forEach(function(b){
+   b.onclick=function(){
+     let id=curId();
+     if(id)localStorage.setItem('disruptSecs_'+id,b.dataset.s);
+     box.remove();updateDisruptBtn();
+     let t=G('showToast');if(t)t(+b.dataset.s?('Disrupt ON: '+b.dataset.s+' seconds'):'Disrupt OFF');
+   };
+ });
+}
+function addButtons(){
+ let input=findInput();
+ if(input&&!$('onceBtn')){
+   let b=document.createElement('button');b.id='onceBtn';b.type='button';b.textContent='1x';
+   b.onclick=function(){onceMode=!onceMode;b.classList.toggle('on',onceMode);input.focus()};
+   input.parentNode.insertBefore(b,input);
+ }
+ if(!$('disruptBtn')){
+   let b=document.createElement('button');b.id='disruptBtn';b.type='button';b.textContent='Disrupt';
+   b.onclick=openDisruptMenu;document.body.appendChild(b);
+ }
+ updateDisruptBtn();
+}
+setInterval(function(){addButtons();applyPending();hookOnce();autoDisrupt()},500);
+})();
+</script>
+<!-- FEATURES 4 AND 5 END -->
 </body>
 </html>
