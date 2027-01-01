@@ -819,14 +819,19 @@ function openDisruptMenu(){
  let once=$('onceBtn');
  once.style.display=show?'block':'none';
  once.style.left='auto';
-  once.style.right='92px';
- once.style.top='56px';
+ once.style.right='80px';
+ once.style.top='58px';
+ once.style.width='22px';
+ once.style.height='22px';
+ once.style.fontSize='10px';
 
  updateDisruptBtn();
  let dis=$('disruptBtn');
  if(dis){
-    dis.style.top='58px';
+      dis.style.top='58px';
   dis.style.right='10px';
+  dis.style.padding='2px 7px';
+  dis.style.fontSize='10px';
   dis.style.background=disruptSecs()>0?'#e53935':'#222';
  }
   }
