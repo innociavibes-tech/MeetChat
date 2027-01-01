@@ -816,14 +816,11 @@ function openDisruptMenu(){
   b.onclick=openDisruptMenu;
   document.body.appendChild(b);
  }
-
  let once=$('onceBtn');
  once.style.display=show?'block':'none';
- if(show){
-  let r=input.getBoundingClientRect();
-  once.style.left=(r.left+7)+'px';
-  once.style.top=(r.top+(r.height-30)/2)+'px';
- }
+ once.style.left='auto';
+ once.style.right='130px';
+ once.style.top='5px';
 
  updateDisruptBtn();
  let dis=$('disruptBtn');
