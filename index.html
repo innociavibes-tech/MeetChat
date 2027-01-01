@@ -505,7 +505,7 @@ if(db&&!String(menuMsg._key).startsWith('tmp'))db.ref('chats/'+id+'/'+menuMsg._k
 function deleteMsgMe(){closeMsgMenu();if(!menuMsg)return;let del=localObj('mc_deleted_msgs');
 del[chatId(me,currentChat)+'/'+menuMsg._key]=true;saveLocalObj('mc_deleted_msgs',del);
 drawMsgs(currentChat);renderChats();showToast('Deleted for you')}
-function deleteMsgAll(){closeMsgMenu();if(!menuMsg||!confirm('Delete for everyone?'))return;
+function deleteMsgAll(){closeMsgMenu();if(!menuMsg||!confirm('Unsend?'))return;
 let id=chatId(me,currentChat);myChats[id][menuMsg._key].deleted=true;myChats[id][menuMsg._key].text='';drawMsgs(currentChat);renderChats();
 if(db&&!String(menuMsg._key).startsWith('tmp'))db.ref('chats/'+id+'/'+menuMsg._key).update({deleted:true,text:''});showToast('Deleted for everyone')}
 function updateChatPresence(){if(!currentChat)return;let p=$('chatPresence');if(!p)return;
