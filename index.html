@@ -789,7 +789,10 @@ function openDisruptMenu(){
 }
   function addButtons(){
  let input=findInput();
- if(!$('onceBtn')){
+  if($('onceBtn')){
+   $('onceBtn').style.display=show?'block':'none';
+   if(show){let r=input.getBoundingClientRect();$('onceBtn').style.left=(r.left+7)+'px';$('onceBtn').style.top=(r.top+(r.height-30)/2)+'px'}
+  }
    let b=document.createElement('button');b.id='onceBtn';b.type='button';b.textContent='1x';
    b.onclick=function(){onceMode=!onceMode;b.classList.toggle('on',onceMode);let i=findInput();if(i)i.focus()};
    document.body.appendChild(b);
