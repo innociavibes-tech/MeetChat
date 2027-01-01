@@ -787,18 +787,52 @@ function openDisruptMenu(){
    };
  });
 }
-   let b=document.createElement('button');b.id='onceBtn';b.type='button';b.textContent='1x';
-   b.onclick=function(){onceMode=!onceMode;b.classList.toggle('on',onceMode);let i=findInput();if(i)i.focus()};
-   document.body.appendChild(b);
- }
- if(!$('disruptBtn')){
-   let b=document.createElement('button');b.id='disruptBtn';b.type='button';b.textContent='Disrupt';
-   b.onclick=openDisruptMenu;document.body.appendChild(b);
- }
+  function addButtons(){
+ let input=findInput();
  let show=!!(G('currentChat')&&input);
- if($('onceBtn'))$('onceBtn').style.display=show?'block':'none';
+
+ if(!$('onceBtn')){
+  let b=document.createElement('button');
+  b.id='onceBtn';
+  b.type='button';
+  b.textContent='1x';
+  b.style.cssText='position:fixed;z-index:99998;width:30px;height:30px;border-radius:50%;border:1px solid #555;background:#222;color:#fff;font-size:12px;font-weight:700;display:none;padding:0';
+  b.onclick=function(){
+   onceMode=!onceMode;
+   b.style.background=onceMode?'#25d366':'#222';
+   b.style.borderColor=onceMode?'#25d366':'#555';
+   let i=findInput();
+   if(i)i.focus();
+  };
+  document.body.appendChild(b);
+ }
+
+ if(!$('disruptBtn')){
+  let b=document.createElement('button');
+  b.id='disruptBtn';
+  b.type='button';
+  b.textContent='Disrupt';
+  b.style.cssText='position:fixed;top:8px;right:54px;z-index:99998;border:1px solid #555;background:#222;color:#fff;border-radius:12px;padding:4px 9px;font-size:11px;font-weight:700;display:none';
+  b.onclick=openDisruptMenu;
+  document.body.appendChild(b);
+ }
+
+ let once=$('onceBtn');
+ once.style.display=show?'block':'none';
+ if(show){
+  let r=input.getBoundingClientRect();
+  once.style.left=(r.left+7)+'px';
+  once.style.top=(r.top+(r.height-30)/2)+'px';
+ }
+
  updateDisruptBtn();
-   }
+ let dis=$('disruptBtn');
+ if(dis){
+  dis.style.top='8px';
+  dis.style.right='54px';
+  dis.style.background=disruptSecs()>0?'#e53935':'#222';
+ }
+  }
 setInterval(function(){addButtons();applyPending();hookOnce();autoDisrupt()},500);
 })();
 </script>
