@@ -678,7 +678,7 @@ function capture(){
  let input=findInput();if(!input)return;
  let text=(input.value||'').trim();if(!text)return;
  if(onceMode||disruptSecs())pending={text:text,once:onceMode,secs:disruptSecs(),time:Date.now()};
- if(onceMode){onceMode=false;if($('onceBtn'))$('onceBtn').classList.remove()
+ if(onceMode){onceMode=false;if($('onceBtn'))$('onceBtn').classList.remove();}
 }
 document.addEventListener('click',function(e){
  let input=findInput();if(!input)return;
