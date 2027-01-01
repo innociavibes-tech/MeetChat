@@ -505,16 +505,9 @@ if(db&&!String(menuMsg._key).startsWith('tmp'))db.ref('chats/'+id+'/'+menuMsg._k
 function deleteMsgMe(){closeMsgMenu();if(!menuMsg)return;let del=localObj('mc_deleted_msgs');
 del[chatId(me,currentChat)+'/'+menuMsg._key]=true;saveLocalObj('mc_deleted_msgs',del);
 drawMsgs(currentChat);renderChats();showToast('Deleted for you')}
-async function deleteForEveryone(id){
-if(!confirm("Unsend this message? It will disappear from both chats forever."))return;
-try{
-await db.ref("chats/"+currentChatId+"/messages/"+id).remove();
-let el=document.querySelector('[data-id="'+id+'"]');
-if(el)el.remove();
-}catch(e){
-alert("Failed to unsend. Check internet.");
-}
-}
+function deleteMsgAll(){closeMsgMenu();if(!menuMsg||!confirm('Unsend this message? It will disappear from both chats forever.'))return;
+let id=chatId(me,currentChat),key=menuMsg._key;if(myChats[id])delete myChats[id][key];
+if(db&&!String(key).startsWith('tmp'))db.ref('chats/'+id+'/'+key).remove();drawMsgs(currentChat);renderChats();showToast('Unsent')}
 function updateChatPresence(){if(!currentChat)return;let p=$('chatPresence');if(!p)return;
 p.innerText=lastSeenText(currentChat);p.className=isTyping(currentChat)?'typingTxt':'';
 p.style.fontSize='12px';p.style.color=isTyping(currentChat)?'':'var(--muted)';
